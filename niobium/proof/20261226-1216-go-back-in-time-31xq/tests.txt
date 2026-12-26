@@ -1,0 +1,10 @@
+cargo test -p niobium-core     63 passed, 0 failed
+npx vitest run src              7 passed, 0 failed
+npx playwright test            27 passed, 0 failed
+"Back in time", 12 times over  12 passed, 0 failed
+
+Home with 1,000 entries: 186 ms.
+The browser tests go through every feature. New ones fly through time with the
+keys, the wheel and the line, in four window sizes, and check its accessibility.
+Not tested here: a real Windows 11 computer, and how smooth it is with a
+graphics card. The test computer has none.

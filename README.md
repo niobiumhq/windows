@@ -1,1 +1,67 @@
-# context
+<p align="center"><img src="app/icons/128x128@2x.png" width="96" alt=""></p>
+<h1 align="center">Niobium</h1>
+<p align="center">Project memory for AI agents</p>
+<p align="center">Your AI agents forget. Your project shouldn't.</p>
+
+Niobium gives a project built with AI a memory that every agent shares, and gives you a calm place to check, undo and understand their work. You don't need to know Git or code.
+
+Switch from Claude Code to Codex or Antigravity, type **continue**, and the next agent knows where the last one stopped.
+
+![Checking a change, answering "Works", making a decision, copying the next step and flying back to the first change](docs/images/demo.webp)
+
+> **Early preview.** There is no download yet. The first Windows release will appear under [Releases](https://github.com/natekk8/context/releases).
+
+## How it works
+
+1. **You set it up once.** The app adds a `niobium/` folder and a short instruction for agents. You see every line first.
+2. **Agents write down what they did**: what changed, how to test it, why, and the same in plain words.
+3. **You open the app** and see three things: what to check, what to decide, and what comes next.
+4. **You answer.** Works, or Doesn't work and why. The next agent reads it before it starts.
+
+Everything is plain Markdown inside your project. There is no account, no server and no tracking, and the app never goes online.
+
+## What it can do
+
+| | |
+|---|---|
+| **Check it** | Steps to try each change, with screenshots or test results as proof |
+| **Explain me** | Every change in plain words, and technical terms explained where they appear |
+| **Undo change** | Take back one change and keep the newer ones. You can bring it back again. |
+| **Red lines** | Limits for agents, such as “never touch the login”. You hear about it when one is crossed. |
+| **Decisions** | Agents ask when a choice is yours, with the good and bad sides of each option |
+| **Idea graveyard** | What didn't work and why, so no agent tries it twice |
+| **Thought inbox** | Write “this screen feels crowded” and the next agent picks it up |
+| **Why is it like this?** | Pick a file and see the decisions and changes that shaped it |
+| **History and plan** | What happened, and what comes next. The line on Home shows the whole project at a glance. |
+| **Go back in time** | Fly through your project day by day and see what it looked like then |
+| **Tested, then changed** | Tells you when newer work touched something you already tested |
+| **Model planner** | Suggests which of your AI tools fits a task, from your own notes about them |
+| **Copy start prompt** | One click to brief any agent on the next task |
+| **Project passport** | One page about the project for a person or an AI that has never seen it |
+| **Build film** | A short video of how your project grew |
+
+![Go back in time: the app as it looked on Monday, with older steps behind it](docs/images/back-in-time.webp)
+
+![The Files screen explains why storage.js is the way it is](docs/images/why.webp)
+
+![A build film draws every change as a crystal on a growing branch](docs/images/film.webp)
+
+## Works with
+
+Claude Code, Codex and Antigravity share one skill, and other agents that read `AGENTS.md` find the same instructions there. Setup leaves the files you already have as they are and only adds a marked block, which you can remove at any time.
+
+## Good to know
+
+- **If your project is public, its `niobium/` folder is public too.** Setup tells you, and offers to keep it private. The app also looks for passwords and keys before it shares or saves anything, but no check finds everything.
+- **Undo needs Git.** Setup offers to start it for you. Without Git, everything else still works.
+- **A project from somebody else stays locked** until you have read the instructions it would give your agents.
+- **Agents can make mistakes in their notes too.** That is why only you can say that something works.
+
+## Learn more
+
+- [Install on Windows](docs/windows.md), including the “Windows protected your PC” message
+- [The file format](docs/format.md)
+- [Contribute](CONTRIBUTING.md)
+- [What's new](CHANGELOG.md)
+
+[MIT licence](LICENSE). Niobium includes [work by other people](THIRD_PARTY.md). It isn't connected to Anthropic, OpenAI or Google.

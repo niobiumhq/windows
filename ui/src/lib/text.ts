@@ -1,0 +1,143 @@
+import type { Entry, Snapshot } from "./types";
+
+const AGENTS: Record<string, string> = {
+  "claude-code": "Claude Code",
+  claude: "Claude Code",
+  codex: "Codex",
+  "codex-cli": "Codex",
+  antigravity: "Antigravity",
+  gemini: "Gemini",
+  "gemini-cli": "Gemini",
+  cursor: "Cursor",
+  copilot: "Copilot",
+};
+export const agentName = (a: string) => AGENTS[a.trim().toLowerCase()] ?? (a.trim() || "An agent");
+
+export const SIZE: Record<string, string> = { S: "Small", M: "Medium", L: "Large" };
+export const TYPES = ["ui", "logic", "data", "text", "setup", "research"];
+const TYPE: Record<string, string> = { ui: "Look and feel", logic: "Logic", data: "Data", text: "Text", setup: "Setup", research: "Research" };
+export const typeName = (t: string) => TYPE[t] ?? (t ? t[0].toUpperCase() + t.slice(1) : "");
+
+export const plural = (n: number, one: string, many = one + "s") => `${n} ${n === 1 ? one : many}`;
+
+const parse = (s: string) => new Date(s.length === 16 ? s + ":00" : s);
+const midnight = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+export const daysAgo = (s: string, now = new Date()) => Math.round((midnight(now) - midnight(parse(s))) / 864e5);
+
+export function ago(s: string, now = new Date()): string {
+  const d = parse(s);
+  if (Number.isNaN(d.getTime())) return "";
+  const min = Math.round((now.getTime() - d.getTime()) / 6e4);
+  if (min < 1) return "just now";
+  if (min < 60) return `${plural(min, "minute")} ago`;
+  const days = daysAgo(s, now);
+  if (days <= 0) return `${plural(Math.max(1, Math.round(min / 60)), "hour")} ago`;
+  if (days === 1) return "yesterday";
+  if (days < 7) return `${days} days ago`;
+  return d.toLocaleDateString("en", { month: "short", day: "numeric", ...(d.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }) });
+}
+
+export function dayName(s: string, now = new Date()): string {
+  const days = daysAgo(s, now);
+  if (days <= 0) return "Today";
+  if (days === 1) return "Yesterday";
+  const d = parse(s);
+  if (days < 7) return d.toLocaleDateString("en", { weekday: "long" });
+  return d.toLocaleDateString("en", { month: "long", day: "numeric", ...(d.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }) });
+}
+
+/** The first name that has something to say wins, not the first section. */
+const find = (e: Entry, names: string[]) => {
+  for (const n of names) {
+    const s = e.sections.find((x) => x.title.toLowerCase() === n && x.body);
+    if (s) return s.body;
+  }
+  return "";
+};
+export const part = {
+  what: (e: Entry) => find(e, ["what changed", "what was tried", "what", ""]),
+  check: (e: Entry) => find(e, ["how to check", "how to test", "check it", "steps to check"]),
+  why: (e: Entry) => find(e, ["why", "why it matters"]),
+  plain: (e: Entry) => find(e, ["in plain words", "plain words", "explain me", "in simple words", "for humans"]),
+  failed: (e: Entry) => find(e, ["why it failed"]),
+  instead: (e: Entry) => find(e, ["try instead"]),
+  done: (e: Entry) => find(e, ["done when", ""]),
+  wrong: (e: Entry) => find(e, ["what went wrong"]),
+  advice: (e: Entry) => find(e, ["recommendation"]),
+  chosen: (e: Entry) => find(e, ["why this one"]),
+};
+
+/** "1. Do this\n   more" becomes one string per step. */
+export function steps(text: string): string[] {
+  const out: string[] = [];
+  for (const l of text.split("\n")) {
+    const m = l.match(/^\s{0,3}(?:\d+[.)]|[-*])\s+(?:\[[ xX]\]\s+)?(.*)$/);
+    if (m) out.push(m[1]);
+    else if (l.trim() && out.length) out[out.length - 1] += " " + l.trim();
+    else if (l.trim()) out.push(l.trim());
+  }
+  return out;
+}
+
+export type Option = { name: string; good: string[]; bad: string[]; text: string };
+export function options(e: Entry): Option[] {
+  const body = find(e, ["options", "choices"]);
+  if (!body) return [];
+  const blocks = body.split(/^###\s+/m);
+  if (blocks.length < 2) return steps(body).map((s) => ({ name: s.split(/[:.–]/)[0].trim(), text: s, good: [], bad: [] }));
+  return blocks
+    .slice(1)
+    .map((b) => {
+      const [name, ...rest] = b.split("\n");
+      const o: Option = { name: name.trim(), good: [], bad: [], text: "" };
+      const other: string[] = [];
+      for (const l of rest) {
+        const g = l.match(/^\s*(?:[-*]\s*)?(?:good|pro|pros|\+)\s*:?\s+(.*)$/i);
+        const n = l.match(/^\s*(?:[-*]\s*)?(?:bad|con|cons|−)\s*:?\s+(.*)$/i);
+        if (g) o.good.push(g[1]);
+        else if (n) o.bad.push(n[1]);
+        else other.push(l);
+      }
+      o.text = other.join("\n").trim();
+      return o;
+    });
+}
+
+/** Waiting for this human: unchecked, or "confirmed" by someone who isn't them. */
+export const waiting = (e: Entry) => e.kind === "change" && (e.status === "needs-check" || (e.status === "works" && e.claimed));
+
+const byPlan = (a: Entry, b: Entry) => a.order - b.order || a.created.localeCompare(b.created) || a.id.localeCompare(b.id);
+export function plan(s: Snapshot) {
+  const t = s.entries.filter((e) => e.kind === "task");
+  return {
+    doing: t.filter((e) => e.status === "doing").sort(byPlan),
+    check: t.filter((e) => e.status === "needs-check").sort(byPlan),
+    todo: t.filter((e) => e.status === "todo").sort(byPlan),
+    done: t.filter((e) => e.status === "done"),
+  };
+}
+
+/** Same rule as the core: sent-back work first, then the task named in STATE.md. */
+export function nextTask(s: Snapshot): Entry | undefined {
+  const { todo } = plan(s);
+  if (todo[0] && part.wrong(todo[0])) return todo[0];
+  return todo.find((t) => t.id === s.state.next) ?? todo[0];
+}
+
+export const STATUS: Record<string, string> = {
+  "needs-check": "Needs check",
+  works: "Works",
+  failed: "Didn't work",
+  undone: "Undone",
+  todo: "Planned",
+  doing: "In progress",
+  done: "Done",
+  open: "Needs your decision",
+  decided: "Decided",
+  replaced: "Replaced",
+  new: "Not read yet",
+  seen: "Read",
+  handled: "Handled",
+};
+export const statusText = (e: Entry) => (e.claimed ? "Claimed, not confirmed by you" : (STATUS[e.status] ?? e.status));
+export const KIND: Record<string, string> = { change: "Change", task: "Task", decision: "Decision", attempt: "Tried", note: "Thought" };

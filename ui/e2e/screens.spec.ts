@@ -1,0 +1,261 @@
+import AxeBuilder from "@axe-core/playwright";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { expect, test } from "./kit";
+
+test("plan: add, order with the keyboard and by dragging, finish", async ({ lab, page }) => {
+  await lab.sample();
+  await lab.go("Plan");
+  await page.getByRole("textbox", { name: "New task" }).fill("Print the garden");
+  await page.getByRole("radio", { name: "Large" }).click();
+  await page.keyboard.press("Tab");
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  const rows = page.locator(".task-row b");
+  await expect(rows).toHaveText(["Rename a habit", "Save the garden to a file", "A garden for the whole family", "Print the garden"]);
+  await page.getByRole("button", { name: /Move “?Print the garden”? up/ }).press("Enter");
+  await expect(rows).toHaveText(["Rename a habit", "Save the garden to a file", "Print the garden", "A garden for the whole family"]);
+  await page.waitForTimeout(500); // The rows are still gliding.
+  const grip = page.locator(".task-row .grip");
+  const from = (await grip.nth(2).boundingBox())!;
+  const to = (await grip.nth(0).boundingBox())!;
+  await page.mouse.move(from.x + 5, from.y + 8);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 5, from.y - 30, { steps: 8 });
+  await page.mouse.move(to.x + 5, to.y - 14, { steps: 14 });
+  await page.mouse.up();
+  await expect(rows.first()).toHaveText("Print the garden");
+  await page.reload();
+  await lab.go("Plan");
+  await expect(rows.first()).toHaveText("Print the garden");
+});
+
+test("the planner explains its suggestion", async ({ lab, page }) => {
+  await lab.sample();
+  await lab.go("Settings");
+  await page.getByRole("button", { name: "Codex", exact: true }).click();
+  await page.getByRole("textbox", { name: "Model" }).fill("my model");
+  await lab.go("Home");
+  await page.getByRole("region", { name: "Next step" }).getByRole("button").first().click();
+  await expect(page.getByText(/Suggested:/)).toContainText("Codex, my model");
+  await page.getByRole("button", { name: "Copy start prompt" }).click();
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain("Rename a habit");
+});
+
+test("find: typing, arrows and Enter open an entry", async ({ lab, page }) => {
+  await lab.sample();
+  await page.keyboard.press("Control+k");
+  await page.keyboard.type("google");
+  await expect(page.getByRole("option")).toContainText(["Sync the garden through Google Drive"]);
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("dialog").getByRole("heading", { name: "Sync the garden through Google Drive" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Control+5");
+  await expect(page.getByRole("heading", { name: "Why is it like this?" })).toBeVisible();
+});
+
+test("why is it like this: decisions, changes and red lines of a file", async ({ lab, page }) => {
+  await lab.sample();
+  await lab.go("Files");
+  await page.getByRole("button", { name: /^storage\.js/ }).click();
+  await expect(page.getByRole("heading", { name: "Decisions behind it" })).toBeVisible();
+  await expect(page.getByText("Red line", { exact: true })).toBeVisible();
+});
+
+test("passport: parts can be left out, and a secret stops it", async ({ lab, page }) => {
+  await lab.sample();
+  await lab.go("Share");
+  const text = page.getByLabel("Passport text");
+  await expect(text).toContainText("Red lines:");
+  await page.getByRole("switch", { name: "Red lines" }).click();
+  await expect(text).not.toContainText("Red lines:");
+  await page.getByRole("button", { name: "Copy the passport" }).click();
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain("Habit Garden");
+  const f = `niobium/decisions/${lab.list("niobium/decisions").find((x) => x.includes("where"))}`;
+  lab.write(f, lab.read(f).replace(/## Why this one/, (h) => `${h}\nUse ghp_${"a1B2c3D4e5".repeat(4).slice(0, 36)} to log in.`));
+  await expect(page.locator(".slip.bad")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Copy the passport" })).toHaveCount(0);
+});
+
+test("build film: draws, plays, scrubs and saves a real video", async ({ lab, page }) => {
+  await lab.sample();
+  await lab.go("Share");
+  await page.getByRole("radio", { name: "Film" }).click();
+  const pixels = () => page.locator("canvas").evaluate((c: HTMLCanvasElement) => c.toDataURL().length);
+  await expect.poll(pixels).toBeGreaterThan(20_000);
+  const scrub = page.getByRole("slider");
+  await scrub.fill("3");
+  await page.getByRole("button", { name: "Play" }).click();
+  await expect.poll(async () => +(await scrub.inputValue())).toBeGreaterThan(3.5);
+  await page.getByRole("button", { name: "Pause" }).click();
+  await page.getByRole("switch", { name: "Show what was built" }).click();
+  const got = page.waitForEvent("download", { timeout: 35_000 });
+  await page.getByRole("button", { name: "Save as a video" }).click();
+  const d = await got;
+  expect(d.suggestedFilename()).toMatch(/^Habit Garden build film\.(mp4|webm)$/);
+  expect(readFileSync(await d.path()).length).toBeGreaterThan(100_000);
+});
+
+for (const theme of ["light", "dark"] as const)
+  test(`accessibility on every screen, ${theme}`, async ({ lab, page }) => {
+    // Visits every screen, which takes about 40 seconds on a CI machine.
+    test.slow();
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
+    await page.goto(lab.url);
+    const found: string[] = [];
+    const look = async (where: string) => {
+      await page.waitForTimeout(450);
+      // Half-faded text has no contrast. Wait until everything has arrived.
+      await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running"));
+      const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+      for (const v of r.violations) found.push(`${where}: ${v.id}: ${v.nodes.slice(0, 3).map((n) => `${n.target} ${n.any[0]?.message ?? ""}`).join(" | ")}`);
+    };
+    await look("welcome");
+    await lab.sample();
+    await look("home");
+    for (const s of ["History", "Plan", "Memory", "Files", "Share", "Settings"]) {
+      await lab.go(s);
+      await look(s);
+    }
+    await lab.go("Memory");
+    for (const s of ["Graveyard", "Red lines", "Thoughts"]) {
+      await page.getByRole("radio", { name: s }).click();
+      await look(s);
+    }
+    await lab.go("Home");
+    await page.keyboard.press("d");
+    await look("check");
+    await page.keyboard.press("Escape");
+    await page.getByRole("region", { name: "Decide" }).getByRole("button").first().click();
+    await look("decide");
+    await page.getByRole("button", { name: "Open the full page" }).click();
+    await look("decision page");
+    await page.keyboard.press("Escape");
+    await page.getByRole("region", { name: "Next step" }).getByRole("button").first().click();
+    await look("next step");
+    await page.getByRole("region", { name: "Check" }).getByRole("button").first().click();
+    await page.getByRole("button", { name: "Open the full page" }).click();
+    await look("change page");
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Control+k");
+    await look("find");
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("t");
+    await look("back in time");
+    await page.keyboard.press("PageUp");
+    await look("back in time, five steps earlier");
+    expect(found).toEqual([]);
+  });
+
+test("back in time: keys, wheel and the project line move through the days", async ({ lab, page }) => {
+  await lab.sample();
+  await page.keyboard.press("t");
+  const space = page.getByRole("dialog", { name: "Back in time" });
+  const now = space.locator(".what-then h3");
+  await expect(now).toHaveText("See your whole week at a glance");
+  await expect(space.getByRole("button", { name: "Later", exact: true })).toBeDisabled();
+  await page.keyboard.press("ArrowUp");
+  await expect(now).toHaveText("The garden turns dark at night");
+  await page.mouse.move(800, 400);
+  await page.mouse.wheel(0, 150);
+  await expect(now).toHaveText("Should the garden remind you in the evening?");
+  const bar = (await space.locator(".bars i").nth(1).boundingBox())!;
+  await page.mouse.move(bar.x + bar.width / 2, bar.y + bar.height / 2);
+  await page.mouse.click(bar.x + bar.width / 2, bar.y + bar.height / 2);
+  await expect(now).toHaveText("Every habit is now a growing plant");
+  await page.keyboard.press("End");
+  await expect(now).toHaveText("Where should your habits be stored?");
+  await expect(space.getByRole("button", { name: "Earlier", exact: true })).toBeDisabled();
+  await page.keyboard.press("ArrowDown");
+  await expect(now).toHaveText("Every habit is now a growing plant");
+  await page.waitForTimeout(700); // The card is still arriving.
+  await space.getByRole("button", { name: "Open", exact: true }).click();
+  const full = page.getByRole("dialog", { name: "Every habit is now a growing plant" });
+  await expect(full).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(full).toBeHidden();
+  await expect(now).toHaveText("Every habit is now a growing plant");
+  await page.keyboard.press("Escape");
+  await expect(space).toBeHidden();
+  await page.getByRole("button", { name: "Go back in time" }).click();
+  await expect(space).toBeVisible();
+  for (const [width, height] of [[900, 600], [700, 900], [640, 410]]) {
+    await page.setViewportSize({ width, height });
+    for (const name of ["Open", "Earlier", "Back to today"]) {
+      const b = (await space.getByRole("button", { name, exact: true }).boundingBox())!;
+      expect(b.y >= 0 && b.x >= 0 && b.y + b.height <= height && b.x + b.width <= width, `${name} at ${width}×${height}`).toBe(true);
+    }
+    const [when, back] = [(await space.locator(".when").boundingBox())!, (await space.getByRole("button", { name: "Back to today" }).boundingBox())!];
+    expect(when.y, `the day is clear of the button at ${width}×${height}`).toBeGreaterThan(back.y + back.height);
+  }
+  await space.getByRole("button", { name: "Back to today" }).click();
+  await expect(space).toBeHidden();
+});
+
+test("small and zoomed windows: nothing is cut off", async ({ lab, page }) => {
+  await lab.sample();
+  for (const [width, height] of [[1280, 820], [900, 600], [640, 410]]) {
+    await page.setViewportSize({ width, height });
+    for (const s of ["Home", "History", "Plan", "Memory", "Files", "Share", "Settings"]) {
+      await lab.go(s);
+      await page.waitForTimeout(120);
+      const over = await page.evaluate(() => {
+        const wide = document.documentElement.scrollWidth - innerWidth;
+        const main = document.querySelector("main .page")!;
+        const off = [...main.querySelectorAll("button, h1, h2, input")].filter((e) => {
+          const r = e.getBoundingClientRect();
+          return r.width > 0 && r.right > innerWidth + 1 && !e.closest(".film");
+        });
+        return [wide > 0 ? `page ${wide}` : "", ...off.slice(0, 3).map((e) => (e.textContent || e.getAttribute("aria-label") || e.tagName).slice(0, 40))].filter(Boolean);
+      });
+      expect(over, `${s} at ${width}×${height}`).toEqual([]);
+    }
+  }
+});
+
+test("answering on Home works in small windows too", async ({ lab, page }) => {
+  await lab.sample();
+  for (const [width, height] of [[1280, 820], [900, 600], [700, 900], [640, 410]]) {
+    await page.setViewportSize({ width, height });
+    await page.keyboard.press("d");
+    const stage = page.getByRole("region", { name: "Check", exact: true });
+    const send = stage.getByRole("button", { name: "Send it back" });
+    await send.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(500); // The form is still sliding in.
+    const [a, b] = [(await stage.boundingBox())!, (await send.boundingBox())!];
+    expect(b.y + b.height, `inside the card at ${width}×${height}`).toBeLessThanOrEqual(a.y + a.height);
+    await page.keyboard.press("Escape");
+    await page.getByRole("region", { name: "Decide", exact: true }).getByRole("button").first().click();
+    // The card that was picked comes into view, also when it lay further down.
+    await expect(page.getByRole("heading", { name: "Where did we leave off?" })).toBeInViewport();
+    const choose = page.getByRole("button", { name: /^Choose: A notification/ });
+    expect((await choose.boundingBox())!.height, `a whole button at ${width}×${height}`).toBeGreaterThan(30);
+    await page.getByRole("region", { name: "Check", exact: true }).getByRole("button").first().click();
+  }
+});
+
+test("reduced motion keeps things still", async ({ lab, page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await lab.sample();
+  await page.getByRole("button", { name: "Open the full page" }).click();
+  const y = await page.getByRole("dialog").evaluate((e) => getComputedStyle(e).transform);
+  expect(["none", "matrix(1, 0, 0, 1, 0, 0)"]).toContain(y);
+});
+
+test("a thousand entries: Home is there within a second", async ({ lab, page }) => {
+  await lab.sample();
+  mkdirSync(join(lab.garden, "niobium/changes"), { recursive: true });
+  for (let i = 0; i < 1000; i++) {
+    const d = new Date(Date.UTC(2025, 0, 1) + i * 8 * 3600e3).toISOString();
+    const id = `${d.slice(0, 10).replace(/-/g, "")}-${d.slice(11, 16).replace(":", "")}-thing-${i.toString(36).padStart(4, "0")}`;
+    writeFileSync(join(lab.garden, `niobium/changes/${id}.md`), `---\nid: ${id}\ntype: logic\nstatus: works\nagent: claude-code\nsize: S\ncreated: ${d.slice(0, 16)}\n---\n\n# Thing number ${i}\n\n## What\n${"Something small changed here. ".repeat(12)}\n\n## How to check\n1. Look at it.\n`);
+  }
+  await page.goto("about:blank");
+  const t = Date.now();
+  await page.goto(lab.url);
+  await expect(page.getByRole("heading", { name: "Where did we leave off?" })).toBeVisible();
+  const ms = Date.now() - t;
+  console.log(`Home with 1,000 entries: ${ms} ms`);
+  expect(ms).toBeLessThan(1000);
+  await lab.go("History");
+  await expect(page.getByRole("button", { name: /Thing number 999/ })).toBeVisible();
+});

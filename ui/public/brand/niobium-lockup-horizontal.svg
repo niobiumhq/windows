@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 192" width="620" height="192" role="img" aria-label="Niobium Horizontal Lockup">
+  <defs>
+    <linearGradient id="nbChamferGrad" x1="12%" y1="4%" x2="92%" y2="96%">
+      <stop offset="0%" stop-color="#E4E4E7"/>
+      <stop offset="28%" stop-color="#94A3B8"/>
+      <stop offset="56%" stop-color="#1D4ED8"/>
+      <stop offset="84%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#CBD5E1"/>
+    </linearGradient>
+    <linearGradient id="nbMetalFace" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2C313A"/>
+      <stop offset="48%" stop-color="#1E222B"/>
+      <stop offset="100%" stop-color="#14171E"/>
+    </linearGradient>
+    <linearGradient id="nbCenterFace" x1="10%" y1="0%" x2="90%" y2="100%">
+      <stop offset="0%" stop-color="#343B47"/>
+      <stop offset="52%" stop-color="#202632"/>
+      <stop offset="100%" stop-color="#161A23"/>
+    </linearGradient>
+    <linearGradient id="nbWaveguide" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.95"/>
+      <stop offset="50%" stop-color="#1D4ED8" stop-opacity="0.88"/>
+      <stop offset="100%" stop-color="#22D3EE" stop-opacity="0.95"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Symbol -->
+  <g id="Nb_Symbol">
+    <path d="M 63.36,89.472 L 68.64,89.472 L 68.64,50.688 L 63.36,50.688 Z" fill="url(#nbWaveguide)"/>
+    <path d="M 99.36,141.312 L 104.64,141.312 L 104.64,102.528 L 99.36,102.528 Z" fill="url(#nbWaveguide)"/>
+    <path d="M 41.76,144 L 62.88,144 L 62.88,48 L 41.76,48 Z" fill="url(#nbChamferGrad)"/>
+    <path d="M 43.848,141.912 L 60.792,141.912 L 60.792,50.088 L 43.848,50.088 Z" fill="url(#nbMetalFace)"/>
+    <path d="M 69.12,91.2 L 98.88,144 L 98.88,100.8 L 69.12,48 Z" fill="url(#nbChamferGrad)"/>
+    <path d="M 71.208,90.652 L 96.792,136.043 L 96.792,101.348 L 71.208,55.957 Z" fill="url(#nbCenterFace)"/>
+    <path d="M 105.12,144 L 126.24,144 L 126.24,48 L 105.12,48 Z" fill="url(#nbChamferGrad)"/>
+    <path d="M 107.208,141.912 L 124.152,141.912 L 124.152,50.088 L 107.208,50.088 Z" fill="url(#nbMetalFace)"/>
+  </g>
+
+  <!-- Outlined Wordmark: Niobium (Montserrat SemiBold, -0.03em) -->
+  <g id="Wordmark_Niobium" transform="translate(166.0,114.0)">
+    <path d="M587 226 201 700H94V0H223V474L609 0H716V700H587Z" transform="translate(0.0,0) scale(0.082000,-0.082000)" fill="#F4F4F5"/>
+    <path d="M145 622C192 622 225 656 225 700C225 741 191 772 145 772C99 772 65 739 65 697C65 655 99 622 145 622ZM207 0V534H82V0Z" transform="translate(63.96,0) scale(0.082000,-0.082000)" fill="#F4F4F5"/>
+    <path d="M322 -7C488 -7 607 107 607 267C607 427 488 540 322 540C158 540 38 427 38 267C38 107 158 -7 322 -7ZM322 100C232 100 164 165 164 267C164 369 232 434 322 434C413 434 481 369 481 267C481 165 413 100 322 100Z" transform="translate(85.198,0) scale(0.082000,-0.082000)" fill="#F4F4F5"/>
+    <path d="M378 540C310 540 250 517 207 469V742H82V0H201V69C243 18 305 -7 378 -7C534 -7 649 101 649 267C649 433 534 540 378 540ZM364 100C274 100 205 165 205 267C205 369 274 434 364 434C454 434 522 369 522 267C522 165 454 100 364 100Z" transform="translate(135.628,0) scale(0.082000,-0.082000)" fill="#F4F4F5"/>
+    <path d="M145 622C192 622 225 656 225 700C225 741 191 772 145 772C99 772 65 739 65 697C65 655 99 622 145 622ZM207 0V534H82V0Z" transform="translate(189.42,0) scale(0.082000,-0.082000)" fill="#F4F4F5"/>
+    <path d="M474 264C474 157 415 103 328 103C249 103 203 149 203 246V534H78V229C78 68 171 -7 308 -7C377 -7 440 19 480 68V0H599V534H474Z" transform="translate(210.658,0) scale(0.082000,-0.082000)" fill="#F4F4F5"/>
+    <path d="M756 540C671 540 599 506 556 451C519 511 454 540 376 540C303 540 241 514 201 466V534H82V0H207V271C207 377 263 431 346 431C422 431 466 385 466 290V0H591V271C591 377 648 431 730 431C806 431 850 385 850 290V0H975V306C975 467 885 540 756 540Z" transform="translate(264.04,0) scale(0.082000,-0.082000)" fill="#F4F4F5"/>
+  </g>
+
+  <!-- Outlined Technical Metadata: 41 / CONTEXT (JetBrains Mono Medium, +0.10em) -->
+  <g id="Metadata_Context" transform="translate(168.0,148.0)">
+    <path d="M396 0V156H67V307L334 730H446L165 284V245H396V420H495V0Z" transform="translate(0.0,0) scale(0.021000,-0.021000)" fill="#A1A1AA"/>
+    <path d="M89 0V90H284V641L88 495V607L254 730H383V90H543V0Z" transform="translate(14.7,0) scale(0.021000,-0.021000)" fill="#A1A1AA"/>
+    <path d="M71 -110 425 830H529L175 -110Z" transform="translate(44.1,0) scale(0.021000,-0.021000)" fill="#A1A1AA"/>
+    <path d="M308 -10Q207 -10 147.5 46.5Q88 103 88 202V529Q88 627 147.5 683.5Q207 740 308 740Q408 740 467.5 683.0Q527 626 527 529H428Q428 588 396.0 620.0Q364 652 308 652Q251 652 219.0 620.0Q187 588 187 529V202Q187 142 219.0 110.0Q251 78 308 78Q364 78 396.0 110.0Q428 142 428 202H527Q527 104 467.5 47.0Q408 -10 308 -10Z" transform="translate(73.5,0) scale(0.021000,-0.021000)" fill="#A1A1AA"/>
+    <path d="M300 -10Q200 -10 142.0 48.0Q84 106 84 212V519Q84 624 142.0 682.0Q200 740 300 740Q400 740 458.0 682.5Q516 625 516 519V212Q516 106 458.0 48.0Q400 -10 300 -10ZM300 78Q356 78 386.5 110.0Q417 142 417 202V529Q417 588 387.0 620.0Q357 652 300 652Q243 652 213.0 620.0Q183 588 183 529V202Q183 142 213.5 110.0Q244 78 300 78Z" transform="translate(88.2,0) scale(0.021000,-0.021000)" fill="#A1A1AA"/>
+    <path d="M86 0V730H214L432 114Q429 140 426.5 178.5Q424 217 422.5 258.5Q421 300 421 337V730H515V0H386L170 616Q172 590 174.0 552.5Q176 515 177.5 474.0Q179 433 179 397V0Z" transform="translate(102.9,0) scale(0.021000,-0.021000)" fill="#A1A1AA"/>
+    <path d="M251 0V640H53V730H547V640H350V0Z" transform="translate(117.6,0) scale(0.021000,-0.021000)" fill="#A1A1AA"/>
+    <path d="M97 0V730H522V641H195V424H487V338H195V89H522V0Z" transform="translate(132.3,0) scale(0.021000,-0.021000)" fill="#A1A1AA"/>
+    <path d="M37 0 245 371 48 730H161L269 522Q278 504 287.5 485.0Q297 466 302 456Q307 466 316.0 485.0Q325 504 334 522L443 730H552L355 376L563 0H451L331 224Q322 242 313.0 261.5Q304 281 299 293Q294 281 285.0 261.5Q276 242 266 225L146 0Z" transform="translate(147.0,0) scale(0.021000,-0.021000)" fill="#A1A1AA"/>
+    <path d="M251 0V640H53V730H547V640H350V0Z" transform="translate(161.7,0) scale(0.021000,-0.021000)" fill="#A1A1AA"/>
+  </g>
+</svg>

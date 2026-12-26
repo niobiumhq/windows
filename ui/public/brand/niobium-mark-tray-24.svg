@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" role="img" aria-label="Niobium Tray 24px">
+  <g fill="#F4F4F5">
+    <rect x="2" y="2" width="5" height="20"/>
+    <polygon points="9,2 15,13 15,22 9,11"/>
+    <rect x="17" y="2" width="5" height="20"/>
+  </g>
+</svg>

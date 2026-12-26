@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Niobium Mark Anodized">
+  <defs>
+    <!-- Anodized Niobium Outer Chamfer Rim: raw steel -> cobalt -> ice cyan -->
+    <linearGradient id="nbChamferGrad" x1="12%" y1="4%" x2="92%" y2="96%">
+      <stop offset="0%" stop-color="#E4E4E7"/>
+      <stop offset="28%" stop-color="#94A3B8"/>
+      <stop offset="56%" stop-color="#1D4ED8"/>
+      <stop offset="84%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#CBD5E1"/>
+    </linearGradient>
+    <!-- Brushed Dark Niobium Face -->
+    <linearGradient id="nbMetalFace" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2C313A"/>
+      <stop offset="48%" stop-color="#1E222B"/>
+      <stop offset="100%" stop-color="#14171E"/>
+    </linearGradient>
+    <!-- Diagonal Center Bridge Face (slightly brighter grazing catch) -->
+    <linearGradient id="nbCenterFace" x1="10%" y1="0%" x2="90%" y2="100%">
+      <stop offset="0%" stop-color="#343B47"/>
+      <stop offset="52%" stop-color="#202632"/>
+      <stop offset="100%" stop-color="#161A23"/>
+    </linearGradient>
+    <!-- Recessed Optical Glass Waveguide -->
+    <linearGradient id="nbWaveguide" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.95"/>
+      <stop offset="50%" stop-color="#1D4ED8" stop-opacity="0.88"/>
+      <stop offset="100%" stop-color="#22D3EE" stop-opacity="0.95"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Recessed Liquid Glass Waveguides -->
+  <g id="Nb_Waveguides">
+    <path id="Nb_Waveguide_Left" d="M 42.5,57.2 L 48,57.2 L 48,16.8 L 42.5,16.8 Z" fill="url(#nbWaveguide)"/>
+    <path id="Nb_Waveguide_Right" d="M 80,111.2 L 85.5,111.2 L 85.5,70.8 L 80,70.8 Z" fill="url(#nbWaveguide)"/>
+  </g>
+
+  <!-- 3 Modular Monolith Plates (Outer 45° Chamfer + Inner Brushed Face) -->
+  <g id="Nb_Plates">
+    <g id="Nb_Plate_Left">
+      <path d="M 20,114 L 42,114 L 42,14 L 20,14 Z" fill="url(#nbChamferGrad)"/>
+      <path d="M 22.175,111.825 L 39.825,111.825 L 39.825,16.175 L 22.175,16.175 Z" fill="url(#nbMetalFace)"/>
+    </g>
+    <g id="Nb_Plate_Center">
+      <path d="M 48.5,59 L 79.5,114 L 79.5,69 L 48.5,14 Z" fill="url(#nbChamferGrad)"/>
+      <path d="M 50.675,58.429 L 77.325,105.712 L 77.325,69.571 L 50.675,22.288 Z" fill="url(#nbCenterFace)"/>
+    </g>
+    <g id="Nb_Plate_Right">
+      <path d="M 86,114 L 108,114 L 108,14 L 86,14 Z" fill="url(#nbChamferGrad)"/>
+      <path d="M 88.175,111.825 L 105.825,111.825 L 105.825,16.175 L 88.175,16.175 Z" fill="url(#nbMetalFace)"/>
+    </g>
+  </g>
+</svg>

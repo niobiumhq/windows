@@ -1,0 +1,14 @@
+███  ▀██▄   ███
+███   ▀██▄  ███   NIOBIUM
+███    ▀██▄ ███   41 · Nb · CONTEXT CAPSULES
+███     ▀██▄███
+
+--- COMPACT 3-LINE TUI HEADER ---
+█ ▀▄ █  Niobium  [41/Nb]
+█  ▀▄█  Context Engine
+▀   ▀▀
+
+--- PURE ASCII FALLBACK ---
+|##| \#\   |##|  NIOBIUM
+|##|  \#\  |##|  41 / CONTEXT
+|##|   \#\ |##|
