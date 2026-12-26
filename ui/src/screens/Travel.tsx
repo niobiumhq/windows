@@ -1,10 +1,12 @@
 import { AnimatePresence, motion, type MotionValue, useMotionValue, useMotionValueEvent, useReducedMotionConfig, useSpring, useTransform } from "motion/react";
-import { ArrowDown, ArrowUp, ArrowUpRight } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpRight, Film } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { call, isDesktop } from "../lib/api";
+import { buildFilm, drawFilm, filmFormat } from "../lib/film";
 import { spring } from "../lib/motion";
-import { open, set, toast, useStore } from "../lib/store";
+import { complain, open, set, toast, useStore } from "../lib/store";
 import { agentName, ago, dayName, options, part, steps } from "../lib/text";
-import type { Entry, Snapshot } from "../lib/types";
+import type { Beat, Entry, Snapshot } from "../lib/types";
 import { Sides, Steps } from "../parts/Answer";
 import { Light } from "../parts/Light";
 import { Inline } from "../parts/Markdown";
@@ -36,6 +38,68 @@ function Space({ snap }: { snap: Snapshot }) {
   const smooth = useSpring(goal, { stiffness: 150, damping: 24, mass: 0.9 });
   const at = calm ? goal : smooth;
   const [cur, setCur] = useState(0);
+  const [saving, setSaving] = useState<number | null>(null);
+  const cancelFilm = useRef(false);
+  useEffect(() => () => void (cancelFilm.current = true), []);
+
+  const saveFilm = async () => {
+    const f = filmFormat();
+    if (!f) return toast("This computer can't save videos.", "bad");
+    setSaving(0);
+    cancelFilm.current = false;
+    try {
+      const beats = await call<Beat[]>("film", { path: snap.root });
+      if (!beats.length) {
+        setSaving(null);
+        return toast("Nothing to put in a film yet.", "plain");
+      }
+      const film = buildFilm(beats, snap.name || "My project", snap.state.about);
+      const c = document.createElement("canvas");
+      c.width = 1920;
+      c.height = 1080;
+      const ctx = c.getContext("2d")!;
+      drawFilm(ctx, film, 0, true);
+      const rec = new MediaRecorder(c.captureStream(30), { mimeType: f.mime, videoBitsPerSecond: 10_000_000 });
+      const chunks: Blob[] = [];
+      rec.ondataavailable = (ev) => ev.data.size && chunks.push(ev.data);
+      const ended = new Promise((r) => (rec.onstop = r));
+      rec.start(500);
+      const t0 = performance.now();
+      await new Promise<void>((done) => {
+        const i = setInterval(() => {
+          const t = (performance.now() - t0) / 1000;
+          drawFilm(ctx, film, Math.min(t, film.seconds - 0.01), true);
+          setSaving(Math.min(1, t / film.seconds));
+          if (t >= film.seconds || cancelFilm.current) {
+            clearInterval(i);
+            done();
+          }
+        }, 1000 / 30);
+      });
+      rec.stop();
+      await ended;
+      setSaving(null);
+      if (cancelFilm.current) return;
+      const blob = new Blob(chunks, { type: f.mime.split(";")[0] });
+      const file = `${(snap.name || "My project").trim().replace(/[^\p{L}\p{N} _-]/gu, "") || "My project"} build film.${f.ext}`;
+      if (isDesktop) {
+        const buf = new Uint8Array(await blob.arrayBuffer());
+        let bin = "";
+        for (let i = 0; i < buf.length; i += 32768) bin += String.fromCharCode(...buf.subarray(i, i + 32768));
+        if (await call<string | null>("save_file", { name: file, data: btoa(bin) })) toast("Your film is saved.");
+      } else {
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = file;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+        toast("Your film is saved.");
+      }
+    } catch (err) {
+      setSaving(null);
+      complain(err);
+    }
+  };
   useMotionValueEvent(at, "change", (v) => setCur(Math.min(last, Math.max(0, Math.round(v)))));
   const close = () => set({ travel: false });
   useDialog(ref, close);
@@ -106,6 +170,7 @@ function Space({ snap }: { snap: Snapshot }) {
         </div>
         <div className="acts">
           <Button size="big" tone="accent" icon={ArrowUpRight} onClick={() => open(e.id, "travel")}>Open</Button>
+          <Button size="big" icon={Film} disabled={saving !== null} onClick={() => void saveFilm()}>{saving !== null ? `Saving ${Math.round(saving * 100)}%` : "Save film"}</Button>
           <span className="glass updown">
             <IconButton label="Earlier" title="Earlier (Up arrow)" icon={ArrowUp} disabled={cur >= last} onClick={() => step(1)} />
             <IconButton label="Later" title="Later (Down arrow)" icon={ArrowDown} disabled={cur <= 0} onClick={() => step(-1)} />

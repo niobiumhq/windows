@@ -1,5 +1,5 @@
 import { motion } from "motion/react";
-import { Search } from "lucide-react";
+import { ChevronRight, FileText, Folder, FolderOpen, Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { call } from "../lib/api";
 import { arrive, spring } from "../lib/motion";
@@ -11,12 +11,54 @@ import { Empty, Mark, Page, Status } from "../parts/ui";
 
 let last = "";
 
+type TreeNode = {
+  name: string;
+  path: string;
+  isDir: boolean;
+  notes: number;
+  children: TreeNode[];
+};
+
+function buildTree(list: [string, number][]): TreeNode[] {
+  const root: TreeNode = { name: "", path: "", isDir: true, notes: 0, children: [] };
+  const dirs = new Map<string, TreeNode>([["", root]]);
+  for (const [full, notes] of list) {
+    const parts = full.split("/");
+    let cur = "";
+    for (let i = 0; i < parts.length; i++) {
+      const name = parts[i];
+      const next = cur ? `${cur}/${name}` : name;
+      const isDir = i < parts.length - 1;
+      const parent = dirs.get(cur)!;
+      if (isDir) {
+        let node = dirs.get(next);
+        if (!node) {
+          node = { name, path: next, isDir: true, notes: 0, children: [] };
+          dirs.set(next, node);
+          parent.children.push(node);
+        }
+        node.notes += notes;
+      } else {
+        parent.children.push({ name, path: full, isDir: false, notes, children: [] });
+      }
+      cur = next;
+    }
+  }
+  const sortNodes = (nodes: TreeNode[]) => {
+    nodes.sort((a, b) => Number(b.isDir) - Number(a.isDir) || Number(b.notes > 0) - Number(a.notes > 0) || a.name.localeCompare(b.name));
+    for (const n of nodes) if (n.isDir) sortNodes(n.children);
+  };
+  sortNodes(root.children);
+  return root.children;
+}
+
 /** "Why is it like this?" */
 export function Files({ snap }: { snap: Snapshot }) {
   const [files, setFiles] = useState<[string, number][] | null>(null);
   const [q, setQ] = useState("");
   const [file, setFile] = useState(last);
   const [story, setStory] = useState<FileStory | null>(null);
+  const [openDirs, setOpenDirs] = useState<Record<string, boolean>>({});
   const revision = useStore((s) => s.snap?.revision);
 
   useEffect(() => {
@@ -26,9 +68,23 @@ export function Files({ snap }: { snap: Snapshot }) {
       setFile((x) => (x && f.some((y) => y[0] === x) ? x : ([...f].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "")));
     }, complain);
   }, [snap.root, revision]);
+
   useEffect(() => {
     if (!file) return;
     last = file;
+    // Expand parent directories of the selected file.
+    const parts = file.split("/");
+    if (parts.length > 1) {
+      setOpenDirs((prev) => {
+        const next = { ...prev };
+        let cur = "";
+        for (let i = 0; i < parts.length - 1; i++) {
+          cur = cur ? `${cur}/${parts[i]}` : parts[i];
+          next[cur] = true;
+        }
+        return next;
+      });
+    }
     let live = true;
     call<FileStory>("file_story", { path: snap.root, file }).then((s) => live && setStory(s), complain);
     return () => {
@@ -38,11 +94,41 @@ export function Files({ snap }: { snap: Snapshot }) {
 
   const shown = useMemo(() => {
     const w = q.toLowerCase().trim();
-    const f = (files ?? []).filter(([p]) => p.toLowerCase().includes(w));
-    return (w ? f : [...f].sort((a, b) => Number(b[1] > 0) - Number(a[1] > 0))).slice(0, 300);
+    return (files ?? []).filter(([p]) => p.toLowerCase().includes(w)).slice(0, 400);
   }, [files, q]);
 
+  const tree = useMemo(() => buildTree(shown), [shown]);
+
   if (files && !files.length) return <Page title="Files"><Empty title="No files to explain yet">This works once the project has a saved history. You can start one in Settings.</Empty></Page>;
+
+  const toggleDir = (path: string) => setOpenDirs((d) => ({ ...d, [path]: !d[path] }));
+  const searching = q.trim().length > 0;
+
+  const renderNodes = (nodes: TreeNode[], depth = 0) =>
+    nodes.map((n) => {
+      if (n.isDir) {
+        const expanded = searching || !!openDirs[n.path];
+        return (
+          <div key={n.path} className="tree-branch">
+            <button type="button" className="tree-dir" aria-expanded={expanded} style={{ paddingLeft: 10 + depth * 14 }} onClick={() => toggleDir(n.path)}>
+              <motion.span className="tree-chev" animate={{ rotate: expanded ? 90 : 0 }} transition={spring.quick}><ChevronRight size={13} aria-hidden /></motion.span>
+              {expanded ? <FolderOpen size={15} className="tree-ico" aria-hidden /> : <Folder size={15} className="tree-ico" aria-hidden />}
+              <span className="clip grow">{n.name}</span>
+              {n.notes > 0 && <small aria-label={plural(n.notes, "note")}>{n.notes}</small>}
+            </button>
+            {expanded && <div className="tree-kids">{renderNodes(n.children, depth + 1)}</div>}
+          </div>
+        );
+      }
+      return (
+        <button key={n.path} type="button" className="tree-file" aria-current={n.path === file ? "true" : undefined} title={n.path} style={{ paddingLeft: 26 + depth * 14 }} onClick={() => setFile(n.path)}>
+          {n.path === file && <motion.i className="thumb" layoutId="file" transition={spring.quick} style={{ borderRadius: 10 }} />}
+          <FileText size={14} className="tree-ico" aria-hidden />
+          <span className="clip grow">{n.name}</span>
+          {n.notes > 0 && <small aria-label={plural(n.notes, "note")}>{n.notes}</small>}
+        </button>
+      );
+    });
 
   const pick = (ids: string[]) => ids.map((i) => entry(snap, i)).filter((x): x is Entry => !!x);
   const slash = file.lastIndexOf("/") + 1;
@@ -50,17 +136,8 @@ export function Files({ snap }: { snap: Snapshot }) {
     <div className="split">
       <div className="browse">
         <label><Search size={16} aria-hidden /><input placeholder="Find a file" aria-label="Find a file" value={q} onChange={(e) => setQ(e.target.value)} /></label>
-        <nav aria-label="Files">
-          {shown.map(([f, n]) => {
-            const cut = f.lastIndexOf("/") + 1;
-            return (
-              <button key={f} type="button" aria-current={f === file} title={f} onClick={() => setFile(f)}>
-                {f === file && <motion.i className="thumb" layoutId="file" transition={spring.quick} style={{ borderRadius: 10 }} />}
-                <span className="clip grow">{f.slice(cut)}{cut > 0 && <small>{f.slice(0, cut - 1)}</small>}</span>
-                {n > 0 && <small aria-label={plural(n, "note")}>{n}</small>}
-              </button>
-            );
-          })}
+        <nav aria-label="Files" className="tree">
+          {renderNodes(tree)}
           {files && !shown.length && <p className="soft">No file has “{q}” in its name.</p>}
         </nav>
       </div>

@@ -6,9 +6,10 @@ task: 20261226-1346-second-pair-of-eyes-r4kd
 agent: antigravity
 size: M
 type: research
-status: needs-check
+status: works
 proof:
   - niobium/proof/20261226-1425-second-pair-of-eyes-k9mx/tests.txt
+checked: 2026-12-26T21:24
 ---
 ## What changed
 A full review of setup, undo, deleting notes, secret checking and the browser build turned up several subtle bugs, all now fixed with automatic tests:

@@ -23,7 +23,7 @@ export type Entry = {
 };
 export type Rule = { text: string; paths: string[] };
 export type Guard = { path: string; what: "rules" | "instructions"; before: string; after: string };
-export type GitStatus = { available: boolean; has_commits: boolean; unsaved: string[]; busy: string | null; notes_private: boolean };
+export type GitStatus = { available: boolean; has_commits: boolean; unsaved: string[]; busy: string | null; notes_private: boolean; branch?: string | null; ahead?: number };
 export type Snapshot = {
   root: string;
   name: string;
@@ -77,6 +77,9 @@ export type InstallOptions = {
   rules: string[];
   claude: boolean;
   codex_antigravity: boolean;
+  cursor?: boolean;
+  copilot?: boolean;
+  gemini?: boolean;
   instructions: boolean;
   key_guard: boolean;
   private: boolean;
@@ -91,6 +94,7 @@ export type Inspect = {
   git: GitStatus;
   git_program: boolean;
   about: string;
+  detected_tools?: string[];
 };
 export type Review = { rules: string; instructions: [string, string][]; entries: number };
 export type FileStory = {
@@ -109,6 +113,11 @@ export type Settings = {
   motion: "system" | "full" | "reduced";
   profiles: Profile[];
   quick: boolean;
+  pruneDays: number;
+  notify: boolean;
+  launchTool: string;
+  minimizeToTray: boolean;
+  autoSync: boolean;
 };
 export type Known = { root: string; name: string; opened: string; exists: boolean };
 export type Boot = { projects: Known[]; settings: Partial<Settings>; version: string; os: string };

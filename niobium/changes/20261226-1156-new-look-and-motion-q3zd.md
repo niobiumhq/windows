@@ -6,7 +6,7 @@ task: 20261226-1100-redesign-look-and-motion-v6ka
 agent: claude-code
 size: L
 type: ui
-status: needs-check
+status: works
 proof:
   - niobium/proof/20261226-1156-new-look-and-motion-q3zd/home-light.webp
   - niobium/proof/20261226-1156-new-look-and-motion-q3zd/home-dark.webp
@@ -14,6 +14,7 @@ proof:
   - niobium/proof/20261226-1156-new-look-and-motion-q3zd/history.webp
   - niobium/proof/20261226-1156-new-look-and-motion-q3zd/red-lines.webp
   - niobium/proof/20261226-1156-new-look-and-motion-q3zd/tests.txt
+checked: 2026-12-26T21:21
 ---
 ## What changed
 The whole app looks and moves differently. Home has one big card in the middle, and you check, decide or copy the next step right there. The sidebar is gone, and the pages now sit in a bar at the top.

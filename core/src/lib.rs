@@ -10,5 +10,4 @@ pub mod trust;
 pub mod undo;
 pub mod project;
 pub mod api;
-pub mod sample;
 pub mod share;

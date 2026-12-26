@@ -3,11 +3,14 @@ niobium: 1
 id: 20261226-1514-model-planner-future-n8xs
 title: What should we do with the Model planner?
 agent: antigravity
-status: open
+status: decided
 files:
   - ui/src/lib/planner.ts
   - ui/src/screens/Settings.tsx
   - ui/src/screens/Roadmap.tsx
+choice: Learn from your real "Works" verdicts
+decided_by: human
+decided: 2026-12-26
 ---
 ## Why it matters
 The Model planner suggests which AI tool to use for each task based on rules you enter by hand in Settings. Meanwhile, Niobium already knows which agent earned "Works" or "Didn't work" on every past task in this project.

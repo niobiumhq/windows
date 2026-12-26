@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { asError, call } from "../lib/api";
-import type { Boot } from "../lib/types";
+import type { Boot, Receipt } from "../lib/types";
+import { PastedPreview, usePasteImage } from "../parts/Answer";
 import { Button } from "../parts/ui";
 import { useAppearance } from "./Settings";
 import { DEFAULTS, set } from "../lib/store";
@@ -11,6 +12,7 @@ export function Quick() {
   const [project, setProject] = useState<{ root: string; name: string } | null>(null);
   const [text, setText] = useState("");
   const [say, setSay] = useState("");
+  const paste = usePasteImage();
   const input = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
     const load = () =>
@@ -25,10 +27,15 @@ export function Quick() {
   }, []);
   const hide = () => void call("hide_quick").catch(() => {});
   const send = async () => {
-    if (!text.trim() || !project) return;
+    const body = text.trim() || (paste.image ? "Screenshot attached" : "");
+    if (!body || !project) return;
     try {
-      await call("add_note", { path: project.root, text });
+      const r = await call<Receipt>("add_note", { path: project.root, text: body });
+      if (paste.image && r?.id) {
+        await call("attach_proof", { path: project.root, id: r.id, name: paste.image.name, data: paste.image.base64 }).catch(() => {});
+      }
       setText("");
+      paste.clear();
       setSay("Saved for the next agent");
       setTimeout(() => (setSay(""), hide()), 700);
     } catch (e) {
@@ -36,10 +43,11 @@ export function Quick() {
     }
   };
   return (
-    <main className="quick" onKeyDown={(e) => e.key === "Escape" && hide()}>
+    <main className="quick" onPaste={paste.onPaste} onKeyDown={(e) => e.key === "Escape" && hide()}>
       <h1>{project ? `To the next agent in ${project.name}` : "Open a project in Niobium first"}</h1>
-      <textarea ref={input} autoFocus aria-label="Your thought" placeholder="What did you notice?" value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && (e.preventDefault(), void send())} />
-      <footer><span role="status">{say || "Enter sends it, Esc closes"}</span><Button tone="accent" disabled={!text.trim() || !project} onClick={() => void send()}>Send</Button></footer>
+      <PastedPreview image={paste.image} clear={paste.clear} />
+      <textarea ref={input} autoFocus aria-label="Your thought" placeholder="What did you notice? (Ctrl+V pastes a screenshot)" value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && (e.preventDefault(), void send())} />
+      <footer><span role="status">{say || "Enter sends it, Esc closes"}</span><Button tone="accent" disabled={(!text.trim() && !paste.image) || !project} onClick={() => void send()}>Send</Button></footer>
     </main>
   );
 }

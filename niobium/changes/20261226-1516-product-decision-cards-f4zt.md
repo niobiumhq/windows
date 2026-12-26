@@ -6,9 +6,10 @@ task: 20261226-1515-product-decision-cards-c6ym
 agent: antigravity
 size: S
 type: research
-status: needs-check
+status: works
 proof:
   - niobium/proof/20261226-1516-product-decision-cards-f4zt/tests.txt
+checked: 2026-12-26T21:25
 ---
 ## What changed
 Added 10 open decision cards covering what to add, change or trim next in Niobium Context — without changing any app code yet. Together with the earlier sync question, 11 cards now wait in Decide.

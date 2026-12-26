@@ -6,9 +6,10 @@ task: 20261226-1729-use-name-niobium-h6ks
 agent: claude
 size: S
 type: text
-status: needs-check
+status: works
 proof:
   - niobium/proof/20261226-1730-name-niobium-r8vd/tests.txt
+checked: 2026-12-26T21:25
 ---
 ## What changed
 The window, installer, Settings, film and README say Niobium. The `niobium` folder, the skill name and your settings stay as they were.

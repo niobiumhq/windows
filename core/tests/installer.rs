@@ -287,3 +287,21 @@ fn delete_data_clears_pending_receipts_and_already_deleted_notes() {
     assert_eq!(w.err("take_back", json!({ "token": r["token"] })).code, "gone");
     assert!(!w.has("niobium"));
 }
+
+
+#[test]
+fn detects_and_installs_extra_ai_tools() {
+    let w = World::git();
+    w.write(".cursor/rules/existing.mdc", "keep\n");
+    w.write(".github/copilot-instructions.md", "Existing copilot note.\n");
+    w.write("GEMINI.md", "Existing gemini note.\n");
+    let info = w.ok("inspect", json!({}));
+    let tools: Vec<&str> = info["detected_tools"].as_array().unwrap().iter().filter_map(|v| v.as_str()).collect();
+    assert!(tools.contains(&"cursor") && tools.contains(&"copilot") && tools.contains(&"gemini"), "{tools:?}");
+    w.install(json!({ "cursor": true, "copilot": true, "gemini": true }));
+    assert!(w.read(".cursor/rules/niobium.mdc").contains("niobium:start"));
+    assert!(w.read(".github/copilot-instructions.md").contains("Existing copilot note."));
+    assert!(w.read(".github/copilot-instructions.md").contains("niobium:start"));
+    assert!(w.read("GEMINI.md").contains("Existing gemini note."));
+    assert!(w.read("GEMINI.md").contains("niobium:start"));
+}

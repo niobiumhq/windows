@@ -1,10 +1,12 @@
 import { AnimatePresence, motion } from "motion/react";
-import { Minus, Plus } from "lucide-react";
+import { Minus, Plus, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { call } from "../lib/api";
 import { spring } from "../lib/motion";
-import { act, entry, open, set, useStore } from "../lib/store";
+import { act, entry, open, refresh, set, useStore } from "../lib/store";
 import { agentName, ago, part } from "../lib/text";
 import type { Entry, Guard, Snapshot } from "../lib/types";
+import { PastedPreview, usePasteImage } from "../parts/Answer";
 import { Inline } from "../parts/Markdown";
 import { ThoughtField } from "../parts/Overlays";
 import { Button, Empty, IconButton, Page, Segmented } from "../parts/ui";
@@ -37,11 +39,14 @@ function Decisions({ all }: { all: Entry[] }) {
   return (
     <div className="answers">
       {[...all.filter((e) => e.status === "open"), ...all.filter((e) => e.status !== "open")].map((e) => (
-        <button key={e.id} type="button" data-from={`mem-${e.id}`} data-open={e.status === "open" || undefined} onClick={() => open(e.id, "mem")}>
-          <span>{e.title}</span>
-          <b>{e.fields.choice || "Waiting for you"}</b>
-          <small>{part.chosen(e) ? <Inline text={part.chosen(e).split("\n")[0]} /> : e.status === "open" ? `Asked by ${agentName(e.agent)}, ${ago(e.created)}` : ago(e.created)}</small>
-        </button>
+        <div key={e.id} className="mem-card">
+          <button type="button" data-from={`mem-${e.id}`} data-open={e.status === "open" || undefined} onClick={() => open(e.id, "mem")}>
+            <span>{e.title}</span>
+            <b>{e.fields.choice || "Waiting for you"}</b>
+            <small>{part.chosen(e) ? <Inline text={part.chosen(e).split("\n")[0]} /> : e.status === "open" ? `Asked by ${agentName(e.agent)}, ${ago(e.created)}` : ago(e.created)}</small>
+          </button>
+          <IconButton label={`Delete decision “${e.title}”`} title="Delete" icon={Trash2} size={15} className="mem-del" onClick={() => void act("delete_entry", { id: e.id }, "Removed from the notes.")} />
+        </div>
       ))}
     </div>
   );
@@ -52,12 +57,15 @@ function Graveyard({ all }: { all: Entry[] }) {
   return (
     <div className="graves">
       {all.map((e, i) => (
-        <button key={e.id} type="button" data-from={`mem-${e.id}`} onClick={() => open(e.id, "mem")}>
-          <h2><span>{e.title}<motion.i initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: 0.35, delay: 0.15 + i * 0.06, ease: [0.3, 0, 0.1, 1] }} /></span></h2>
-          {part.failed(e) && <p><Inline text={part.failed(e)} /></p>}
-          {part.instead(e) && <p className="instead"><b>Try instead</b> <Inline text={part.instead(e)} /></p>}
-          <small>{[e.fields.found_by === "human" ? "You tested it" : e.agent && agentName(e.agent), ago(e.created)].filter(Boolean).join(", ")}</small>
-        </button>
+        <div key={e.id} className="mem-card">
+          <button type="button" data-from={`mem-${e.id}`} onClick={() => open(e.id, "mem")}>
+            <h2><span>{e.title}<motion.i initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: 0.35, delay: 0.15 + i * 0.06, ease: [0.3, 0, 0.1, 1] }} /></span></h2>
+            {part.failed(e) && <p><Inline text={part.failed(e)} /></p>}
+            {part.instead(e) && <p className="instead"><b>Try instead</b> <Inline text={part.instead(e)} /></p>}
+            <small>{[e.fields.found_by === "human" ? "You tested it" : e.agent && agentName(e.agent), ago(e.created)].filter(Boolean).join(", ")}</small>
+          </button>
+          <IconButton label={`Delete “${e.title}”`} title="Delete" icon={Trash2} size={15} className="mem-del" onClick={() => void act("delete_entry", { id: e.id }, "Removed from the notes.")} />
+        </div>
       ))}
     </div>
   );
@@ -127,6 +135,7 @@ function Difference({ g }: { g: Guard }) {
 /** You write on the right, agents answer on the left with what they did. */
 function Thoughts({ all, snap }: { all: Entry[]; snap: Snapshot }) {
   const [text, setText] = useState("");
+  const paste = usePasteImage();
   const end = useRef<HTMLDivElement>(null);
   const known = useRef(all.length);
   useEffect(() => {
@@ -134,10 +143,20 @@ function Thoughts({ all, snap }: { all: Entry[]; snap: Snapshot }) {
     known.current = all.length;
   }, [all.length]);
   const send = async () => {
-    if (text.trim() && (await act("add_note", { text }))) setText("");
+    const body = text.trim() || (paste.image ? "Screenshot attached" : "");
+    if (!body) return;
+    const r = await act("add_note", { text: body });
+    if (r) {
+      if (paste.image && r.id) {
+        await call("attach_proof", { path: snap.root, id: r.id, name: paste.image.name, data: paste.image.base64 }).catch(() => {});
+        await refresh();
+      }
+      setText("");
+      paste.clear();
+    }
   };
   return (
-    <div className="chat">
+    <div className="chat" onPaste={paste.onPaste}>
       {!all.length && <Empty title="Say what you notice">“This screen feels crowded” is enough. The next agent reads it before it starts.</Empty>}
       <AnimatePresence initial={false}>
         {[...all].reverse().map((e, i, l) => {
@@ -145,14 +164,20 @@ function Thoughts({ all, snap }: { all: Entry[]; snap: Snapshot }) {
           return (
             <motion.div key={e.id} className="turn" initial={{ opacity: 0, y: 40, scale: 0.8 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, scale: 0.8 }} transition={spring.move} style={{ transformOrigin: "100% 100%" }}>
               {(!i || l[i - 1].created.slice(0, 10) !== e.created.slice(0, 10)) && <time>{ago(e.created).replace(/^./, (c) => c.toUpperCase())}</time>}
-              <button type="button" className="mine" data-from={`mem-${e.id}`} onClick={() => open(e.id, "mem")}>{e.sections[0]?.body.trim() || e.title}</button>
+              <div className="mine-row">
+                <IconButton label={`Delete thought`} title="Delete" icon={Trash2} size={14} className="thought-del" onClick={() => void act("delete_entry", { id: e.id }, "Thought removed.")} />
+                <button type="button" className="mine" data-from={`mem-${e.id}`} onClick={() => open(e.id, "mem")}>{e.sections[0]?.body.trim() || e.title}</button>
+              </div>
               <small>{e.status === "new" ? "Not read yet" : e.status === "seen" ? "Read" : "Handled"}</small>
               {answer && <><button type="button" className="theirs" data-from={`ans-${answer.id}`} onClick={() => open(answer.id, "ans")}><b>{answer.title}</b>{part.what(answer) && <span><Inline text={part.what(answer).split("\n")[0]} /></span>}</button><small className="left">{agentName(answer.agent)}</small></>}
             </motion.div>
           );
         })}
       </AnimatePresence>
-      <div ref={end} className="composerow glass"><ThoughtField text={text} setText={setText} send={() => void send()} /></div>
+      <div ref={end} className="composerow glass">
+        <PastedPreview image={paste.image} clear={paste.clear} />
+        <ThoughtField text={text} setText={setText} hasImage={!!paste.image} send={() => void send()} />
+      </div>
     </div>
   );
 }

@@ -3,11 +3,14 @@ niobium: 1
 id: 20261226-1509-simplify-navigation-tabs-r9tz
 title: Should we keep all 6 main tabs, or trim the navigation?
 agent: antigravity
-status: open
+status: decided
 files:
   - ui/src/App.tsx
   - ui/src/screens/Files.tsx
   - ui/src/screens/Share.tsx
+choice: Keep all 6 tabs as they are
+decided_by: human
+decided: 2026-12-26
 ---
 ## Why it matters
 The top bar currently has 6 tabs: Home, Plan, History, Memory, Files and Share. Keeping only what you actually use makes the app calmer and faster to move around.

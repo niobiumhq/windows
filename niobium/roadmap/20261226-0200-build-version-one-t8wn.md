@@ -4,7 +4,7 @@ id: 20261226-0200-build-version-one-t8wn
 title: Build version 1
 size: L
 type: ui
-status: needs-check
+status: done
 order: 10
 ---
 ## Done when

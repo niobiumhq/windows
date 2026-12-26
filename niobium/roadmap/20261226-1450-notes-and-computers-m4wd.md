@@ -4,7 +4,7 @@ id: 20261226-1450-notes-and-computers-m4wd
 title: Agents pick up your notes, and notes travel between computers
 size: S
 type: logic
-status: needs-check
+status: done
 agent: claude
 order: 18
 ---

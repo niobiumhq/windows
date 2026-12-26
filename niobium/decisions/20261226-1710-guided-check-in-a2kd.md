@@ -3,10 +3,13 @@ niobium: 1
 id: 20261226-1710-guided-check-in-a2kd
 title: Add a guided check-in that ends with one message to your agent?
 agent: claude
-status: open
+status: decided
 files:
   - ui/src/screens/Home.tsx
   - core/src/share.rs
+choice: A check-in walk-through
+decided_by: human
+decided: 2026-12-26
 ---
 ## Why it matters
 Eight changes wait for you. You answer them one by one, and nothing says when you are finished or what to tell the agent.

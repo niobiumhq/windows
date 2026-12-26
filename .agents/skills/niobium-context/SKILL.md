@@ -11,14 +11,14 @@ description: Project memory shared by all AI agents and the human. Use at the st
 
 1. If the branch follows one on a server, run `git pull --no-rebase --no-edit` first, so you see notes and answers from other computers. If it conflicts, run `git merge --abort` and tell the user.
 2. Read `niobium/STATE.md` and `niobium/RULES.md`.
-3. Read notes in `niobium/inbox/` with `status: new`, and look for tasks with a `## What went wrong` section.
+3. Read notes in `niobium/inbox/` with `status: new`, look for tasks with a `## What went wrong` section, and check `niobium/decisions/` for newly decided cards (`status: decided`) that call for a change.
 4. Look in `niobium/attempts/` for anything close to your task. Don't repeat a dead end.
 5. Tell the user in at most three short sentences: where the project is, what waits for their check, and what you will do now.
 
 **If the user only says "continue"**, take the task named by `next:` in `STATE.md`, or else the first `status: todo` task in `niobium/roadmap/` by `order`. Start working without asking.
 
-**What the human left for you** is every new note and every failed check.
-- On "continue": do those first, failed checks before notes, then the next task. No need to ask.
+**What the human left for you** is every new note, every failed check, and every newly decided card in `niobium/decisions/` that asks for a change.
+- On "continue": do those first, failed checks before notes and new decisions, then the next task. No need to ask.
 - When the user asks for something else: list them in one short line each and ask whether to do them as well. Carry on with the request meanwhile. Add them only after a yes.
 - If nobody can answer: do only what was asked and say at the end what is still waiting.
 

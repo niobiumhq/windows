@@ -4,7 +4,7 @@ id: 20261226-1346-second-pair-of-eyes-r4kd
 title: Check Claude Code's work with a second pair of eyes
 size: M
 type: research
-status: needs-check
+status: done
 agent: antigravity
 order: 17
 ---

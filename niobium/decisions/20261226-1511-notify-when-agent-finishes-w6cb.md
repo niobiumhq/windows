@@ -3,11 +3,14 @@ niobium: 1
 id: 20261226-1511-notify-when-agent-finishes-w6cb
 title: Should Niobium alert you when an agent finishes work or asks a question?
 agent: antigravity
-status: open
+status: decided
 files:
   - app/src/main.rs
   - ui/src/lib/store.ts
   - ui/src/screens/Settings.tsx
+choice: Calm Windows notification when work waits for you
+decided_by: human
+decided: 2026-12-26
 ---
 ## Why it matters
 Long AI tasks often run while you do something else. Right now Niobium updates quietly in the background, so you only notice new work when you remember to look.

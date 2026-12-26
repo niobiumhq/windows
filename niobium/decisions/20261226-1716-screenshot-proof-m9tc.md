@@ -3,9 +3,12 @@ niobium: 1
 id: 20261226-1716-screenshot-proof-m9tc
 title: Must agents show a screenshot for every change you can see?
 agent: claude
-status: open
+status: decided
 files:
   - skill/SKILL.md
+choice: Leave it to the agent
+decided_by: human
+decided: 2026-12-26
 ---
 ## Why it matters
 Proof can be a screenshot or only test output. A list of passing tests says little to someone who does not code.

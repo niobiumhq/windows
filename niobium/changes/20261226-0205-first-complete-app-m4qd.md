@@ -6,7 +6,7 @@ task: 20261226-0200-build-version-one-t8wn
 agent: claude-code
 size: L
 type: ui
-status: needs-check
+status: works
 proof:
   - niobium/proof/20261226-0205-first-complete-app-m4qd/home-light.webp
   - niobium/proof/20261226-0205-first-complete-app-m4qd/home-dark.webp
@@ -14,6 +14,7 @@ proof:
   - niobium/proof/20261226-0205-first-complete-app-m4qd/film.webp
   - niobium/proof/20261226-0205-first-complete-app-m4qd/tests.txt
   - niobium/proof/20261226-0205-first-complete-app-m4qd/windows.txt
+checked: 2026-12-26T21:20
 ---
 ## What changed
 All fifteen features of version 1 are there, from checking a change to saving a build film.
