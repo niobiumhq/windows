@@ -1,23 +1,26 @@
-import { AnimatePresence, motion, useReducedMotionConfig } from "motion/react";
-import { ArrowUpRight, Check, ChevronLeft, ChevronRight, ClipboardCheck, History, RefreshCw, Rocket, X } from "lucide-react";
+import { animate, AnimatePresence, motion, useReducedMotionConfig } from "motion/react";
+import { ArrowRight, ArrowUpRight, Check, ChevronLeft, ChevronRight, ClipboardCheck, RefreshCw, Rocket, X } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { call, isDesktop } from "../lib/api";
-import { spring } from "../lib/motion";
+import { arrive, spring } from "../lib/motion";
 import { act, complain, get, getNewest, go, open, refresh, set, toast, useStore } from "../lib/store";
-import { agentName, ago, inHistory, nextTask, options, part, plan, plural, SIZE, steps, typeName, waiting } from "../lib/text";
+import { agentName, ago, nextTask, options, part, plan, plural, SIZE, steps, typeName, waiting } from "../lib/text";
 import type { Audit, Entry, Snapshot } from "../lib/types";
 import { Sides, Steps, WentWrong } from "../parts/Answer";
+import { placeOnLine, ProjectLine } from "../parts/Line";
 import { Inline, Markdown } from "../parts/Markdown";
 import { Picture, useProof } from "../parts/Proof";
 import { SuggestionLine } from "../parts/Suggestion";
-import { Button, CopyButton, IconButton, Tick, useKeys } from "../parts/ui";
+import { Button, CopyButton, Crossed, IconButton, Tick, useKeys } from "../parts/ui";
 
 type Pile = "check" | "decide" | "next";
+const PILES: Pile[] = ["check", "decide", "next"];
 const NAME: Record<Pile, string> = { check: "Check", decide: "Decide", next: "Next step" };
+const NONE: Record<Pile, string> = { check: "Nothing to check", decide: "No open questions", next: "Nothing planned" };
 
 /**
- * One thing at a time. Whatever needs the person most stands on the stage, big
- * enough to be dealt with right there. The other two wait beside it.
+ * Three answers at a glance, and one of them open on the desk, big enough to be
+ * dealt with right there. Below runs the line: the whole project.
  */
 export function Home({ snap }: { snap: Snapshot }) {
   const audit = useStore((s) => s.audit);
@@ -30,10 +33,11 @@ export function Home({ snap }: { snap: Snapshot }) {
   };
   const [want, setWant] = useState<Pile>("check");
   const [turn, setTurn] = useState(0);
+  const [won, setWon] = useState(false);
   // The pile the person chose stays until it is empty.
-  const on = piles[want].length ? want : ((["check", "decide", "next"] as const).find((p) => piles[p].length) ?? "next");
+  const on = piles[want].length ? want : (PILES.find((p) => piles[p].length) ?? "next");
   const list = piles[on];
-  const [held, setHeld] = useState<Entry | null>(null); // Keeps the answered card while it flies off.
+  const [held, setHeld] = useState<Entry | null>(null); // Keeps the answered change until its spark has left.
   const e = held ?? list[Math.min(turn, list.length - 1)];
   useProof(piles.check[0]);
   useProof(piles.check[1]); // The next one must not arrive without its picture.
@@ -48,105 +52,100 @@ export function Home({ snap }: { snap: Snapshot }) {
   const pick = (p: Pile) => {
     setTurn(0);
     setWant(p);
-    // In a small window the waiting cards lie below. Go up with the one that was picked.
     page.current?.scrollTo({ top: 0, behavior: calm ? "auto" : "smooth" });
   };
-
-  const sideBranch = snap.git.branch && !["main", "master"].includes(snap.git.branch) ? snap.git.branch : null;
-  const ahead = snap.git.ahead ?? 0;
-  const sync = useStore((s) => s.sync);
-  const unsentParts = [
-    ahead > 0 ? `${plural(ahead, "change")} only on this computer until your agent sends ${ahead > 1 ? "them" : "it"}` : "",
-    snap.git.remote && snap.git.branch && !snap.git.upstream ? "This branch is not connected to a server" : "",
-    sync.error ?? (sync.busy ? "Getting the newest version…" : sync.at ? `Newest version checked ${ago(new Date(sync.at).toISOString())}` : ""),
-    sideBranch ? `This is a side branch (${sideBranch}), not the main one` : "",
-  ].filter(Boolean);
-
 
   return (
     <div ref={page} className="page home" tabIndex={-1}>
       <div className="inner wide">
         <header className="hello">
-          <div className="topline">
+          <div>
             <h1 className="title">Where did we leave off?</h1>
-            <div className="acts">
-              {queued > 1 && <Button size="big" tone="accent" icon={ClipboardCheck} onClick={() => set({ checkin: true })}>Check in ({queued})</Button>}
-              {snap.entries.some(inHistory) && <Button icon={History} title="Go back in time (T)" onClick={() => set({ travel: true })}>Go back in time</Button>}
-            </div>
+            <p><Inline text={more ? now : sentences.slice(0, 2).join(" ")} />{sentences.length > 2 && <> <button type="button" className="link" aria-expanded={more} onClick={() => setMore(!more)}>{more ? "Less" : "More"}</button></>}{last && <span> {agentName(last.agent)} was here {ago(last.created)}.</span>}</p>
           </div>
-          <p><Inline text={more ? now : sentences.slice(0, 2).join(" ")} />{sentences.length > 2 && <> <button type="button" className="link" aria-expanded={more} onClick={() => setMore(!more)}>{more ? "Less" : "More"}</button></>}{last && <span> {agentName(last.agent)} was here {ago(last.created)}.</span>}</p>
-          {unsentParts.length > 0 && (
-            <div className="unsent-row">
-              <span className="unsent-line">{unsentParts.join(" · ")}</span>
-              {snap.git.upstream && <Button size="small" icon={RefreshCw} disabled={sync.busy} onClick={() => void getNewest(snap.root)}>Get newest</Button>}
-              {sync.error && <CopyButton size="small" label="Ask your agent" text={() => Promise.resolve(`Niobium could not get the newest version of this project: ${sync.error} Please bring this branch up to date without losing any local work, including the notes in niobium/.`)} />}
-            </div>
-          )}
-          <AnimatePresence>
-            {away.length > 0 && (
-              <motion.div className="away" exit={{ opacity: 0, height: 0, marginTop: 0 }} transition={spring.quick}>
-                <p><b>While you were away</b> {away.join(" ")}</p>
-                <IconButton label="Hide" icon={X} size={15} onClick={() => set({ away: [] })} />
-              </motion.div>
-            )}
-          </AnimatePresence>
+          {queued > 1 && <Button icon={ClipboardCheck} title="Go through everything, one at a time" onClick={() => set({ checkin: true })}>Check in ({queued})</Button>}
         </header>
+        <AnimatePresence>
+          {away.length > 0 && (
+            <motion.div key="away" className="away" exit={{ opacity: 0, height: 0, marginBottom: 0 }} transition={spring.quick}>
+              <p><b>While you were away</b> {away.join(" ")}</p>
+              <IconButton label="Hide" icon={X} onClick={() => set({ away: [] })} />
+            </motion.div>
+          )}
+        </AnimatePresence>
+        {audit && <Guard audit={audit} snap={snap} />}
         {!snap.entries.length ? (
           <First />
         ) : (
-          <div className="stagewrap">
-            <div className="strip">
-              {(["check", "decide", "next"] as const).filter((p) => p !== on).map((p) => <Waiting key={p} pile={p} list={piles[p]} pick={() => pick(p)} />)}
+          <>
+            <div className="desk" data-won={won || undefined}>
+              <div className="signals">{PILES.map((p) => <Signal key={p} pile={p} list={piles[p]} on={p === on} pick={() => pick(p)} />)}</div>
+              <Stage key={on} pile={on} e={e} snap={snap} at={Math.min(turn, list.length - 1)} of={list.length} flip={(d) => setTurn((t) => (Math.min(t, list.length - 1) + d + list.length) % list.length)} hold={setHeld} won={setWon} />
             </div>
-            <Stage key={on} pile={on} e={e} snap={snap} at={Math.min(turn, list.length - 1)} of={list.length} flip={(d) => setTurn((t) => (Math.min(t, list.length - 1) + d + list.length) % list.length)} hold={setHeld} />
-          </div>
+            <ProjectLine snap={snap} />
+          </>
         )}
-        {audit && <Worth audit={audit} snap={snap} />}
+        <Newest snap={snap} />
       </div>
     </div>
   );
 }
 
-function Waiting({ pile, list, pick }: { pile: Pile; list: Entry[]; pick: () => void }) {
-  const e = list[0];
-  const shot = useProof(pile === "check" ? e : undefined)?.find((i) => i.kind === "image");
-  if (!e) return <section className="thumb none" aria-label={NAME[pile]}><p>{pile === "check" ? "Nothing to check" : pile === "decide" ? "No open questions" : "Nothing planned"}</p></section>;
-  return (
-    <section className="thumb" aria-label={NAME[pile]}>
-      <button type="button" onClick={pick}>
-        <span className="tilt">
-          {list.length > 1 && <i className="under" />}
-          <motion.span className="face" layoutId={`pile-${pile}`} transition={spring.move} style={{ borderRadius: 14 }} />
-          <span className="peek">{shot ? <motion.img layoutId={`pic-${e.id}`} transition={spring.move} style={{ borderRadius: 14 }} src={shot.url} alt="" decoding="sync" /> : <b>{e.title}</b>}</span>
-        </span>
-        <span className="name">{NAME[pile]}{list.length > 1 && <small>{list.length}</small>}</span>
-      </button>
-    </section>
+/** A number, its name and the first thing behind it. */
+function Signal({ pile, list, on, pick }: { pile: Pile; list: Entry[]; on: boolean; pick: () => void }) {
+  const inside = (
+    <>
+      {pile === "next" ? <span className="n" data-none={!list.length || undefined}><ArrowRight size={24} strokeWidth={1.75} aria-hidden /></span> : <motion.span key={list.length} className="n" data-none={!list.length || undefined} initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} transition={spring.quick}>{list.length}</motion.span>}
+      <span className="grow">
+        <b>{NAME[pile]}</b>
+        <span className="clip">{list[0]?.title ?? NONE[pile]}</span>
+      </span>
+    </>
   );
+  // The open one is described by the stage itself.
+  if (on) return <div className="signal" data-on aria-hidden><motion.i layoutId="lit" transition={spring.move} />{inside}</div>;
+  if (!list.length) return <section className="signal" aria-label={NAME[pile]}>{inside}</section>;
+  return <section className="signal" aria-label={NAME[pile]}><button type="button" onClick={pick}>{inside}</button></section>;
 }
 
-const into = { initial: { opacity: 0 }, animate: { opacity: 1 }, transition: { duration: 0.2, delay: 0.12 } };
+/** The answer falls onto the line and becomes part of the project. */
+async function spark(from: HTMLElement | null, id: string) {
+  const goal = placeOnLine(id);
+  if (!from || !goal) return;
+  const [a, b] = [from.getBoundingClientRect(), goal.getBoundingClientRect()];
+  const dot = document.createElement("i");
+  dot.className = "spark";
+  document.body.append(dot);
+  const x = [a.x + a.width / 2, b.x + b.width / 2];
+  const y = [a.y + a.height / 2, b.y + b.height / 2];
+  void animate(dot, { x }, { duration: 0.36, ease: [0.3, 0, 0.4, 1] });
+  await animate(dot, { y, scale: [1, 0.5] }, { duration: 0.36, ease: [0.6, 0, 0.8, 0.6] });
+  goal.dataset.landed = "";
+  void animate(dot, { opacity: 0, scale: 3 }, { duration: 0.24 }).then(() => dot.remove());
+}
 
-function Stage({ pile, e, snap, at, of, flip, hold }: { pile: Pile; e: Entry | undefined; snap: Snapshot; at: number; of: number; flip: (d: number) => void; hold: (e: Entry | null) => void }) {
+function Stage({ pile, e, snap, at, of, flip, hold, won }: { pile: Pile; e: Entry | undefined; snap: Snapshot; at: number; of: number; flip: (d: number) => void; hold: (e: Entry | null) => void; won: (v: boolean) => void }) {
   const ref = useRef<HTMLElement>(null);
-  const [round, setRound] = useState(0);
   const [ticked, setTicked] = useState(false);
   const [failing, setFailing] = useState(false);
+  const calm = useReducedMotionConfig();
   useEffect(() => setFailing(false), [e?.id]);
 
   const works = async () => {
     if (!e || ticked) return;
     hold(e);
     setTicked(true);
-    // The click counts at once. The tick gets a moment before the card travels.
+    won(true);
+    const wait = (ms: number) => new Promise((d) => setTimeout(d, ms));
+    // The click counts at once. The tick gets a moment before it falls onto the line.
     const [r] = await Promise.all([
       call<{ token: string }>("verdict", { path: get().snap?.root, id: e.id, works: true }).catch((x) => (toast(x.message, "bad"), null)),
-      new Promise((d) => setTimeout(d, 560)),
+      wait(300).then(() => (calm ? undefined : spark(ref.current?.querySelector(".ticked svg") as HTMLElement | null, e.id))),
     ]);
     await refresh();
     hold(null);
     setTicked(false);
-    setRound((n) => n + 1);
+    won(false);
     if (!r) return;
     toast("Great. It's part of your project now.", "ok", {
       undo: async () => {
@@ -162,28 +161,28 @@ function Stage({ pile, e, snap, at, of, flip, hold }: { pile: Pile; e: Entry | u
   };
   const free = () => !document.querySelector("[aria-modal]");
   useKeys(pile === "check" && e ? { w: () => free() && !failing && ref.current?.querySelector<HTMLButtonElement>(".btn.ok")?.focus(), d: () => free() && setFailing(true), Escape: () => free() && setFailing(false) } : {});
+  const pager = e && <Pager at={at} of={of} flip={flip} e={e} />;
 
   return (
-    <section ref={ref} key={round} className="stage" aria-label={NAME[pile]} data-from={e && `home-${e.id}`}>
-      <motion.div className="face" layoutId={round ? undefined : `pile-${pile}`} initial={round ? { opacity: 0, scale: 0.95, y: 26 } : false} animate={{ opacity: 1, scale: 1, y: 0 }} transition={spring.move} style={{ borderRadius: 28 }} />
+    <section ref={ref} className="stage" aria-label={NAME[pile]} data-from={e && `home-${e.id}`}>
       {!e ? (
-        <motion.div className="stage-in quiet" {...into}><Done snap={snap} /></motion.div>
+        <motion.div className="stage-in quiet" {...arrive()}><Done snap={snap} /></motion.div>
       ) : (
-        <motion.div key={e.id} className={`stage-in ${pile}`} {...(pile === "check" ? {} : into)}>
-          {pile === "check" ? <CheckStage e={e} failing={failing} setFailing={setFailing} works={() => void works()} pager={<Pager name="Check" at={at} of={of} flip={flip} e={e} />} /> : pile === "decide" ? <DecideStage e={e} pager={<Pager name="Decide" at={at} of={of} flip={flip} e={e} />} /> : <NextStage e={e} snap={snap} pager={<Pager name="Next step" at={at} of={of} flip={flip} e={e} />} />}
+        <motion.div key={e.id} className={`stage-in ${pile}`} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={spring.move}>
+          {pile === "check" ? <CheckStage e={e} failing={failing} setFailing={setFailing} works={() => void works()} pager={pager} /> : pile === "decide" ? <DecideStage e={e} pager={pager} /> : <NextStage e={e} snap={snap} pager={pager} />}
         </motion.div>
       )}
-      <AnimatePresence>{ticked && <motion.div className="ticked" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.12 }}><Tick size={104} /></motion.div>}</AnimatePresence>
+      <AnimatePresence>{ticked && <motion.div className="ticked" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }}><Tick size={96} /></motion.div>}</AnimatePresence>
     </section>
   );
 }
 
-function Pager({ name, at, of, flip, e }: { name: string; at: number; of: number; flip: (d: number) => void; e: Entry }) {
+function Pager({ at, of, flip, e }: { at: number; of: number; flip: (d: number) => void; e: Entry }) {
   return (
     <div className="pager">
-      <span>{name}{e.claimed && ". A file says it works, you never confirmed it"}</span>
-      {of > 1 && <span className="flip"><IconButton label="Previous" icon={ChevronLeft} size={16} onClick={() => flip(-1)} /><span>{at + 1} of {of}</span><IconButton label="Following" icon={ChevronRight} size={16} onClick={() => flip(1)} /></span>}
+      <span>{e.claimed ? "A file says it works, you never confirmed it" : e.agent ? `${agentName(e.agent)}, ${ago(e.created)}` : `Added ${ago(e.created)}`}</span>
       <span className="grow" />
+      {of > 1 && <span className="flip"><IconButton label="Previous" icon={ChevronLeft} onClick={() => flip(-1)} /><span>{at + 1} of {of}</span><IconButton label="Following" icon={ChevronRight} onClick={() => flip(1)} /></span>}
       <IconButton label="Open the full page" icon={ArrowUpRight} onClick={() => open(e.id, "home")} />
     </div>
   );
@@ -196,7 +195,7 @@ function CheckStage({ e, failing, setFailing, works, pager }: { e: Entry; failin
     <>
       {(shot || (!proof && e.proof.length > 0)) && (
         <button type="button" className="pane" aria-label="Open the proof" onClick={() => open(e.id, "home")}>
-          {shot && <Picture url={shot.url!} alt="Screenshot from the agent" id={`pic-${e.id}`} />}
+          {shot && <Picture url={shot.url!} alt="Screenshot from the agent" />}
         </button>
       )}
       <div className="side">
@@ -204,9 +203,9 @@ function CheckStage({ e, failing, setFailing, works, pager }: { e: Entry; failin
         <div className="scroll">
           <AnimatePresence mode="popLayout" initial={false}>
             {failing ? (
-              <motion.div key="f" initial={{ opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 40 }} transition={spring.move}><WentWrong e={e} back={() => setFailing(false)} sent={() => setFailing(false)} /></motion.div>
+              <motion.div key="f" initial={{ opacity: 0, x: 32 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 32 }} transition={spring.move}><WentWrong e={e} back={() => setFailing(false)} sent={() => setFailing(false)} /></motion.div>
             ) : (
-              <motion.div key="c" initial={{ opacity: 0, x: -40 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -40 }} transition={spring.move}>
+              <motion.div key="c" initial={{ opacity: 0, x: -32 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -32 }} transition={spring.move}>
                 <h2>{e.title}</h2>
                 <div className="soft"><Markdown text={part.what(e)} /></div>
                 <Steps list={steps(part.check(e))} />
@@ -217,8 +216,8 @@ function CheckStage({ e, failing, setFailing, works, pager }: { e: Entry; failin
         </div>
         {!failing && (
           <div className="acts">
-            <Button size="big" onClick={() => setFailing(true)}>Doesn't work</Button>
-            <Button size="big" tone="ok" icon={Check} onClick={works}>Works</Button>
+            <Button size="big" title="D" onClick={() => setFailing(true)}>Doesn't work</Button>
+            <Button size="big" tone="ok" icon={Check} title="W, then Enter" onClick={works}>Works</Button>
           </div>
         )}
       </div>
@@ -232,7 +231,7 @@ function DecideStage({ e, pager }: { e: Entry; pager: ReactNode }) {
   const choose = async (name: string) => {
     if (chosen) return;
     setChosen(name);
-    await new Promise((r) => setTimeout(r, 420));
+    await new Promise((r) => setTimeout(r, 320));
     if (!(await act("decide", { id: e.id, choice: name }, `Decided: ${name}.`))) setChosen(null);
   };
   return (
@@ -242,12 +241,12 @@ function DecideStage({ e, pager }: { e: Entry; pager: ReactNode }) {
       {part.why(e) && <div className="soft"><Markdown text={part.why(e)} /></div>}
       <div className="versus">
         {opts.slice(0, 3).map((o) => (
-          <div key={o.name} className="option" data-on={chosen === o.name || undefined} style={{ opacity: chosen && chosen !== o.name ? 0.25 : 1, transform: chosen ? (chosen === o.name ? "scale(1.02)" : "scale(0.96)") : undefined, transition: "opacity 0.25s, transform 0.25s" }}>
+          <motion.div key={o.name} className="option" data-on={chosen === o.name || undefined} animate={{ opacity: chosen && chosen !== o.name ? 0.3 : 1, scale: chosen && chosen !== o.name ? 0.98 : 1 }} transition={spring.quick}>
             <h3>{o.name}</h3>
             <Sides o={o} />
             <span className="grow" />
             <Button aria-label={`Choose: ${o.name}`} icon={chosen === o.name ? Check : undefined} tone={chosen === o.name ? "accent" : ""} onClick={() => void choose(o.name)}>{chosen === o.name ? "Chosen" : "Choose this"}</Button>
-          </div>
+          </motion.div>
         ))}
       </div>
       <p className="hint">{part.advice(e) && <><b>{agentName(e.agent)} suggests</b> <Inline text={part.advice(e)} /> </>}<button type="button" className="link" onClick={() => open(e.id, "home")}>{opts.length > 3 ? `See all ${opts.length} options` : "Answer in your own words"}</button></p>
@@ -275,8 +274,8 @@ function NextStage({ e, snap, pager }: { e: Entry; snap: Snapshot; pager: ReactN
   return (
     <>
       <div className="pane paper" aria-hidden>
-        <motion.div key={sent} initial={sent ? { y: 40, opacity: 0 } : false} animate={{ y: 0, opacity: 1 }} transition={spring.move}><p>{prompt}</p></motion.div>
-        <AnimatePresence>{sent > 0 && <motion.div key={`s${sent}`} className="lift" initial={{ y: 0, opacity: 1 }} animate={{ y: -220, opacity: 0, scale: 0.86 }} transition={{ duration: 0.4, ease: [0.4, 0, 0.7, 0.4] }}><p>{prompt}</p></motion.div>}</AnimatePresence>
+        <motion.div key={sent} initial={sent ? { y: 32, opacity: 0 } : false} animate={{ y: 0, opacity: 1 }} transition={spring.move}><p>{prompt}</p></motion.div>
+        <AnimatePresence>{sent > 0 && <motion.div key={`s${sent}`} initial={{ y: 0, opacity: 1 }} animate={{ y: -200, opacity: 0, scale: 0.9 }} transition={{ duration: 0.32, ease: [0.4, 0, 0.7, 0.4] }}><p>{prompt}</p></motion.div>}</AnimatePresence>
       </div>
       <div className="side">
         {pager}
@@ -287,9 +286,9 @@ function NextStage({ e, snap, pager }: { e: Entry; snap: Snapshot; pager: ReactN
           {part.wrong(e) && <div className="slip"><Markdown text={part.wrong(e)} /></div>}
           <SuggestionLine task={e} />
         </div>
-        <div className="acts one">
-          <CopyButton size="big" label="Copy start prompt" text={() => load().catch((x) => (toast(x.message, "bad"), ""))} onDone={() => (setSent((n) => n + 1), toast("Paste it into your agent.", "plain"))} />
+        <div className="acts">
           {isDesktop && launchTool && <Button size="big" icon={Rocket} onClick={() => void launch()}>Open {launchTool}</Button>}
+          <CopyButton size="big" label="Copy start prompt" text={() => load().catch((x) => (toast(x.message, "bad"), ""))} onDone={() => (setSent((n) => n + 1), toast("Paste it into your agent.", "plain"))} />
         </div>
       </div>
     </>
@@ -301,8 +300,8 @@ function Done({ snap }: { snap: Snapshot }) {
   const shots = snap.entries.filter((x) => x.kind === "change" && x.proof.length).slice(0, 5);
   return (
     <>
-      {shots.length > 0 && <button type="button" className="fan" aria-label="Look back at what was built" onClick={() => set({ travel: true })}>{shots.reverse().map((x, i) => <Snap key={x.id} e={x} i={i - (shots.length - 1) / 2} />)}</button>}
-      <h2>{doing ? "Nothing for you right now" : "You're all caught up"}</h2>
+      {shots.length > 0 && <button type="button" className="fan" aria-label="Look back at what was built" onClick={() => set({ travel: {} })}>{shots.reverse().map((x, i) => <Snap key={x.id} e={x} i={i - (shots.length - 1) / 2} />)}</button>}
+      <h2 className="title">{doing ? "Nothing for you right now" : "You're all caught up"}</h2>
       <p className="soft">{doing ? `${agentName(doing.agent)} is working on “${doing.title}”. It appears here when it's ready to try.` : "Everything is checked and decided. What should happen next?"}</p>
       <Button size="big" tone="accent" onClick={() => go("roadmap")}>Plan a task</Button>
     </>
@@ -313,15 +312,14 @@ function Done({ snap }: { snap: Snapshot }) {
 function Snap({ e, i }: { e: Entry; i: number }) {
   const shot = useProof(e, "first-image")?.[0];
   if (!shot) return null;
-  return <motion.img src={shot.url} alt="" decoding="sync" style={{ "--i": i } as React.CSSProperties} initial={{ opacity: 0, y: 90 }} animate={{ opacity: 1, y: 0 }} transition={{ ...spring.pop, delay: 0.1 + (i + 2) * 0.06 }} />;
+  return <motion.img src={shot.url} alt="" decoding="sync" style={{ "--i": i } as React.CSSProperties} initial={{ opacity: 0, y: 64 }} animate={{ opacity: 1, y: 0 }} transition={{ ...spring.move, delay: (i + 2) * 0.04 }} />;
 }
 
 function First() {
   return (
-    <motion.section className="stage" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={spring.move}>
-      <div className="face" style={{ borderRadius: 28 }} />
+    <motion.section className="desk" {...arrive()}>
       <div className="stage-in quiet">
-        <h2>Let your agent look around first</h2>
+        <h2 className="title">Let your agent look around first</h2>
         <p className="soft">Paste this request into Claude Code, Codex or Antigravity, opened in this project. It describes the project here in plain words and suggests what to do next.</p>
         <CopyButton size="big" label="Copy the first request" text={() => call<string>("helper_prompt", { kind: "first", detail: "" })} />
       </div>
@@ -329,27 +327,52 @@ function First() {
   );
 }
 
-/** Only warnings that protect you stay on Home; non-protective reminders live in History. */
-function Worth({ audit, snap }: { audit: Audit; snap: Snapshot }) {
+/** Whether this computer and the server have the same version. Quiet, unless something went wrong. */
+function Newest({ snap }: { snap: Snapshot }) {
+  const sync = useStore((s) => s.sync);
+  const branch = snap.git.branch;
+  const ahead = snap.git.ahead ?? 0;
+  const alone = [
+    sync.error ?? "",
+    ahead > 0 ? `${plural(ahead, "change")} only on this computer until your agent sends ${ahead > 1 ? "them" : "it"}` : "",
+    snap.git.remote && branch && !snap.git.upstream ? "This branch is not connected to a server" : "",
+  ].filter(Boolean);
+  const calm = [
+    sync.error ? "" : sync.busy ? "Getting the newest version…" : sync.at ? `Newest version checked ${ago(new Date(sync.at).toISOString())}` : "",
+    branch && !["main", "master"].includes(branch) ? `This is a side branch (${branch}), not the main one` : "",
+  ].filter(Boolean);
+  if (!alone.length && !calm.length) return null;
+  return (
+    <footer className="newest">
+      <p>{alone.length > 0 && <b>{alone.join(". ")}</b>}{alone.length > 0 && calm.length > 0 && ". "}{calm.join(". ")}</p>
+      {sync.error && <CopyButton size="small" tone="" label="Ask your agent" text={() => Promise.resolve(`Niobium could not get the newest version of this project: ${sync.error} Please bring this branch up to date without losing any local work, including the notes in niobium/.`)} />}
+      {snap.git.upstream && <Button size="small" tone="quiet" icon={RefreshCw} disabled={sync.busy} onClick={() => void getNewest(snap.root)}>Get newest</Button>}
+    </footer>
+  );
+}
+
+/** The only thing allowed above the desk: what protects the person. One at a time, the rest on request. */
+function Guard({ audit, snap }: { audit: Audit; snap: Snapshot }) {
+  const [all, setAll] = useState(false);
   const dismiss = (key: string) => void act("dismiss", { key });
   const rows: ReactNode[] = [];
-  const add = (k: string, title: string, text: ReactNode, actions: ReactNode, bad = false) =>
+  const add = (k: string, title: string, text: ReactNode, actions: ReactNode) =>
     rows.push(
-      <motion.li key={k} className={bad ? "bad" : ""} initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} transition={spring.quick}>
-        <div><span className="grow"><b>{title}</b><span className="soft">{text}</span></span><span className="acts">{actions}</span></div>
+      <motion.li key={k} initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} transition={spring.quick}>
+        <div><Crossed /><span className="grow"><b>{title}</b><span className="soft">{text}</span></span><span className="acts">{actions}</span></div>
       </motion.li>,
     );
 
-  for (const g of snap.guards) add(g.path, g.what === "rules" ? "Your red lines were changed outside the app" : `The agent instructions in ${g.path} were changed`, "Look at the difference and decide whether to keep it.", <Button size="small" tone="accent" onClick={() => set({ screen: "memory", memory: "rules" })}>Review</Button>, true);
+  for (const g of snap.guards) add(g.path, g.what === "rules" ? "Your red lines were changed outside the app" : `The agent instructions in ${g.path} were changed`, "Look at the difference and decide whether to keep it.", <Button size="small" tone="accent" onClick={() => set({ screen: "memory", memory: "rules" })}>Review</Button>);
   for (const l of audit.leaks.slice(0, 3))
-    add(l.key, "A password or key is in the project's history", `${l.label} (${l.masked}) in ${l.file}. Replace it with a new one, because old versions keep it.`, <><Button size="small" onClick={() => dismiss(l.key)}>I replaced it</Button><CopyButton size="small" label="Get help" text={() => call<string>("helper_prompt", { kind: "leak", detail: `${l.label} in ${l.file}, commit “${l.title}”` })} /></>, true);
+    add(l.key, "A password or key is in the project's history", `${l.label} (${l.masked}) in ${l.file}. Replace it with a new one, because old versions keep it.`, <><Button size="small" onClick={() => dismiss(l.key)}>I replaced it</Button><CopyButton size="small" label="Get help" text={() => call<string>("helper_prompt", { kind: "leak", detail: `${l.label} in ${l.file}, commit “${l.title}”` })} /></>);
   for (const c of audit.crossings.slice(0, 3))
-    add(c.key, "A red line was crossed", <>“{c.title}” changed {c.files.slice(0, 2).join(", ")}{c.files.length > 2 && ` and ${c.files.length - 2} more`}. Your rule: {c.rule.replace(/`/g, "")}</>, <><Button size="small" onClick={() => dismiss(c.key)}>That's fine</Button>{c.id && <Button size="small" tone="accent" onClick={() => open(c.id!)}>Look</Button>}</>, true);
+    add(c.key, "A red line was crossed", <><q>{c.rule.replace(/`/g, "")}</q> “{c.title}” changed {c.files.slice(0, 2).join(", ")}{c.files.length > 2 && ` and ${c.files.length - 2} more`}.</>, <><Button size="small" onClick={() => dismiss(c.key)}>That's fine</Button>{c.id && <Button size="small" tone="accent" onClick={() => open(c.id!)}>Look</Button>}</>);
   if (!rows.length) return null;
   return (
-    <section className="worth">
-      <h2>Worth a look</h2>
-      <ul><AnimatePresence initial={false}>{rows}</AnimatePresence></ul>
+    <section className="guard" aria-label="Worth a look">
+      <ul><AnimatePresence initial={false}>{all ? rows : rows[0]}</AnimatePresence></ul>
+      {rows.length > 1 && <button type="button" className="link" aria-expanded={all} onClick={() => setAll(!all)}>{all ? "Show only the first" : `And ${rows.length - 1} more`}</button>}
     </section>
   );
 }

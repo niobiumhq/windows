@@ -7,7 +7,7 @@ Niobium gives a project built with AI a memory that every agent shares, and give
 
 Switch from Claude Code to Codex or Antigravity, type **continue**, and the next agent knows where the last one stopped.
 
-![Checking a change, answering "Works", making a decision, copying the next step and flying back to the first change](docs/images/demo.webp)
+![Checking a change, answering "Works", making a decision, looking at the next step and walking back through the days](docs/images/demo.webp)
 
 > **Early preview.** There is no download yet. The first Windows release will appear under [Releases](https://github.com/natekk8/context/releases).
 
@@ -33,14 +33,14 @@ Everything is plain Markdown inside your project. There is no account, no server
 | **Thought inbox** | Write “this screen feels crowded” and the next agent picks it up |
 | **Why is it like this?** | Pick a file and see the decisions and changes that shaped it |
 | **History and plan** | What happened, and what comes next. The line on Home shows the whole project at a glance. |
-| **Go back in time** | Fly through your project day by day and see what it looked like then |
+| **Go back in time** | Walk back through your project day by day and see what it looked like then |
 | **Tested, then changed** | Tells you when newer work touched something you already tested |
 | **Model planner** | Suggests which of your AI tools fits a task, from your own notes about them |
 | **Copy start prompt** | One click to brief any agent on the next task |
 | **Project passport** | One page about the project for a person or an AI that has never seen it |
 | **Build film** | A short video of how your project grew |
 
-![Go back in time: the app as it looked on Monday, with older steps behind it](docs/images/back-in-time.webp)
+![Go back in time: one day of the project, what it looked like then, and older days standing behind it](docs/images/back-in-time.webp)
 
 ![The Files screen explains why storage.js is the way it is](docs/images/why.webp)
 

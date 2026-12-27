@@ -1,0 +1,345 @@
+/* One change, decision, task or thought on its own page. */
+.full-head {
+  max-width: 800px;
+  margin-bottom: var(--s-5);
+}
+.full-head .state {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  margin-bottom: var(--s-3);
+}
+.full-head .huge ~ .soft {
+  margin-top: var(--s-2);
+  font: 400 var(--t-2) var(--sans);
+  color: var(--ink-3);
+}
+textarea.huge {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-1);
+  outline-offset: 8px;
+  background: none;
+  resize: none;
+  field-sizing: content;
+  overflow: hidden;
+  cursor: text;
+}
+.full-head .slip {
+  margin-top: var(--s-4);
+}
+.full-body > .slip {
+  margin-bottom: var(--s-5);
+}
+.after {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3) var(--s-4);
+}
+.after > * + * {
+  margin-top: 0;
+}
+.after .grow {
+  min-width: 232px;
+}
+.area-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  margin-top: var(--s-3);
+}
+.area-badge {
+  padding: 0 var(--s-2);
+  border-radius: var(--r-1);
+  box-shadow: inset 0 0 0 1px var(--line-2);
+  font: 500 var(--t-2) var(--sans);
+  color: var(--ink-2);
+}
+.what {
+  max-width: 720px;
+  margin-bottom: var(--s-6);
+}
+.explain {
+  margin-top: var(--s-2);
+}
+.told {
+  margin-top: var(--s-3);
+  padding-left: var(--s-4);
+  border-left: 2px solid var(--accent);
+  font: 400 var(--t-4) var(--sans);
+}
+.told .btn {
+  margin-top: var(--s-3);
+}
+.proof {
+  margin-bottom: var(--s-7);
+}
+.proof > * + * {
+  margin-top: var(--s-4);
+}
+.proof[data-over] {
+  outline: 2px dashed var(--accent);
+  outline-offset: 8px;
+  border-radius: var(--r-5);
+}
+.hero {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: min(56vh, 560px);
+  border-radius: var(--r-5);
+  box-shadow: 0 0 0 1px var(--line);
+  overflow: hidden;
+}
+.shots {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: var(--s-4);
+}
+.shots button {
+  position: relative;
+  height: 144px;
+  border-radius: var(--r-4);
+  overflow: hidden;
+}
+.shots .shot {
+  max-width: calc(100% - 32px);
+  max-height: calc(100% - 32px);
+}
+.log {
+  max-height: 264px;
+  padding: var(--s-4) var(--s-5);
+  border-radius: var(--r-4);
+  background: var(--level-1);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--ink-2);
+  font: 400 var(--t-2) var(--code);
+  white-space: pre-wrap;
+  overflow: auto;
+}
+figcaption, .proof .add {
+  margin-top: var(--s-2);
+  font: 400 var(--t-2) var(--sans);
+  color: var(--ink-3);
+}
+.cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 296px;
+  gap: 0 var(--s-8);
+  align-items: start;
+}
+.cols > :only-child {
+  max-width: 720px;
+}
+.sect {
+  margin-top: var(--s-6);
+}
+:is(aside, .cols > div) > .sect:first-child, .cols > div > div:first-child > .sect:first-child {
+  margin-top: 0;
+}
+.sect > h3 {
+  margin-bottom: var(--s-2);
+}
+aside .sect > h3 {
+  margin-bottom: var(--s-1);
+  font: 500 var(--t-2) var(--sans);
+  letter-spacing: 0;
+  color: var(--ink-3);
+}
+aside .sect > .md, aside .suggest {
+  color: var(--ink-2);
+}
+.sect .steps {
+  margin-top: 0;
+}
+.linked {
+  display: flex;
+  gap: var(--s-3);
+  width: calc(100% + 24px);
+  margin: 0 -12px;
+  padding: var(--s-2) var(--s-3);
+  border-radius: var(--r-3);
+}
+.linked:hover {
+  background: var(--fill);
+}
+.linked small {
+  display: block;
+}
+.linked .mark {
+  margin-top: 2px;
+}
+.full .versus {
+  margin: var(--s-6) 0;
+}
+.full button.option:hover {
+  background: var(--level-3);
+}
+.option[data-lost] {
+  background: none;
+  color: var(--ink-3);
+}
+.option[data-lost] :is(.sides, .good svg) {
+  color: var(--ink-3);
+}
+.ring {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin-bottom: var(--s-3);
+  border-radius: var(--r-full);
+  box-shadow: inset 0 0 0 1px var(--ink-3);
+  color: var(--on-accent);
+}
+.ring span {
+  display: grid;
+}
+.option[data-on] .ring {
+  background: var(--accent);
+  box-shadow: none;
+}
+.option.own textarea {
+  flex: 1;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  resize: none;
+  font: 400 var(--t-4) var(--sans);
+  cursor: text;
+}
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: var(--s-6);
+}
+.lightbox > i {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in oklch, var(--bg) 92%, transparent);
+}
+.lightbox img {
+  position: relative;
+  max-width: 100%;
+  max-height: calc(100vh - 64px);
+  border-radius: var(--r-3);
+}
+.lightbox .icon-btn {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  background: var(--level-3);
+  color: var(--ink);
+}
+.ghost {
+  position: absolute;
+  z-index: 7;
+  border-radius: var(--r-3);
+  box-shadow: var(--photo);
+  pointer-events: none;
+}
+
+/* ---------------------------------------------------------------- check-in */
+.legs {
+  display: flex;
+  flex: 1;
+  justify-content: center;
+  gap: 4px;
+}
+.legs i {
+  width: 32px;
+  max-width: 100%;
+  height: 4px;
+  border-radius: var(--r-full);
+  background: var(--fill-2);
+  transition: background 0.2s;
+}
+.legs [data-state="past"] {
+  background: var(--ink-3);
+}
+.legs [data-state="now"] {
+  background: var(--accent);
+}
+.checkin .huge {
+  margin: var(--s-2) 0 var(--s-3);
+}
+.checkin .lead {
+  margin-bottom: var(--s-5);
+}
+.checkin > div:not(.with-shot) {
+  max-width: 880px;
+  margin: 0 auto;
+}
+.with-shot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: var(--s-7);
+  align-items: start;
+}
+.with-shot .pane {
+  height: min(60vh, 520px);
+  border-radius: var(--r-5);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.checkin-done {
+  display: grid;
+  justify-items: center;
+  gap: var(--s-4);
+  max-width: 720px;
+  margin: 0 auto;
+  padding: var(--s-7) var(--s-5);
+  text-align: center;
+}
+.checkin-note {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  width: 100%;
+}
+.checkin-summary {
+  width: 100%;
+  text-align: left;
+}
+
+.full-page:has(> .checkin) {
+  display: grid;
+  align-items: center;
+}
+.full-page > .checkin {
+  width: 100%;
+}
+@media (max-width: 1040px) {
+  .cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  aside {
+    margin-top: var(--s-6);
+  }
+}
+@media (max-width: 860px) {
+  .with-shot {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .with-shot .pane {
+    order: -1;
+    height: 320px;
+  }
+}
+@media (max-width: 720px) {
+  .hero {
+    height: 296px;
+  }
+  .full-body {
+    padding-top: var(--s-5);
+  }
+  .legs i {
+    width: 16px;
+  }
+}

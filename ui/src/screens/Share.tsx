@@ -1,14 +1,16 @@
 import { motion } from "motion/react";
+import { Film } from "lucide-react";
 import { useEffect, useState } from "react";
 import { asError, call } from "../lib/api";
 import { spring } from "../lib/motion";
+import { set } from "../lib/store";
 import type { ApiError, Snapshot } from "../lib/types";
 import { Stopped } from "../parts/Film";
-import { CopyButton, Page, Switch } from "../parts/ui";
+import { Button, CopyButton, Page, Reading, Switch } from "../parts/ui";
 
 export function Share({ snap }: { snap: Snapshot }) {
   return (
-    <Page title="Summary for another AI" sub="Everything another AI needs to know about your project. Paste it into any chat.">
+    <Page title="Summary for another AI" sub="Everything another AI needs to know about your project. Paste it into any chat." actions={<Button icon={Film} onClick={() => set({ travel: { film: true } })}>Build film</Button>}>
       <Passport snap={snap} />
     </Page>
   );
@@ -30,6 +32,7 @@ function Passport({ snap }: { snap: Snapshot }) {
     call<string>("passport", { path: snap.root, parts }).then((t) => (setText(t), setStop(null)), (e) => setStop(asError(e)));
   }, [snap, parts]);
   if (stop) return <Stopped e={stop} />;
+  if (!text) return <Reading>Writing the summary</Reading>;
   const lines = text.split("\n");
   return (
     <div className="passport">

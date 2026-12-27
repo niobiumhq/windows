@@ -21,7 +21,7 @@ export type State = {
   palette: boolean;
   thought: boolean;
   /** Flying through the project's past. */
-  travel: boolean;
+  travel: { day?: string; film?: boolean } | null;
   /** Going through everything that waits, one step at a time. */
   checkin: boolean;
   sync: Sync;
@@ -48,7 +48,7 @@ let state: State = {
   detail: null,
   palette: false,
   thought: false,
-  travel: false,
+  travel: null,
   checkin: false,
   sync: {},
   ask: null,

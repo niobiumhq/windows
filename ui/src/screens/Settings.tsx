@@ -15,9 +15,9 @@ export function Settings({ snap }: { snap: Snapshot }) {
   const s = useStore((x) => x.settings);
   const boot = useStore((x) => x.boot);
   return (
-    <Page title="Settings">
-      <section className="part first">
-        <h2>Look</h2>
+    <Page title="Settings" wide>
+      <section className="part pref">
+        <h2>Look</h2><div>
         <div className="looks" role="radiogroup" aria-label="Appearance">
           {([["system", "Automatic"], ["light", "Light"], ["dark", "Dark"]] as const).map(([v, label]) => (
             <button key={v} type="button" role="radio" aria-checked={s.theme === v} onClick={() => saveSettings({ theme: v })}>
@@ -28,10 +28,10 @@ export function Settings({ snap }: { snap: Snapshot }) {
         </div>
         <div className="group">
           <div className="item"><span className="grow"><b>Motion</b><small>Automatic does what Windows does.</small></span><Segmented label="Motion" value={s.motion} onChange={(motion) => saveSettings({ motion })} options={[{ value: "system", label: "Automatic" }, { value: "full", label: "Full" }, { value: "reduced", label: "Reduced" }]} /></div>
-        </div>
+        </div></div>
       </section>
-      <section className="part">
-        <h2>In the background</h2>
+      <section className="part pref">
+        <h2>In the background</h2><div>
         <div className="group">
           {isDesktop && <div className="item"><span className="grow"><b>Quick thought</b><small>Press Ctrl+Alt+N anywhere to leave a note.</small></span><Switch label="Quick thought" on={s.quick} onChange={(quick) => saveSettings({ quick })} /></div>}
           {isDesktop && <div className="item"><span className="grow"><b>Stay open in the tray</b><small>Closing the window keeps the shortcut and notifications working.</small></span><Switch label="Keep running in tray when closed" on={s.minimizeToTray} onChange={(minimizeToTray) => saveSettings({ minimizeToTray })} /></div>}
@@ -46,10 +46,10 @@ export function Settings({ snap }: { snap: Snapshot }) {
               }}
             />
           </div>
-        </div>
+        </div></div>
       </section>
-      <section className="part">
-        <h2>Sync and tidying</h2>
+      <section className="part pref">
+        <h2>Sync and tidying</h2><div>
         <div className="group">
           <div className="item"><span className="grow"><b>Get the newest version</b><small>Downloads what your agents and other computers sent. Niobium sends nothing.</small></span><Switch label="Get the newest version" on={s.autoSync} onChange={(autoSync) => saveSettings({ autoSync })} /></div>
           <div className="item">
@@ -61,10 +61,10 @@ export function Settings({ snap }: { snap: Snapshot }) {
               options={[{ value: "0", label: "Never" }, { value: "7", label: "7 days" }, { value: "14", label: "14 days" }, { value: "30", label: "30 days" }]}
             />
           </div>
-        </div>
+        </div></div>
       </section>
-      {isDesktop && <section className="part">
-        <h2>Agents</h2>
+      {isDesktop && <section className="part pref">
+        <h2>Agents</h2><div>
         <div className="group">
           {isDesktop && (
             <div className="item">
@@ -80,13 +80,13 @@ export function Settings({ snap }: { snap: Snapshot }) {
               </select>
             </div>
           )}
-        </div>
+        </div></div>
       </section>}
       <Planner profiles={s.profiles} />
       <Project snap={snap} />
       <Removed snap={snap} />
       <footer className="about">
-        <ThemeLogo size={44} />
+        <ThemeLogo size={48} />
         <p><b>Niobium {boot?.version}</b><br />Free and open source under the MIT licence. No account, no tracking.</p>
         <Button size="small" onClick={() => void call("open_url", { url: "https://github.com/natekk8/context/releases" }).catch(complain)}>Look for updates</Button>
       </footer>
@@ -106,8 +106,8 @@ function Planner({ profiles }: { profiles: Profile[] }) {
   };
   const missing = STARTERS.filter((x) => !profiles.some((p) => p.name === x.name));
   return (
-    <section className="part">
-      <h2>Model planner</h2>
+    <section className="part pref">
+      <h2>Model planner</h2><div>
       <p className="soft">Say which AI tools you use and what each is good at. Niobium learns from your real “Works” verdicts and uses your order as the tie-breaker.</p>
       {profiles.length > 0 && (
         <div className="group">
@@ -142,7 +142,7 @@ function Planner({ profiles }: { profiles: Profile[] }) {
       <div className="picks under">
         {missing.map((m) => <Button key={m.name} size="small" icon={Plus} onClick={() => add(m)}>{m.name}</Button>)}
         <Button size="small" icon={Plus} onClick={() => add({ name: "", model: "", sizes: [], types: [], note: "", on: true })}>Something else</Button>
-      </div>
+      </div></div>
     </section>
   );
 }
@@ -190,8 +190,8 @@ function Project({ snap }: { snap: Snapshot }) {
     }
   };
   return (
-    <section className="part">
-      <h2>This project</h2>
+    <section className="part pref">
+      <h2>This project</h2><div>
       <div className="group">
         <div className="item"><span className="grow"><b>{snap.name}</b><small className="mono read">{snap.root}</small></span><Button size="small" onClick={() => void call("reveal", { path: snap.root }).catch(complain)}>Open folder</Button></div>
         {!snap.git.available && <div className="item"><span className="grow"><b>Start a history</b><small>Keeps every saved version, so that undo works. Uses Git on this computer.</small></span><Button size="small" onClick={() => void history()}>Start</Button></div>}
@@ -214,7 +214,7 @@ function Project({ snap }: { snap: Snapshot }) {
         </div>
         <div className="item"><span className="grow"><b>Delete the project's notes</b><small>Removes everything Niobium knows about this project. Your code is never touched.</small></span><Button size="small" tone="quiet" className="red" onClick={() => setDel(true)}>Delete…</Button></div>
       </div>
-      {createPortal(<AnimatePresence>{del && <Delete snap={snap} close={() => setDel(false)} />}</AnimatePresence>, document.body)}
+      {createPortal(<AnimatePresence>{del && <Delete snap={snap} close={() => setDel(false)} />}</AnimatePresence>, document.body)}</div>
     </section>
   );
 }
@@ -242,7 +242,7 @@ function Delete({ snap, close }: { snap: Snapshot; close: () => void }) {
   return (
     <>
       <motion.div className="veil" onClick={close} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} />
-      <motion.div ref={ref} role="alertdialog" aria-modal aria-label="Delete the project's notes" tabIndex={-1} className="alert glass" initial={{ opacity: 0, scale: 1.12, x: "-50%", y: "-50%" }} animate={{ opacity: 1, scale: 1, x: "-50%", y: "-50%" }} exit={{ opacity: 0, scale: 0.96, x: "-50%", y: "-50%", transition: { duration: 0.14 } }} transition={spring.open}>
+      <motion.div ref={ref} role="alertdialog" aria-modal aria-label="Delete the project's notes" tabIndex={-1} className="alert glass" initial={{ opacity: 0, scale: 0.96, x: "-50%", y: "-50%" }} animate={{ opacity: 1, scale: 1, x: "-50%", y: "-50%" }} exit={{ opacity: 0, scale: 0.96, x: "-50%", y: "-50%", transition: { duration: 0.14 } }} transition={spring.open}>
         <h2>Delete all notes of “{snap.name}”?</h2>
         <p className="soft">This removes {plural(snap.entries.length, "note")}, your red lines and the agent instructions. A backup stays on this computer. {snap.git.available && "Older versions remain in the project's history."}</p>
         <label>Type “{snap.name}” to confirm<input data-autofocus className="field" value={text} onChange={(e) => setText(e.target.value)} /></label>
@@ -298,8 +298,8 @@ function Removed({ snap }: { snap: Snapshot }) {
   useEffect(load, [snap.root, snap.revision]);
   if (!list.length) return null;
   return (
-    <section className="part">
-      <h2>Recently removed</h2>
+    <section className="part pref">
+      <h2>Recently removed</h2><div>
       <div className="group">
         {list.slice(0, 20).map((r) => (
           <div key={r.key} className="item">
@@ -307,7 +307,7 @@ function Removed({ snap }: { snap: Snapshot }) {
             <Button size="small" onClick={() => void call("restore_removed", { path: snap.root, key: r.key }).then(async () => (toast("It's back.", "ok"), await refresh(), load()), complain)}>Bring back</Button>
           </div>
         ))}
-      </div>
+      </div></div>
     </section>
   );
 }

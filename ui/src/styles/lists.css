@@ -1,0 +1,638 @@
+/* -------------------------------------------------------------------- plan */
+.tally {
+  display: grid;
+  gap: var(--s-2);
+  justify-items: end;
+  font: 400 var(--t-2) var(--sans);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+}
+.tally b {
+  color: var(--ink);
+}
+.tally span {
+  display: flex;
+  gap: 4px;
+}
+.tally i {
+  width: 4px;
+  height: 16px;
+  border-radius: 2px;
+  background: var(--fill-2);
+}
+.tally .done {
+  background: var(--ok);
+}
+.tally .needs-check {
+  background: var(--accent);
+}
+.tally .doing {
+  background: var(--ink-2);
+}
+.task {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+.task-row {
+  margin: 0 -12px;
+  padding: 0 12px;
+}
+.task + .task::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 32px;
+  right: 0;
+  border-top: 1px solid var(--line);
+}
+.task-row + .task-row::after {
+  left: 44px;
+  right: 12px;
+}
+.task .line::before {
+  inset: 4px -8px;
+}
+.tick {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  flex: none;
+  border-radius: var(--r-full);
+  box-shadow: inset 0 0 0 2px var(--ink-3);
+  color: var(--on-ok);
+}
+/* The circle is small, the place to click isn't. */
+.tick::after {
+  content: "";
+  position: absolute;
+  width: 40px;
+  height: 40px;
+}
+.tick:hover {
+  box-shadow: inset 0 0 0 2px var(--ok);
+}
+.tick > span {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--r-full);
+  background: var(--ok);
+}
+.tick.red > span {
+  background: var(--red-fill);
+  color: var(--on-red);
+}
+.task .icon-btn:not(.stay), .mem-del, .thought-del {
+  opacity: 0;
+}
+:is(.task, .mem-card, .mine-row):is(:hover, :focus-within) .icon-btn {
+  opacity: 1;
+}
+.grip {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 36px;
+  color: var(--ink-3);
+  opacity: 0.5;
+  touch-action: none;
+  cursor: grab;
+}
+.task:hover .grip {
+  opacity: 1;
+}
+.grip:active {
+  cursor: grabbing;
+}
+.adder > div:first-child {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  border-top: 1px solid var(--line);
+  color: var(--ink-3);
+}
+.adder:focus-within > div:first-child > svg {
+  color: var(--accent);
+}
+.adder input {
+  flex: 1;
+  min-width: 0;
+  height: 56px;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--ink);
+  cursor: text;
+}
+.how {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3);
+  padding: 4px 0 var(--s-3) 32px;
+}
+
+/* ----------------------------------------------------------------- history */
+.day {
+  display: grid;
+  grid-template-columns: 136px minmax(0, 1fr);
+  gap: var(--s-5);
+}
+.day > h2 {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  padding: var(--s-3) 0;
+}
+.day > h2 b {
+  display: block;
+}
+.day > h2 span {
+  font: 400 var(--t-2) var(--sans);
+  color: var(--ink-3);
+}
+/* Time runs through the signs. */
+.day > div {
+  position: relative;
+  padding-bottom: var(--s-5);
+}
+.day > div::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 calc(20px / 2);
+  border-left: 1px solid var(--line-2);
+}
+.day:first-of-type > div::before {
+  top: 24px;
+}
+.day .line .sign {
+  background: var(--bg);
+  border-radius: var(--r-full);
+}
+.day .line::before {
+  inset: 0 -12px 0 32px;
+}
+.day .line .grow {
+  padding-left: var(--s-3);
+}
+.day .line > img {
+  width: 104px;
+  height: 64px;
+  object-fit: cover;
+  object-position: top;
+  border-radius: var(--r-2);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.notes {
+  margin-bottom: var(--s-6);
+}
+.notes h2 {
+  font: 500 var(--t-2) var(--sans);
+  color: var(--ink-3);
+}
+.notes section + section {
+  margin-top: var(--s-4);
+}
+.notes li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3) var(--s-4);
+  padding: var(--s-3) 0;
+  border-bottom: 1px solid var(--line);
+}
+.notes li .grow {
+  min-width: 232px;
+}
+.notes li :is(b, .soft) {
+  display: block;
+}
+.notes li b {
+  font-weight: 500;
+}
+.notes li .soft {
+  font: 400 var(--t-2) var(--sans);
+}
+
+/* ------------------------------------------------------------------ memory */
+.mem-card {
+  position: relative;
+}
+.mem-card + .mem-card {
+  border-top: 1px solid var(--line);
+}
+.mem-card > button:first-child {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: var(--s-5) var(--s-7) var(--s-5) 0;
+}
+.mem-card > button:first-child:hover b, .mem-card > button:first-child:hover h2 {
+  color: var(--accent);
+}
+.mem-del {
+  position: absolute;
+  top: 20px;
+  right: 0;
+}
+.answers button > span {
+  color: var(--ink-2);
+}
+.answers b {
+  display: block;
+  margin: var(--s-1) 0 var(--s-2);
+  font: 600 var(--t-5) var(--sans);
+  letter-spacing: -0.016em;
+  text-wrap: balance;
+}
+.answers [data-open] b {
+  color: var(--accent);
+}
+.answers small, .graves small {
+  display: block;
+}
+.graves h2 {
+  margin-bottom: var(--s-2);
+  font: 600 var(--t-5) var(--sans);
+  letter-spacing: -0.016em;
+  color: var(--ink-3);
+}
+.graves h2 span {
+  position: relative;
+}
+.graves h2 i {
+  position: absolute;
+  inset: 52% -4px auto;
+  height: 2px;
+  background: var(--ink-3);
+  transform-origin: 0 50%;
+}
+.graves p {
+  max-width: 68ch;
+}
+.graves .instead {
+  margin: var(--s-1) 0 var(--s-2);
+  color: var(--ink-2);
+}
+.graves .instead b {
+  color: var(--ink);
+}
+/* Red lines, drawn as red lines. */
+.redline li {
+  overflow: hidden;
+}
+.redline li > div {
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  padding: var(--s-4) 0 var(--s-3);
+}
+.redline li > i {
+  display: block;
+  height: 1px;
+  background: var(--red-line);
+  transform-origin: 0 50%;
+}
+.redline li p {
+  font: 500 var(--t-5) var(--sans);
+  letter-spacing: -0.016em;
+}
+.redline li p small {
+  display: block;
+}
+.redline .icon-btn {
+  opacity: 0.6;
+}
+.redline li:is(:hover, :focus-within) .icon-btn {
+  opacity: 1;
+}
+.redline .new {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  border-bottom: 1px dashed var(--line-2);
+}
+.redline .new:focus-within {
+  border-bottom-color: var(--red-line);
+}
+.redline .new input {
+  flex: 1;
+  min-width: 0;
+  height: 64px;
+  border: 0;
+  outline: 0;
+  background: none;
+  font: 400 var(--t-4) var(--sans);
+  cursor: text;
+}
+.redline + .hint {
+  margin-top: var(--s-3);
+}
+.ideas button {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  width: 100%;
+  min-height: 44px;
+  color: var(--ink-2);
+}
+.ideas button:hover {
+  color: var(--ink);
+}
+.ideas svg {
+  color: var(--accent);
+}
+.ideas li + li {
+  border-top: 1px solid var(--line);
+}
+.differ {
+  margin-bottom: var(--s-6);
+}
+.differ h2 {
+  font-weight: 600;
+}
+.differ h2 + p {
+  margin-top: 0;
+}
+.lines {
+  padding: var(--s-2) 0;
+  font: 400 var(--t-2) var(--code);
+  overflow: auto;
+  user-select: text;
+}
+.differ .lines {
+  border-radius: var(--r-2);
+  background: var(--level-1);
+}
+.lines li {
+  display: flex;
+  gap: var(--s-3);
+  padding: 0 var(--s-4);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.lines li > span:last-child {
+  min-width: 0;
+}
+.lines .add {
+  background: color-mix(in oklch, var(--ok) 14%, transparent);
+}
+.lines .del {
+  background: color-mix(in oklch, var(--red-line) 14%, transparent);
+}
+.chat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-5);
+  max-width: 720px;
+  margin: 0 auto;
+}
+.said {
+  display: flex;
+  flex-direction: column;
+}
+.said time {
+  align-self: center;
+  margin-bottom: var(--s-3);
+  font: 400 var(--t-2) var(--sans);
+  color: var(--ink-3);
+}
+.mine-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--s-1);
+}
+.mine, .theirs {
+  max-width: 80%;
+  padding: var(--s-2) var(--s-4);
+  border-radius: var(--r-4);
+}
+.mine {
+  border-bottom-right-radius: var(--r-1);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.theirs {
+  align-self: flex-start;
+  margin-top: var(--s-3);
+  border-bottom-left-radius: var(--r-1);
+  background: var(--level-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.theirs b, .theirs span {
+  display: block;
+}
+.theirs b {
+  font-weight: 500;
+}
+.theirs span {
+  color: var(--ink-2);
+}
+.said small {
+  align-self: flex-end;
+  margin: 4px var(--s-2) 0;
+}
+.said small.left {
+  align-self: flex-start;
+}
+.composerow {
+  position: sticky;
+  bottom: 24px;
+  border-radius: var(--r-5);
+}
+.composerow .write {
+  background: none;
+  box-shadow: none;
+}
+
+/* ------------------------------------------------------------------- files */
+.split {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  height: 100%;
+}
+.browse {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  min-height: 0;
+  padding: var(--s-4) var(--s-3) 0;
+  border-right: 1px solid var(--line);
+}
+.browse label {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  height: 36px;
+  padding: 0 var(--s-3);
+  border-radius: var(--r-2);
+  background: var(--fill);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--ink-3);
+}
+.browse input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--ink);
+  cursor: text;
+}
+.browse label:focus-within {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.browse > .link {
+  align-self: flex-start;
+  margin-left: var(--s-3);
+  font: 500 var(--t-2) var(--sans);
+}
+.browse nav {
+  flex: 1;
+  padding-bottom: var(--s-4);
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-2) transparent;
+}
+.browse .soft {
+  padding: var(--s-3);
+}
+.tree-dir, .tree-file {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  width: 100%;
+  height: 32px;
+  padding-right: var(--s-3);
+  border-radius: var(--r-2);
+  font: 400 var(--t-2) var(--sans);
+  color: var(--ink-2);
+}
+:is(.tree-dir, .tree-file):hover {
+  background: var(--fill);
+  color: var(--ink);
+}
+:is(.tree-dir, .tree-file):focus-visible {
+  outline-offset: -2px;
+}
+.tree-file > :not(.thumb) {
+  position: relative;
+}
+.tree-file[aria-current="true"] {
+  color: var(--ink);
+  font-weight: 500;
+}
+.tree-chev {
+  display: inline-flex;
+}
+.tree-ico, .tree-chev {
+  color: var(--ink-3);
+}
+.inner.story {
+  max-width: calc(720px + 2 * var(--gutter));
+}
+.story h1 {
+  font: 500 var(--t-2) var(--sans);
+  color: var(--ink-3);
+}
+.story .title {
+  margin: var(--s-1) 0;
+  overflow-wrap: anywhere;
+}
+.story .part {
+  margin-top: var(--s-6);
+}
+.story .line + .line::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 32px;
+  border-top: 1px solid var(--line);
+}
+.ruled {
+  display: flex;
+  gap: var(--s-4);
+  margin-top: var(--s-5);
+  padding-bottom: var(--s-3);
+  border-bottom: 1px solid var(--red-line);
+}
+.ruled > b {
+  flex: none;
+  color: var(--red);
+}
+.story > div > .hint {
+  margin-top: var(--s-6);
+}
+
+/* ------------------------------------------------------------------- share */
+.passport {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 272px;
+  gap: var(--s-6);
+  align-items: start;
+}
+.sheet {
+  padding: var(--s-6);
+  border-radius: var(--r-4);
+  background: var(--level-1);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.sheet pre {
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.passport aside .btn.big {
+  width: 100%;
+}
+.passport aside .hint {
+  margin: var(--s-2) 0 var(--s-5);
+}
+.passport aside .sub {
+  margin-bottom: var(--s-2);
+}
+
+@media (max-width: 860px) {
+  .day {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .day > h2 {
+    position: static;
+    display: flex;
+    align-items: baseline;
+    gap: var(--s-2);
+  }
+  .day > div::before {
+    top: 24px;
+  }
+  .passport {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .passport aside {
+    order: -1;
+    margin: 0;
+  }
+  .split {
+    grid-template-columns: 208px minmax(0, 1fr);
+  }
+}
+@media (max-width: 720px) {
+  .head {
+    flex-direction: column;
+  }
+  .head > div:first-child:not(:last-child) {
+    min-width: 0;
+  }
+  .tally {
+    justify-items: start;
+  }
+  .sheet {
+    padding: var(--s-5);
+  }
+}

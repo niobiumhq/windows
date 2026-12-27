@@ -1,15 +1,15 @@
 import { AnimatePresence, motion } from "motion/react";
-import { Check, ChevronLeft, Rocket, X } from "lucide-react";
+import { Check, ChevronLeft, Rocket } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { call, isDesktop } from "../lib/api";
 import { spring } from "../lib/motion";
 import { act, complain, refresh, set, toast, useStore } from "../lib/store";
-import { agentName, options, part, plural, steps, waiting } from "../lib/text";
+import { agentName, ago, options, part, plural, steps, waiting } from "../lib/text";
 import type { Entry, Snapshot } from "../lib/types";
 import { Sides, Steps, WentWrong } from "../parts/Answer";
 import { Inline, Markdown } from "../parts/Markdown";
-import { useProof } from "../parts/Proof";
-import { Button, CopyButton, IconButton, Tick, useDialog } from "../parts/ui";
+import { Picture, useProof } from "../parts/Proof";
+import { Button, CopyButton, Tick, useDialog } from "../parts/ui";
 
 type SummaryItem = { kind: "works" | "failed" | "decided" | "note"; title: string; detail?: string };
 
@@ -112,16 +112,16 @@ function Walkthrough({ snap }: { snap: Snapshot }) {
   return (
     <>
       <motion.div className="full-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={spring.quick} aria-hidden />
-      <motion.div ref={ref} className="full" role="dialog" aria-modal aria-label="Guided check-in" tabIndex={-1} initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.97 }} transition={spring.open}>
+      <motion.div ref={ref} className="full" role="dialog" aria-modal aria-label="Guided check-in" tabIndex={-1} initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.98 }} transition={spring.open}>
         <div className="full-in">
-          <div className="full-page checkin-page">
+          <header className="topbar">
+            <Button tone="quiet" icon={ChevronLeft} aria-label="Close check-in" title="Back to Home (Esc)" onClick={close}>Home</Button>
+            <div className="legs" role="img" aria-label={done ? "Everything is answered" : `Step ${idx + 1} of ${queue.length}`}>{queue.map((q, i) => <i key={q.id} data-state={i < idx ? "past" : i === idx ? "now" : undefined} />)}</div>
+            {done ? <span /> : <Button tone="quiet" onClick={() => advance()}>Skip for now</Button>}
+          </header>
+          <div className="full-page">
             {!done && cur ? (
-              <motion.div key={cur.id} initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} transition={spring.move}>
-                <div className="checkin-bar">
-                  <span>Step {idx + 1} of {queue.length}</span>
-                  <div className="checkin-track"><i style={{ width: `${((idx + 1) / queue.length) * 100}%` }} /></div>
-                  <Button size="small" tone="quiet" onClick={() => advance()}>Skip for now</Button>
-                </div>
+              <motion.div key={cur.id} className="full-body checkin" initial={{ opacity: 0, x: 32 }} animate={{ opacity: 1, x: 0 }} transition={spring.move}>
                 {cur.kind === "change" ? (
                   <ChangeStep e={cur} failing={failing} setFailing={setFailing} onFailed={() => advance({ kind: "failed", title: cur.title })} />
                 ) : (
@@ -130,7 +130,7 @@ function Walkthrough({ snap }: { snap: Snapshot }) {
               </motion.div>
             ) : (
               <motion.div className="checkin-done" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={spring.move}>
-                <Tick size={84} />
+                <Tick size={96} />
                 <h2 className="huge">All checked in</h2>
                 <p className="lead soft">{log.length ? `You went through ${plural(log.length, "item")}. Add any final thought, then hand this message to your next agent.` : "Nothing was waiting. You can still leave a thought for your next agent."}</p>
                 <div className="checkin-note">
@@ -154,9 +154,6 @@ function Walkthrough({ snap }: { snap: Snapshot }) {
               <Button size="big" tone="ok" icon={Check} disabled={busy} onClick={() => void markWorks()}>Works</Button>
             </motion.div>
           )}
-          <div className="edge" aria-hidden />
-          <motion.button type="button" className="back glass" aria-label="Close check-in" whileTap={{ scale: 0.95 }} transition={spring.press} onClick={close}><ChevronLeft size={19} strokeWidth={2.4} aria-hidden />Home</motion.button>
-          <IconButton label="Close" icon={X} className="more glass" onClick={close} />
         </div>
       </motion.div>
     </>
@@ -167,16 +164,14 @@ function ChangeStep({ e, failing, setFailing, onFailed }: { e: Entry; failing: b
   const proof = useProof(e);
   const shot = proof?.find((i) => i.kind === "image");
   return (
-    <div className="checkin-card">
-      <span className="checkin-pill">Change to check · {agentName(e.agent)}</span>
-      <h2 className="title">{e.title}</h2>
-      {part.what(e) && <div className="lead soft"><Markdown text={part.what(e)} /></div>}
-      {shot && <img className="checkin-shot" src={shot.url} alt="Screenshot from the agent" />}
-      {failing ? (
-        <WentWrong e={e} back={() => setFailing(false)} sent={onFailed} />
-      ) : (
-        <Steps list={steps(part.check(e))} />
-      )}
+    <div className={shot ? "with-shot" : undefined}>
+      <div>
+        <p className="hint">{agentName(e.agent)}, {ago(e.created)}</p>
+        <h2 className="huge">{e.title}</h2>
+        {part.what(e) && <div className="lead soft"><Markdown text={part.what(e)} /></div>}
+        {failing ? <WentWrong e={e} back={() => setFailing(false)} sent={onFailed} /> : <Steps list={steps(part.check(e))} />}
+      </div>
+      {shot && <div className="pane"><Picture url={shot.url!} alt="Screenshot from the agent" /></div>}
     </div>
   );
 }
@@ -184,9 +179,9 @@ function ChangeStep({ e, failing, setFailing, onFailed }: { e: Entry; failing: b
 function DecisionStep({ e, busy, onPick }: { e: Entry; busy: boolean; onPick: (choice: string) => void }) {
   const opts = options(e);
   return (
-    <div className="checkin-card">
-      <span className="checkin-pill">Decision · {agentName(e.agent)}</span>
-      <h2 className="title">{e.title}</h2>
+    <div>
+      <p className="hint">{agentName(e.agent)} asks</p>
+      <h2 className="huge">{e.title}</h2>
       {part.why(e) && <div className="lead soft"><Markdown text={part.why(e)} /></div>}
       <div className="versus">
         {opts.map((o) => (
@@ -194,7 +189,7 @@ function DecisionStep({ e, busy, onPick }: { e: Entry; busy: boolean; onPick: (c
             <h3>{o.name}</h3>
             <Sides o={o} />
             <span className="grow" />
-            <Button size="big" tone="accent" disabled={busy} onClick={() => onPick(o.name)}>Choose this</Button>
+            <Button size="big" disabled={busy} onClick={() => onPick(o.name)}>Choose this</Button>
           </div>
         ))}
       </div>

@@ -126,7 +126,7 @@ export function Film({ snap }: { snap: Snapshot }) {
         <canvas ref={canvas} width={1600} height={900} role="img" aria-label={`Animation of how ${name} grew`} onClick={() => saving === null && setPlaying(!playing)} />
         {saving === null ? (
           <div className="controls">
-            <IconButton label={playing ? "Pause" : "Play"} icon={playing ? Pause : Play} size={20} disabled={!film} onClick={() => setPlaying(!playing)} />
+            <IconButton label={playing ? "Pause" : "Play"} icon={playing ? Pause : Play} disabled={!film} onClick={() => setPlaying(!playing)} />
             <input ref={scrub} type="range" className="scrub" aria-label="Position in the film" min={0} max={film ? film.seconds - 0.01 : 1} step={0.01} defaultValue={0} onChange={(e) => ((time.current = +e.target.value), setPlaying(false), paint())} />
           </div>
         ) : (

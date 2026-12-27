@@ -100,7 +100,7 @@ test("build film: draws, plays, scrubs and saves a real video", async ({ lab, pa
   await page.getByRole("button", { name: "Make a film" }).click();
   const pixels = () => page.locator("canvas").evaluate((c: HTMLCanvasElement) => c.toDataURL().length);
   await expect.poll(pixels).toBeGreaterThan(20_000);
-  const scrub = page.getByRole("slider");
+  const scrub = page.getByRole("slider", { name: "Position in the film" });
   await expect(scrub).not.toHaveAttribute("max", "1"); // The film has loaded.
   await scrub.fill("3");
   await page.getByRole("button", { name: "Play" }).click();
