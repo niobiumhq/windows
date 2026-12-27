@@ -1,0 +1,316 @@
+@import "@fontsource-variable/inter/opsz.css";
+
+/* ------------------------------------------------------------------ tokens
+   Paper and ink. Colour is never decoration here: blue acts, green works,
+   orange waits, red stops. The pictures of the person's own project are the
+   only colourful thing on the screen. */
+:root {
+  color-scheme: light;
+  --bg: #f5f5f7;
+  --window: var(--bg);
+  --card: #ffffff;
+  --ink: #1d1d1f;
+  --ink-2: #57575c;
+  --ink-3: #696970;
+  --line: rgba(0, 0, 0, 0.1);
+  --fill: rgba(0, 0, 0, 0.055);
+  --fill-2: rgba(0, 0, 0, 0.09);
+  --thumb: #ffffff;
+  --blue: #0066cc;
+  --blue-fill: #0071e3;
+  --ok: #1d8238;
+  --on-ok: #ffffff;
+  --green: #18702f;
+  --orange: #9a4600;
+  --red: #c4000f;
+  --red-fill: #d70015;
+  --redline: #ff3b30;
+  --glass: rgba(250, 250, 252, 0.74);
+  --rim: inset 0 0 0 0.5px rgba(255, 255, 255, 0.9), 0 0 0 0.5px rgba(0, 0, 0, 0.09);
+  --clear: rgba(250, 250, 252, 0.6);
+  --shine: inset 0 1px 1px rgba(255, 255, 255, 0.95), inset 0 -1px 1px rgba(255, 255, 255, 0.5), inset 1.5px 0 3px -1px rgba(255, 255, 255, 0.9), inset -1.5px 0 3px -1px rgba(255, 255, 255, 0.9), 0 0 0 0.5px rgba(0, 0, 0, 0.1);
+  --float: 0 6px 24px -6px rgba(0, 0, 0, 0.16);
+  --lift: 0 0 0 0.5px rgba(0, 0, 0, 0.05), 0 28px 70px -30px rgba(0, 0, 0, 0.32), 0 6px 20px -8px rgba(0, 0, 0, 0.08);
+  --veil: rgba(0, 0, 0, 0.22);
+}
+:root[data-theme="dark"], .night {
+  color-scheme: dark;
+  --bg: #111114;
+  --window: var(--bg);
+  --card: #1c1c21;
+  --ink: #f4f4f6;
+  --ink-2: #b8b8c2;
+  --ink-3: #8e8e98;
+  --line: rgba(255, 255, 255, 0.11);
+  --fill: rgba(255, 255, 255, 0.07);
+  --fill-2: rgba(255, 255, 255, 0.13);
+  --thumb: #313138;
+  --blue: #60b4ff;
+  --blue-fill: #0071e3;
+  --ok: #30d158;
+  --on-ok: #04220d;
+  --green: #4fdc74;
+  --orange: #ffb340;
+  --red: #ff7b72;
+  --red-fill: #d92c26;
+  --redline: #ff453a;
+  --glass: rgba(28, 28, 34, 0.78);
+  --rim: inset 0 0.5px 0 rgba(255, 255, 255, 0.18), 0 0 0 0.5px rgba(255, 255, 255, 0.1);
+  --clear: rgba(26, 26, 32, 0.64);
+  --shine: inset 0 1px 1px rgba(255, 255, 255, 0.24), inset 0 -1px 1px rgba(255, 255, 255, 0.08), inset 1.5px 0 3px -1px rgba(255, 255, 255, 0.18), inset -1.5px 0 3px -1px rgba(255, 255, 255, 0.18), 0 0 0 0.5px rgba(255, 255, 255, 0.09);
+  --float: 0 10px 32px -8px rgba(0, 0, 0, 0.65);
+  --lift: inset 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 30px 80px -30px rgba(0, 0, 0, 0.9);
+  --veil: rgba(0, 0, 0, 0.58);
+}
+
+/* -------------------------------------------------------------------- base */
+* {
+  box-sizing: border-box;
+}
+html,
+body,
+#root {
+  height: 100%;
+}
+body {
+  margin: 0;
+  background: var(--window);
+  color: var(--ink);
+  font:
+    400 15px/1.47 "Inter Variable",
+    "Segoe UI Variable Text",
+    "Segoe UI",
+    system-ui,
+    sans-serif;
+  font-optical-sizing: auto;
+  font-feature-settings: "cv11", "ss03", "calt";
+  letter-spacing: -0.011em;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+  user-select: none;
+  cursor: default;
+}
+h1, h2, h3, h4, p, ul, ol, pre, figure {
+  margin: 0;
+  padding: 0;
+  font-weight: inherit;
+  font-size: inherit;
+}
+ul, ol {
+  list-style: none;
+}
+button, input, textarea, select {
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+}
+button {
+  background: none;
+  border: 0;
+  padding: 0;
+  text-align: inherit;
+  cursor: default;
+}
+button:disabled {
+  cursor: default;
+}
+b, strong {
+  font-weight: 620;
+}
+small {
+  font-size: 13px;
+  color: var(--ink-3);
+}
+em {
+  font-style: normal;
+}
+svg {
+  flex: none;
+}
+:focus {
+  outline: none;
+}
+:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--blue-fill) 60%, transparent);
+  outline-offset: 2px;
+}
+::selection {
+  background: color-mix(in srgb, var(--blue-fill) 30%, transparent);
+}
+::placeholder {
+  color: var(--ink-3);
+  opacity: 1;
+}
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+.clip {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mono {
+  font-family: "Cascadia Code", "Cascadia Mono", Consolas, ui-monospace, monospace;
+  font-size: 0.88em;
+  letter-spacing: 0;
+}
+.read, .md, .full p, .sheet pre {
+  user-select: text;
+  cursor: text;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.sr:focus-visible {
+  width: auto;
+  height: 30px;
+  right: 60px;
+  clip-path: none;
+  padding: 0 14px;
+  border-radius: 15px;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 13px;
+  z-index: 2;
+}
+
+/* -------------------------------------------------------------------- type */
+.huge {
+  font-size: clamp(30px, 4.4vw, 46px);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.033em;
+  text-wrap: balance;
+}
+.title {
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.029em;
+}
+.lead {
+  font-size: 19px;
+  line-height: 1.45;
+  letter-spacing: -0.016em;
+}
+.soft {
+  color: var(--ink-2);
+}
+.sub {
+  font-size: 15px;
+  font-weight: 600;
+}
+.hint {
+  font-size: 13.5px;
+  color: var(--ink-3);
+}
+.link {
+  min-height: 24px;
+  color: var(--blue);
+  font-weight: 500;
+}
+.link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.md > * + * {
+  margin-top: 0.65em;
+}
+.md ul > li, .md ol > li {
+  position: relative;
+  padding-left: 24px;
+}
+.md li + li {
+  margin-top: 0.4em;
+}
+.md ul > li::before {
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: 0.62em;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--ink-3);
+}
+.md ol {
+  counter-reset: n;
+}
+.md ol > li::before {
+  counter-increment: n;
+  content: counter(n) ".";
+  position: absolute;
+  left: 0;
+  color: var(--ink-3);
+}
+.md code, code {
+  font-family: "Cascadia Code", Consolas, ui-monospace, monospace;
+  font-size: 0.87em;
+  letter-spacing: 0;
+  padding: 0.1em 0.38em;
+  border-radius: 6px;
+  background: var(--fill);
+  overflow-wrap: anywhere;
+}
+.md pre {
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--fill);
+  overflow: auto;
+}
+.md pre code {
+  background: none;
+  padding: 0;
+}
+.md blockquote {
+  margin: 0;
+  padding-left: 14px;
+  border-left: 3px solid var(--line);
+  color: var(--ink-2);
+}
+.md table {
+  border-collapse: collapse;
+}
+.md th, .md td {
+  padding: 7px 16px 7px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+.term-word {
+  border-bottom: 1.5px dotted var(--blue);
+}
+
+/* --------------------------------------------------------------- materials */
+.glass {
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(30px) saturate(1.9);
+  backdrop-filter: blur(30px) saturate(1.9);
+  box-shadow: var(--rim), var(--float);
+}
+/* A bar with a lens (lib/glass.ts) bends what lies behind its rim. */
+.glass[style*="--lens"] {
+  background: var(--clear);
+  backdrop-filter: blur(5px) var(--lens) blur(3px) saturate(1.7);
+  box-shadow: var(--shine), var(--float);
+}
+.thumb:is(i) {
+  position: absolute;
+  inset: 0;
+  background: var(--thumb);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.13), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
+}
+.face {
+  position: absolute;
+  inset: 0;
+  background: var(--card);
+  box-shadow: var(--lift);
+}
+

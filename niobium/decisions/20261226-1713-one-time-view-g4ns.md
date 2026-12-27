@@ -4,6 +4,7 @@ id: 20261226-1713-one-time-view-g4ns
 title: Should Go back in time and Build film become one place?
 agent: claude
 status: decided
+built: yes
 files:
   - ui/src/screens/Travel.tsx
   - ui/src/screens/Share.tsx

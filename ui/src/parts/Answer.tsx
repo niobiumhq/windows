@@ -1,9 +1,9 @@
 import { motion } from "motion/react";
 import { Check, Minus, Plus, X } from "lucide-react";
 import { type ClipboardEvent, useState } from "react";
-import { call } from "../lib/api";
+import { call, fileToBase64 } from "../lib/api";
 import { spring } from "../lib/motion";
-import { act, get, refresh } from "../lib/store";
+import { act, complain, get, refresh } from "../lib/store";
 import type { Option } from "../lib/text";
 import type { Entry } from "../lib/types";
 import { Inline } from "./Markdown";
@@ -23,13 +23,7 @@ export function usePasteImage() {
       if (!file) continue;
       e.preventDefault();
       const ext = item.type.split("/")[1]?.replace("jpeg", "jpg") || "png";
-      const reader = new FileReader();
-      reader.onload = () => {
-        const preview = String(reader.result || "");
-        const base64 = preview.includes(",") ? preview.split(",")[1] : "";
-        if (base64) setImage({ preview, base64, name: `screenshot.${ext}` });
-      };
-      reader.readAsDataURL(file);
+      void fileToBase64(file).then((base64) => base64 && setImage({ preview: `data:${item.type};base64,${base64}`, base64, name: `screenshot.${ext}` }), complain);
       break;
     }
   };
@@ -83,7 +77,7 @@ export function WentWrong({ e, back, sent }: { e: Entry; back: () => void; sent:
     if (r && paste.image) {
       const path = get().snap?.root;
       if (path) {
-        await call("attach_proof", { path, id: r.id || e.id, name: paste.image.name, data: paste.image.base64 }).catch(() => {});
+        await call("attach_proof", { path, id: r.id || e.id, name: paste.image.name, data: paste.image.base64 }).catch(complain);
         await refresh();
       }
       paste.clear();

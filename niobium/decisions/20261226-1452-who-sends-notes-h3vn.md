@@ -3,6 +3,7 @@ niobium: 1
 id: 20261226-1452-who-sends-notes-h3vn
 title: Should the app itself send your notes to GitHub?
 status: decided
+built: dropped
 files:
   - core/src/git.rs
 choice: A Sync button in the app

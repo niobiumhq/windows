@@ -51,7 +51,7 @@ Pushes to a branch are checked on Linux. Add `[ci windows]` to a commit message 
 - Undo adds a commit. Nothing rewrites history.
 - Text from a project is data. It is never run, and never inserted as HTML.
 - A click by a person is recorded outside the project, so a file can't pretend that somebody tested something.
-- No tracking, and no network access.
+- No tracking. No network access, except getting the newest version of a project through the person's own Git.
 
 ## Words and looks
 

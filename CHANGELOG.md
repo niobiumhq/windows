@@ -6,7 +6,7 @@ Dates are year-month-day. Versions follow [semantic versioning](https://semver.o
 
 The first preview.
 
-- **Set up** a project in four steps. Every line that gets added is shown first, and any line can be left out.
+- **Set up** a project on one screen. Every line that gets added is shown first, and any line can be left out.
 - **Home** answers one question: where did we leave off? What to check, decide or do next sits in the middle, and you answer it right there. A line below shows the whole project, one bar for each change.
 - **Go back in time**: fly through the project step by step and see each picture as it was on that day. Press T, use the wheel, or click a bar on the line.
 - **Check it**: agents write how to test a change. You answer Works or Doesn't work, and the next agent reads your reason.

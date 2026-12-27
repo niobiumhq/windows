@@ -4,6 +4,7 @@ id: 20261226-2206-system-tray-background-mode-m9vd
 title: Should closing Niobium keep it running quietly in the Windows tray?
 agent: antigravity
 status: decided
+built: yes
 files:
   - app/src/main.rs
   - ui/src/screens/Settings.tsx

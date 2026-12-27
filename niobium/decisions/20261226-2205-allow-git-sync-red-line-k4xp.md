@@ -4,6 +4,7 @@ id: 20261226-2205-allow-git-sync-red-line-k4xp
 title: Should we update the red line so Niobium can push and pull your Git notes?
 agent: antigravity
 status: decided
+built: yes
 files:
   - niobium/RULES.md
   - core/src/git.rs

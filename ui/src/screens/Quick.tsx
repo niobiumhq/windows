@@ -31,13 +31,14 @@ export function Quick() {
     if (!body || !project) return;
     try {
       const r = await call<Receipt>("add_note", { path: project.root, text: body });
+      let lost = "";
       if (paste.image && r?.id) {
-        await call("attach_proof", { path: project.root, id: r.id, name: paste.image.name, data: paste.image.base64 }).catch(() => {});
+        await call("attach_proof", { path: project.root, id: r.id, name: paste.image.name, data: paste.image.base64 }).catch((x) => (lost = asError(x).message));
       }
       setText("");
       paste.clear();
-      setSay("Saved for the next agent");
-      setTimeout(() => (setSay(""), hide()), 700);
+      setSay(lost ? `Your words are saved, the screenshot is not: ${lost}` : "Saved for the next agent");
+      if (!lost) setTimeout(() => (setSay(""), hide()), 700);
     } catch (e) {
       setSay(asError(e).message);
     }

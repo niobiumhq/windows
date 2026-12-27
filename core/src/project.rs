@@ -15,6 +15,11 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::SystemTime;
 
+mod cleanup;
+mod plan;
+mod proof;
+mod verdicts;
+
 #[derive(Debug, Clone, Serialize)]
 pub struct Rule {
     pub text: String,
@@ -29,6 +34,15 @@ pub struct Guard {
     pub what: &'static str,
     pub before: String,
     pub after: String,
+}
+
+#[derive(Debug, Clone, Serialize, serde::Deserialize)]
+pub struct Removed {
+    pub key: String,
+    pub path: String,
+    pub title: String,
+    pub at: String,
+    pub text: String,
 }
 
 #[derive(Debug, Clone, Serialize, Default)]
@@ -109,7 +123,6 @@ pub struct Stale {
 pub struct Receipt {
     pub token: String,
     /// False when the change is on disk but not in the project's history.
-    pub in_history: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub id: Option<String>,
 }
@@ -360,14 +373,25 @@ impl App {
 
     fn state(&self, root: &Path) -> State {
         let text = std::fs::read(root.join("niobium/STATE.md")).map(|b| String::from_utf8_lossy(&b).to_string()).unwrap_or_default();
-        let d = Doc::parse(&text);
+        // A huge or half-merged summary is described, not shown.
+        let trouble = if text.len() > 200_000 {
+            Some("The summary in niobium/STATE.md is too long to show. Ask your agent to shorten it.")
+        } else if text.contains("<<<<<<<") && text.contains(">>>>>>>") {
+            Some("Two versions of niobium/STATE.md collided. Ask your agent to combine them.")
+        } else {
+            None
+        };
+        let d = Doc::parse(&text[..text.floor_char_boundary(200_000)]);
         State {
             project: d.text("project").unwrap_or_else(|| root.file_name().unwrap_or_default().to_string_lossy().to_string()),
             about: d.text("about").unwrap_or_default(),
             updated: d.text("updated").unwrap_or_default(),
             agent: d.text("agent").unwrap_or_default(),
             next: d.text("next").unwrap_or_default(),
-            sections: d.sections().into_iter().map(|(title, body)| crate::entry::Section { title, body }).collect(),
+            sections: match trouble {
+                Some(t) => vec![crate::entry::Section { title: "Where we are".into(), body: t.into() }],
+                None => d.sections().into_iter().map(|(title, body)| crate::entry::Section { title, body }).collect(),
+            },
         }
     }
 
@@ -575,17 +599,9 @@ impl App {
                 Some(old)
             };
             installer::backup(&self.data, root, &[path.to_string()])?;
-            let git = Git::open(root)?;
-            // A file with work the person never saved is restored, but left out of history.
-            let dirty = git.as_ref().map(|g| g.unsaved(true)).transpose()?.unwrap_or_default();
             match text {
                 Some(t) => fsx::write_atomic(&p, t.as_bytes())?,
                 None => std::fs::remove_file(&p)?,
-            }
-            if let Some(g) = git {
-                if !dirty.iter().any(|d| d == path) {
-                    g.commit_only(&[path.into()], &format!("Restore {path}\n\nNiobium-App: restore\n"))?;
-                }
             }
         }
         self.save_record(root, &r)
@@ -599,7 +615,7 @@ impl App {
 
     // ----------------------------------------------------------------- acting
 
-    fn finish(&self, root: &Path, tx: Tx, message: &str, verdicts: Vec<(String, Option<Verdict>)>, id: Option<String>) -> Result<Receipt> {
+    fn finish(&self, root: &Path, tx: Tx, verdicts: Vec<(String, Option<Verdict>)>, id: Option<String>) -> Result<Receipt> {
         for (path, before, after) in &tx.edits {
             // Only complain about secrets this action adds or replaces.
             let mut old: HashMap<(String, String), usize> = HashMap::new();
@@ -630,19 +646,9 @@ impl App {
             rec.guards.insert("niobium/RULES.md".into(), t.clone());
         }
         self.save_record(root, &rec)?;
-        let paths: Vec<String> = tx.edits.iter().map(|e| e.0.clone()).collect();
-        let in_history = self.commit(root, &paths, message);
         let token = fsx::random_hex(8);
         self.receipts.lock().unwrap().insert(token.clone(), Taken { root: root.into(), edits: tx.edits, verdicts: old });
-        Ok(Receipt { token, in_history, id })
-    }
-
-    /// History is a bonus here: the files are already safe on disk.
-    fn commit(&self, root: &Path, paths: &[String], message: &str) -> bool {
-        match Git::open(root) {
-            Ok(Some(g)) => matches!(g.commit_only(paths, &format!("{message}\n\nNiobium-App: note\n")), Ok(Some(_))),
-            _ => false,
-        }
+        Ok(Receipt { token, id })
     }
 
     pub fn take_back(&self, token: &str) -> Result<()> {
@@ -661,7 +667,6 @@ impl App {
             rec.guards.insert("niobium/RULES.md".into(), x.clone());
         }
         self.save_record(&t.root, &rec)?;
-        self.commit(&t.root, &back.iter().map(|e| e.0.clone()).collect::<Vec<_>>(), "Take back the last step");
         Ok(())
     }
 
@@ -673,301 +678,6 @@ impl App {
 
     fn head_hash(&self, root: &Path) -> Option<String> {
         Git::open(root).ok()??.head().ok()?.map(|h| h.id().to_string())
-    }
-
-    /// The human tested a change.
-    pub fn verdict(&self, root: &Path, id: &str, works: bool, reason: &str, instead: &str) -> Result<Receipt> {
-        let _g = self.acting.lock().unwrap();
-        let (e, text) = self.need(root, id)?;
-        if e.kind != Kind::Change {
-            return Err(Error::new("kind", "Only a change can be checked."));
-        }
-        let mut tx = Tx::new();
-        let mut d = Doc::parse(&text);
-        d.set("status", if works { "works" } else { "failed" });
-        d.set("checked", &now_stamp());
-        tx.write(&e.path, Some(text), d.render());
-
-        let all = self.entries(root)?;
-        let mut linked_ids: Vec<String> = vec![];
-        if !e.task.is_empty() {
-            linked_ids.push(e.task.clone());
-        }
-        for tid in d.list("tasks") {
-            if !tid.is_empty() && !linked_ids.contains(&tid) {
-                linked_ids.push(tid);
-            }
-        }
-        let linked: Vec<&Entry> = linked_ids.iter().filter_map(|id| all.iter().find(|t| t.kind == Kind::Task && t.id == *id)).collect();
-        let mut verdicts = vec![];
-        let mut attempt = None;
-        let reason = if reason.trim().is_empty() { "It didn't work when tested. No details were given." } else { reason.trim() };
-
-        if works {
-            let rec = self.record(root);
-            for t in &linked {
-                if !all.iter().any(|c| c.id != e.id && waits_for_check(c, &rec) && tasks_of(c).contains(&t.id)) {
-                    let tt = fsx::read_text(&fsx::safe_join(root, &t.path)?)?;
-                    let mut td = Doc::parse(&tt);
-                    td.set("status", "done");
-                    td.set("completed", &now_stamp());
-                    tx.write(&t.path, Some(tt), td.render());
-                    verdicts.push((t.id.clone(), Some(Verdict { status: "done".into(), at: now_stamp(), ..Default::default() })));
-                }
-            }
-        } else {
-            let aid = free_id(root, Kind::Attempt, &e.title);
-            let mut a = Doc::parse("");
-            a.set("niobium", "1");
-            a.set("id", &aid);
-            a.set("title", &e.title);
-            a.set("change", &e.id);
-            if !e.task.is_empty() {
-                a.set("task", &e.task);
-            }
-            if !e.agent.is_empty() {
-                a.set("agent", &e.agent);
-            }
-            a.set("found_by", "human");
-            a.append_section("What was tried", e.section(&["what changed"]).unwrap_or(&e.title));
-            a.append_section("Why it failed", reason);
-            if !instead.trim().is_empty() {
-                a.append_section("Try instead", instead);
-            }
-            tx.write(&format!("niobium/attempts/{aid}.md"), None, a.render());
-
-            let first = all.iter().filter(|t| t.kind == Kind::Task && t.status == "todo").map(|t| t.order).min().unwrap_or(10).min(1_000_000);
-            let mut note = format!("{reason}\n\nTested by the human on {}.", &now_stamp()[..10]);
-            if !instead.trim().is_empty() {
-                note.push_str(&format!("\n\nTry instead: {}", instead.trim()));
-            }
-            note.push_str(&format!("\n\nSee `niobium/attempts/{aid}.md`."));
-            for t in &linked {
-                let tt = fsx::read_text(&fsx::safe_join(root, &t.path)?)?;
-                let mut d = Doc::parse(&tt);
-                d.set("status", "todo");
-                d.set("order", &(first - 1).to_string());
-                d.append_section("What went wrong", &note);
-                tx.write(&t.path, Some(tt), d.render());
-                verdicts.push((t.id.clone(), None));
-            }
-            if linked.is_empty() {
-                    let tid = free_id(root, Kind::Task, &format!("fix {}", e.title));
-                    let mut d = Doc::parse("");
-                    d.set("niobium", "1");
-                    d.set("id", &tid);
-                    d.set("title", &format!("Fix: {}", e.title));
-                    d.set("size", if e.size.is_empty() { "S" } else { &e.size });
-                    d.set("type", if e.kind_of_work.is_empty() { "logic" } else { &e.kind_of_work });
-                    d.set("status", "todo");
-                    d.set("order", &(first - 1).to_string());
-                    d.append_section("What went wrong", &note);
-                    tx.write(&format!("niobium/roadmap/{tid}.md"), None, d.render());
-            }
-            attempt = Some(aid);
-        }
-        verdicts.push((
-            e.id.clone(),
-            Some(Verdict { status: if works { "works" } else { "failed" }.into(), at: now_stamp(), head: self.head_hash(root), attempt: attempt.clone() }),
-        ));
-        self.finish(root, tx, &format!("{}: {}", if works { "Checked, works" } else { "Checked, doesn't work" }, e.title), verdicts, attempt.or(Some(e.id)))
-    }
-
-    /// Back to "needs check", for example after later work touched it.
-    pub fn recheck(&self, root: &Path, id: &str) -> Result<Receipt> {
-        let _g = self.acting.lock().unwrap();
-        let (e, text) = self.need(root, id)?;
-        let mut tx = Tx::new();
-        let mut d = Doc::parse(&text);
-        d.set("status", "needs-check");
-        tx.write(&e.path, Some(text), d.render());
-        self.finish(root, tx, &format!("Check again: {}", e.title), vec![(e.id.clone(), None)], Some(e.id))
-    }
-
-    /// "It still works" for something that later work touched.
-    pub fn still_works(&self, root: &Path, id: &str) -> Result<()> {
-        let head = self.head_hash(root);
-        self.change_record(root, |r| {
-            if let Some(v) = r.verdicts.get_mut(id) {
-                v.head = head;
-                v.at = now_stamp();
-            }
-        })
-    }
-
-    pub fn decide(&self, root: &Path, id: &str, choice: &str, why: &str) -> Result<Receipt> {
-        let _g = self.acting.lock().unwrap();
-        let choice = one_line(choice);
-        if choice.is_empty() {
-            return Err(Error::new("empty", "Choose an option or write your own answer."));
-        }
-        let (e, text) = self.need(root, id)?;
-        let mut d = Doc::parse(&text);
-        d.set("status", "decided");
-        d.set("choice", &choice);
-        d.set("decided_by", "human");
-        d.set("decided", &now_stamp()[..10]);
-        if !why.trim().is_empty() {
-            d.append_section("Why this one", why);
-        }
-        let mut tx = Tx::new();
-        tx.write(&e.path, Some(text), d.render());
-        self.finish(root, tx, &format!("Decided: {} → {choice}", e.title.trim_end_matches('?')), vec![], Some(e.id))
-    }
-
-    pub fn reopen_decision(&self, root: &Path, id: &str) -> Result<Receipt> {
-        let _g = self.acting.lock().unwrap();
-        let (e, text) = self.need(root, id)?;
-        let mut d = Doc::parse(&text);
-        d.set("status", "open");
-        let mut tx = Tx::new();
-        tx.write(&e.path, Some(text), d.render());
-        self.finish(root, tx, &format!("Reconsider: {}", e.title), vec![], Some(e.id))
-    }
-
-    pub fn add_note(&self, root: &Path, text: &str, about: &str) -> Result<Receipt> {
-        let _g = self.acting.lock().unwrap();
-        if text.trim().is_empty() {
-            return Err(Error::new("empty", "Write a thought first."));
-        }
-        let title = title_from(text);
-        let id = free_id(root, Kind::Note, &title);
-        let mut d = Doc::parse("");
-        d.set("niobium", "1");
-        d.set("id", &id);
-        d.set("title", &title);
-        d.set("from", "human");
-        d.set("status", "new");
-        if !about.is_empty() {
-            d.set("about", about);
-        }
-        // A typed "---" or "## " stays plain text inside the body.
-        d.body = format!("{}\n", text.trim());
-        let mut tx = Tx::new();
-        tx.write(&format!("niobium/inbox/{id}.md"), None, d.render());
-        self.finish(root, tx, &format!("Thought: {title}"), vec![], Some(id))
-    }
-
-    pub fn add_task(&self, root: &Path, title: &str, detail: &str, size: &str, kind: &str, first: bool) -> Result<Receipt> {
-        let _g = self.acting.lock().unwrap();
-        let title = one_line(title);
-        if title.is_empty() {
-            return Err(Error::new("empty", "Give the task a short name first."));
-        }
-        let orders: Vec<i64> = self.entries(root)?.iter().filter(|t| t.kind == Kind::Task && t.order < 1_000_000).map(|t| t.order).collect();
-        let order = if first { orders.iter().min().unwrap_or(&11) - 1 } else { orders.iter().max().unwrap_or(&0) + 10 };
-        let id = free_id(root, Kind::Task, &title);
-        let mut d = Doc::parse("");
-        d.set("niobium", "1");
-        d.set("id", &id);
-        d.set("title", &title);
-        d.set("size", if ["S", "M", "L"].contains(&size) { size } else { "M" });
-        d.set("type", if kind.is_empty() { "logic" } else { kind });
-        d.set("status", "todo");
-        d.set("order", &order.to_string());
-        d.set("from", "human");
-        if !detail.trim().is_empty() {
-            d.append_section("Done when", detail);
-        }
-        let mut tx = Tx::new();
-        tx.write(&format!("niobium/roadmap/{id}.md"), None, d.render());
-        self.finish(root, tx, &format!("Plan: {title}"), vec![], Some(id))
-    }
-
-    pub fn edit_task(&self, root: &Path, id: &str, title: Option<&str>, size: Option<&str>, kind: Option<&str>, status: Option<&str>) -> Result<Receipt> {
-        let _g = self.acting.lock().unwrap();
-        let (e, text) = self.need(root, id)?;
-        if e.kind != Kind::Task {
-            return Err(Error::new("kind", "That isn't a task."));
-        }
-        let mut d = Doc::parse(&text);
-        let mut verdicts = vec![];
-        if let Some(t) = title.map(one_line).filter(|t| !t.is_empty()) {
-            d.set("title", &t);
-        }
-        if let Some(s) = size.filter(|s| ["S", "M", "L"].contains(s)) {
-            d.set("size", s);
-        }
-        if let Some(k) = kind {
-            d.set("type", k);
-        }
-        if let Some(s) = status.filter(|s| ["todo", "doing", "needs-check", "done"].contains(s)) {
-            d.set("status", s);
-            if s == "done" {
-                d.set("completed", &now_stamp());
-            }
-            let v = (s == "done").then(|| Verdict { status: "done".into(), at: now_stamp(), ..Default::default() });
-            verdicts.push((e.id.clone(), v));
-        }
-        let mut tx = Tx::new();
-        tx.write(&e.path, Some(text), d.render());
-        self.finish(root, tx, &format!("Plan: {}", e.title), verdicts, Some(e.id))
-    }
-
-    pub fn reorder(&self, root: &Path, ids: &[String]) -> Result<Receipt> {
-        let _g = self.acting.lock().unwrap();
-        let mut tx = Tx::new();
-        for (i, id) in ids.iter().enumerate() {
-            let (e, text) = self.need(root, id)?;
-            let order = (i as i64 + 1) * 10;
-            if e.kind == Kind::Task && e.order != order {
-                let mut d = Doc::parse(&text);
-                d.set("order", &order.to_string());
-                tx.write(&e.path, Some(text), d.render());
-            }
-        }
-        self.finish(root, tx, "Plan: new order", vec![], None)
-    }
-
-    /// Removes one entry. A backup is kept on this computer.
-    pub fn delete_entry(&self, root: &Path, id: &str) -> Result<Receipt> {
-        let _g = self.acting.lock().unwrap();
-        let (e, text) = self.need(root, id)?;
-        installer::backup(&self.data, root, std::slice::from_ref(&e.path))?;
-        let mut tx = Tx::new();
-        tx.delete(&e.path, text);
-        self.finish(root, tx, &format!("Remove note: {}", e.title), vec![], None)
-    }
-
-    /// Removes human-confirmed done tasks older than `days` days.
-    pub fn prune_done(&self, root: &Path, days: i64) -> Result<usize> {
-        if days <= 0 {
-            return Ok(0);
-        }
-        let _g = self.acting.lock().unwrap();
-        let cutoff = chrono::Local::now().date_naive() - chrono::Duration::days(days);
-        let rec = self.record(root);
-        let all = self.entries(root)?;
-        let mut paths = vec![];
-        let mut tx = Tx::new();
-        for e in &all {
-            if e.kind != Kind::Task || e.status != "done" {
-                continue;
-            }
-            // Only what the human confirmed, and only when nothing for it still waits.
-            // ("from: human" says who asked for the task, not who checked it.)
-            let confirmed = rec.verdicts.get(&e.id).is_some_and(|v| v.status == "done");
-            if !confirmed || all.iter().any(|c| waits_for_check(c, &rec) && tasks_of(c).contains(&e.id)) {
-                continue;
-            }
-            let stamp = e.fields.get("completed").or_else(|| rec.verdicts.get(&e.id).map(|v| &v.at)).map(String::as_str).unwrap_or(&e.created);
-            let Some(day) = stamp.get(..10).and_then(|s| chrono::NaiveDate::parse_from_str(s, "%Y-%m-%d").ok()) else {
-                continue;
-            };
-            if day <= cutoff {
-                if let Ok(text) = fsx::read_text(&fsx::safe_join(root, &e.path)?) {
-                    paths.push(e.path.clone());
-                    tx.delete(&e.path, text);
-                }
-            }
-        }
-        if paths.is_empty() {
-            return Ok(0);
-        }
-        let n = paths.len();
-        installer::backup(&self.data, root, &paths)?;
-        self.finish(root, tx, "Plan: clean up old done tasks", vec![], None)?;
-        Ok(n)
     }
 
     /// Replaces the list of rules and leaves the human's other text alone.
@@ -1003,77 +713,7 @@ impl App {
         }
         let mut tx = Tx::new();
         tx.write("niobium/RULES.md", before, format!("{}{nl}", out.join(nl).trim_end()));
-        self.finish(root, tx, "Update the red lines", vec![], None)
-    }
-
-    pub fn attach_proof(&self, root: &Path, id: &str, name: &str, bytes: &[u8]) -> Result<Receipt> {
-        let _g = self.acting.lock().unwrap();
-        if bytes.len() > 25_000_000 {
-            return Err(Error::new("large", "That file is larger than 25 MB. A smaller screenshot works better."));
-        }
-        let (e, text) = self.need(root, id)?;
-        let (stem, ext) = name.rsplit_once('.').unwrap_or((name, ""));
-        let ext = ext.to_lowercase();
-        let (bytes, ext) = match ext.as_str() {
-            "png" | "jpg" | "jpeg" | "webp" => {
-                let img = image::load_from_memory(bytes).map_err(|_| Error::new("image", "This picture can't be read. Try a PNG or JPG."))?;
-                if bytes.len() > 1_500_000 || img.width().max(img.height()) > 2560 {
-                    let img = if img.width().max(img.height()) > 1920 { img.resize(1920, 1920, image::imageops::FilterType::Lanczos3) } else { img };
-                    let mut b = std::io::Cursor::new(vec![]);
-                    img.to_rgb8().write_to(&mut b, image::ImageFormat::Jpeg).map_err(|_| Error::new("image", "This picture can't be saved."))?;
-                    (b.into_inner(), "jpg".to_string())
-                } else {
-                    (bytes.to_vec(), ext)
-                }
-            }
-            "txt" | "log" | "md" => {
-                if let Some(f) = secrets::scan_bytes(bytes).first() {
-                    return Err(Error::new("secret", format!("This file seems to contain a password or key ({}, line {}). I didn't attach it.", f.masked, f.line)));
-                }
-                (bytes.to_vec(), "txt".into())
-            }
-            _ => return Err(Error::new("image", "Attach a picture (PNG, JPG, WebP) or a text file.")),
-        };
-        let rel = format!("niobium/proof/{}/{}-{}.{ext}", e.id, crate::entry::slug(stem), fsx::random_hex(2));
-        let full = fsx::safe_join(root, &rel)?;
-        fsx::write_atomic(&full, &bytes)?;
-        let mut d = Doc::parse(&text);
-        let mut proof = d.list("proof");
-        proof.push(rel.clone());
-        d.set_list("proof", &proof);
-        if let Err(x) = apply(root, &[(e.path.clone(), Some(text), Some(d.render()))]) {
-            let _ = std::fs::remove_file(&full);
-            return Err(x);
-        }
-        let in_history = self.commit(root, &[rel, e.path.clone()], &format!("Add proof: {}", e.title));
-        Ok(Receipt { token: String::new(), in_history, id: Some(e.id) })
-    }
-
-    /// Every proof file of an entry, folders expanded.
-    pub fn proof_files(&self, root: &Path, id: &str) -> Result<Vec<String>> {
-        let (e, _) = self.need(root, id)?;
-        let mut want = e.proof.clone();
-        want.push(format!("niobium/proof/{}", e.id));
-        let mut out: Vec<String> = vec![];
-        for w in want {
-            let w = w.replace('\\', "/").trim_end_matches('/').trim_start_matches("./").to_string();
-            let found = [w.clone(), format!("niobium/{w}")].into_iter().find_map(|c| fsx::safe_join(root, &c).ok().filter(|p| p.exists()).map(|p| (c, p)));
-            let Some((rel, p)) = found else { continue };
-            // Proof lives in the proof folder. Anything else would let an entry show private files.
-            if !rel.starts_with("niobium/proof/") {
-                continue;
-            }
-            if p.is_dir() {
-                let mut v: Vec<String> = std::fs::read_dir(&p)?.flatten().filter(|f| f.path().is_file()).map(|f| format!("{rel}/{}", f.file_name().to_string_lossy())).collect();
-                v.sort();
-                out.extend(v);
-            } else {
-                out.push(rel);
-            }
-        }
-        let mut seen = HashSet::new();
-        out.retain(|x| seen.insert(x.clone()));
-        Ok(out)
+        self.finish(root, tx, vec![], None)
     }
 
     /// Replaces a key inside an entry with `[hidden]`.
@@ -1083,7 +723,7 @@ impl App {
         let mut tx = Tx::new();
         // Not kept in a receipt: taking this back would restore the key.
         tx.write(&e.path, Some(text.clone()), secrets::redact(&text));
-        let r = self.finish(root, tx, "Hide a key in the notes", vec![], Some(e.id))?;
+        let r = self.finish(root, tx, vec![], Some(e.id))?;
         self.receipts.lock().unwrap().remove(&r.token);
         Ok(Receipt { token: String::new(), ..r })
     }
@@ -1309,62 +949,5 @@ impl App {
             "file": file, "changes": changes, "decisions": decisions, "attempts": attempts, "rules": rules,
             "unknown": unknown, "first": first.map(|c| serde_json::json!({"title": c.title, "time": c.time})),
         }))
-    }
-
-    // ---------------------------------------------------------------- leaving
-
-    pub fn delete_data(&self, root: &Path, confirm: &str) -> Result<String> {
-        let _g = self.acting.lock().unwrap();
-        let name = self.state(root).project;
-        if confirm.trim() != name.trim() {
-            return Err(Error::new("confirm", format!("Type “{name}” to confirm.")));
-        }
-        let dir = fsx::safe_join(root, "niobium")?;
-        if dir.is_symlink() {
-            return Err(Error::new("unsafe-path", "The niobium folder is a link, so I won't delete it."));
-        }
-        if !dir.is_dir() {
-            return Err(Error::new("gone", "There are no Niobium notes left to delete."));
-        }
-        let mut files = vec![];
-        let mut stack = vec![dir.clone()];
-        while let Some(d) = stack.pop() {
-            for f in std::fs::read_dir(&d)?.flatten() {
-                let t = f.file_type()?;
-                if t.is_dir() {
-                    stack.push(f.path());
-                } else {
-                    files.push(fsx::rel(root, &f.path()));
-                }
-            }
-        }
-        let b = installer::backup(&self.data, root, &files)?;
-        for f in &files {
-            let to = b.as_ref().map(|b| b.join(f));
-            if !to.is_some_and(|t| t.is_file()) && root.join(f).is_file() {
-                return Err(Error::new("backup", "The backup didn't finish, so nothing was deleted."));
-            }
-        }
-        let mut commit_files = files.clone();
-        if let Ok(Some(g)) = Git::open(root) {
-            if let Ok(Some(h)) = g.head() {
-                if let Ok(tree) = h.tree() {
-                    let _ = g.walk_files(&tree, |p, _, _| {
-                        if g.is_note(&p) {
-                            if let Some(rel) = g.to_project(&p) {
-                                commit_files.push(rel);
-                            }
-                        }
-                    });
-                }
-            }
-        }
-        std::fs::remove_dir_all(&dir)?;
-        installer::set_private(root, false)?;
-        self.commit(root, &commit_files, "Remove the Niobium notes");
-        trust::forget(&self.data, root);
-        self.sessions.lock().unwrap().remove(root);
-        self.receipts.lock().unwrap().retain(|_, t| t.root != root);
-        Ok(b.map(|b| b.to_string_lossy().to_string()).unwrap_or_default())
     }
 }

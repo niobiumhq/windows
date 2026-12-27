@@ -2,13 +2,13 @@ import { AnimatePresence, motion } from "motion/react";
 import { ArrowUp, Check, CircleAlert, Clock, FileText, History, FolderOpen, House, Library, ListTodo, MoonStar, Settings2, Share, SquarePen, X, type LucideIcon } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { spring } from "../lib/motion";
-import { act, dropToast, get, go, open, refresh, saveSettings, set, useStore } from "../lib/store";
+import { act, complain, dropToast, get, go, open, refresh, saveSettings, set, useStore } from "../lib/store";
 import { call } from "../lib/api";
 import { KIND, statusText } from "../lib/text";
 import type { Entry, Snapshot } from "../lib/types";
 import { pickProject } from "../screens/Setup";
 import { PastedPreview, usePasteImage, type PastedImage } from "./Answer";
-import { IconButton, Mark, useDialog } from "./ui";
+import { IconButton, Mark, useDialog, Button } from "./ui";
 
 /** Every short message appears in one place: a dark shape that drops out of the bar. */
 export function Island() {
@@ -61,8 +61,8 @@ function Find({ snap }: { snap: Snapshot }) {
       cmd("timeline", "Go to", Clock, "History", () => go("timeline")),
       cmd("memory", "Go to", Library, "Memory", () => go("memory")),
       cmd("travel", "Go to", History, "Go back in time", () => set({ travel: true })),
-      cmd("files", "Go to", FileText, "Why is it like this?", () => go("files")),
-      cmd("share", "Go to", Share, "Passport and build film", () => go("share")),
+      cmd("files", "Go to", FileText, "Files", () => go("files")),
+      cmd("share", "Go to", Share, "Share", () => go("share")),
       cmd("settings", "Go to", Settings2, "Settings", () => go("settings")),
       cmd("thought", "Do", SquarePen, "Write a thought", () => set({ palette: false, thought: true })),
       cmd("theme", "Do", MoonStar, dark ? "Use light appearance" : "Use dark appearance", () => (saveSettings({ theme: dark ? "light" : "dark" }), close())),
@@ -137,7 +137,7 @@ function Write() {
       if (paste.image && r.id) {
         const path = get().snap?.root;
         if (path) {
-          await call("attach_proof", { path, id: r.id, name: paste.image.name, data: paste.image.base64 }).catch(() => {});
+          await call("attach_proof", { path, id: r.id, name: paste.image.name, data: paste.image.base64 }).catch(complain);
           await refresh();
         }
       }
@@ -171,5 +171,28 @@ export function ThoughtField({ text, setText, send, autoFocus, hasImage }: { tex
         <ArrowUp size={18} strokeWidth={2.8} aria-hidden />
       </motion.button>
     </div>
+  );
+}
+
+export function Confirm() {
+  const ask = useStore((s) => s.ask);
+  return <AnimatePresence>{ask && <Question key="ask" {...ask} />}</AnimatePresence>;
+}
+
+function Question({ title, text, yes, run }: { title: string; text: string; yes: string; run: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const close = () => set({ ask: null });
+  useDialog(ref, close);
+  return (
+    <motion.div className="confirm-veil" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+      <div ref={ref} className="confirm" role="alertdialog" aria-modal aria-label={title} tabIndex={-1}>
+        <h2>{title}</h2>
+        <p className="soft">{text}</p>
+        <div className="acts">
+          <Button data-autofocus onClick={close}>Keep it</Button>
+          <Button tone="accent" onClick={() => (close(), run())}>{yes}</Button>
+        </div>
+      </div>
+    </motion.div>
   );
 }

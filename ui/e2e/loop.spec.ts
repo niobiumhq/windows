@@ -7,13 +7,15 @@ const bring = (p: Page, name: string) => card(p, name).getByRole("button").first
 
 test("works: the card moves on, the file says who tested it, and it can be taken back", async ({ lab, page }) => {
   await lab.sample();
+  const head = lab.git(["rev-parse", "HEAD"]);
   const check = card(page, "Check");
   await expect(check.getByRole("heading", { name: "The garden turns dark at night" })).toBeVisible();
   await check.getByRole("button", { name: "Works", exact: true }).click();
   await expect(check.getByRole("heading", { name: "See your whole week at a glance" })).toBeVisible();
   const file = lab.list("niobium/changes").find((f) => f.includes("night"))!;
   expect(lab.read(`niobium/changes/${file}`)).toContain("status: works");
-  expect(lab.git(["log", "-1", "--format=%s"])).toBe("Checked, works: The garden turns dark at night");
+  // The answer waits in the file for the agent's next commit.
+  expect(lab.git(["rev-parse", "HEAD"])).toBe(head);
   await page.getByRole("button", { name: "Take back" }).click();
   await expect(check.getByRole("heading", { name: "The garden turns dark at night" })).toBeVisible();
   expect(lab.read(`niobium/changes/${file}`)).toContain("status: needs-check");
@@ -32,19 +34,23 @@ test("doesn't work: the reason reaches the graveyard and the task goes back on t
   await bring(page, "Next step");
   await expect(card(page, "Next step").getByRole("heading", { name: "A dark garden for the evening" })).toBeVisible();
   await lab.go("Memory");
-  await page.getByRole("radio", { name: "Graveyard" }).click();
+  await page.getByRole("radio", { name: "Didn't work" }).click();
   await expect(page.getByText("It looks wrong. The text is black on dark green.")).toBeVisible();
   await expect(page.getByText("Use a light text colour")).toBeVisible();
 });
 
 test("a whole check with the keyboard only", async ({ lab, page }) => {
   await lab.sample();
-  await page.keyboard.press("d");
   const box = page.getByRole("textbox", { name: "What went wrong?" });
-  await expect(box).toBeFocused();
+  // The keys start listening a moment after the first picture, faster than any person but not any test.
+  await expect(async () => {
+    await page.keyboard.press("d");
+    await expect(box).toBeFocused({ timeout: 1000 });
+  }).toPass();
   await page.keyboard.press("Escape");
   await expect(box).toHaveCount(0);
   await page.keyboard.press("w");
+  await page.keyboard.press("Enter");
   await expect(card(page, "Check").getByRole("heading", { name: "See your whole week at a glance" })).toBeVisible();
 });
 
@@ -112,6 +118,19 @@ test("undo and bring back change the real files and keep newer work", async ({ l
   await sheet.locator(".slip .btn.accent", { hasText: "Bring it back" }).click();
   await lab.toast(/It's back/);
   expect(lab.read("style.css")).toContain("prefers-color-scheme: dark");
+});
+
+test("a page opened while the last one is still closing can be used", async ({ lab, page }) => {
+  await lab.sample();
+  await lab.go("History");
+  const row = page.getByRole("button", { name: /The garden turns dark at night/ });
+  await row.click();
+  const sheet = page.getByRole("dialog");
+  await expect(sheet).toBeVisible();
+  await page.keyboard.press("Escape");
+  await row.click();
+  await page.waitForTimeout(700); // Past the end of the old page's closing.
+  await sheet.getByRole("button", { name: "Undo this change" }).click({ timeout: 5000 });
 });
 
 test("undo stops at unsaved work, explains, and offers the way out", async ({ lab, page }) => {

@@ -4,6 +4,7 @@ id: 20261226-1513-show-unsent-work-status-b4lm
 title: Should Niobium show when notes or agent work haven't been sent to other computers yet?
 agent: antigravity
 status: decided
+built: yes
 files:
   - core/src/git.rs
   - core/src/project.rs

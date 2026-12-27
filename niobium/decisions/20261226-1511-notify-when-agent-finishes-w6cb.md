@@ -4,6 +4,7 @@ id: 20261226-1511-notify-when-agent-finishes-w6cb
 title: Should Niobium alert you when an agent finishes work or asks a question?
 agent: antigravity
 status: decided
+built: yes
 files:
   - app/src/main.rs
   - ui/src/lib/store.ts

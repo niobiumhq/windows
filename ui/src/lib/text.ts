@@ -144,6 +144,9 @@ export const KIND: Record<string, string> = { change: "Change", task: "Task", de
 
 
 /** Maps raw file paths to up to 3 calm plain-words area badges for Change pages. */
+/** What has happened, as opposed to what is planned. */
+export const inHistory = (e: Entry) => e.kind === "change" || e.kind === "decision" || e.kind === "attempt";
+
 export function areaBadges(files: string[]): string[] {
   const out: string[] = [];
   const add = (label: string) => {
@@ -159,7 +162,16 @@ export function areaBadges(files: string[]): string[] {
     else if (f.startsWith("core/") || f.includes("lib/") || f.includes("api")) add("Core logic");
     else if (f.startsWith("skill/") || f.includes("agents")) add("Agent skill");
     else if (f.startsWith("niobium/")) add("Project memory");
-    else add("Project files");
   }
   return out;
+}
+
+/** Whether a choice the human made has reached the app, as far as the notes say. */
+export function builtText(e: Entry, entries: Entry[]) {
+  if (e.kind !== "decision" || e.status !== "decided") return "";
+  if (e.fields.built === "dropped") return "Dropped";
+  const made = entries.filter((c) => c.kind === "change" && c.fields.decision === e.id);
+  if (made.some((c) => c.status === "works" && !c.claimed)) return "Built and working";
+  if (made.length || e.fields.built === "yes") return "Built, not checked by you";
+  return "Waiting to be built";
 }

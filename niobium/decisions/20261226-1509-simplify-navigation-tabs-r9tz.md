@@ -4,6 +4,7 @@ id: 20261226-1509-simplify-navigation-tabs-r9tz
 title: Should we keep all 6 main tabs, or trim the navigation?
 agent: antigravity
 status: decided
+built: yes
 files:
   - ui/src/App.tsx
   - ui/src/screens/Files.tsx

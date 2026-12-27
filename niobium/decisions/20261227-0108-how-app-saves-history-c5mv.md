@@ -2,11 +2,15 @@
 niobium: 1
 id: 20261227-0108-how-app-saves-history-c5mv
 title: How often should your clicks in Niobium be saved to Git history?
-status: open
+status: decided
+built: yes
 agent: claude-code
 files:
   - core/src/project.rs
   - core/src/git.rs
+choice: Save notes with the next agent commit
+decided_by: human
+decided: 2026-12-27
 ---
 ## Why it matters
 Every click that changes a note (a plan task, a thought, a choice, a red line) makes its own Git commit. Of the last 30 commits on this branch before the audit, almost all came from clicks, and they bury the commits about your code.

@@ -45,11 +45,24 @@ export async function copyText(text: string): Promise<void> {
   }
 }
 
-export function fileToBase64(f: File): Promise<string> {
+/** Screenshots are stored in the project for good, so very wide ones are made smaller first. */
+async function shrink(f: Blob): Promise<Blob> {
+  if (!/^image\/(png|jpeg|webp)$/.test(f.type)) return f;
+  const image = await createImageBitmap(f).catch(() => null);
+  if (!image || image.width <= 1600) return f;
+  const c = document.createElement("canvas");
+  c.width = 1600;
+  c.height = Math.round((image.height * 1600) / image.width);
+  c.getContext("2d")!.drawImage(image, 0, 0, c.width, c.height);
+  return new Promise((done) => c.toBlob((b) => done(b ?? f), f.type, 0.9));
+}
+
+export async function fileToBase64(f: Blob): Promise<string> {
+  const small = await shrink(f);
   return new Promise((done, fail) => {
     const r = new FileReader();
     r.onload = () => done(String(r.result).split(",")[1] ?? "");
     r.onerror = () => fail(asError("That file couldn't be read."));
-    r.readAsDataURL(f);
+    r.readAsDataURL(small);
   });
 }

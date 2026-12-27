@@ -5,7 +5,6 @@ import { copyText } from "../lib/api";
 import { spring } from "../lib/motion";
 import { statusText } from "../lib/text";
 import type { Entry } from "../lib/types";
-import { BlurText } from "./Bits";
 
 type Tone = "accent" | "ok" | "bad" | "quiet" | "";
 type Size = "big" | "small" | "";
@@ -95,7 +94,7 @@ export function Segmented<T extends string>({ value, onChange, options, label }:
 export function Switch({ on, onChange, label, disabled }: { on: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean }) {
   return (
     <button type="button" role="switch" aria-checked={on} aria-label={label} disabled={disabled} className="switch" onClick={() => onChange(!on)}>
-      <motion.i initial={false} animate={{ x: on ? 18 : 0 }} transition={spring.quick} />
+      <i style={{ transform: `translateX(${on ? 18 : 0}px)` }} />
     </button>
   );
 }
@@ -198,6 +197,9 @@ const FOCUSABLE = 'button:not(:disabled):not([tabindex="-1"]),input:not(:disable
 
 /** Keeps the keyboard inside a dialog and gives focus back afterwards. */
 const dialogs: HTMLElement[] = [];
+/** The dialog on top that is still in use. One that is closing is inert and takes no keys. */
+const topDialog = () => dialogs.findLast((d) => !d.inert);
+
 export function useDialog(ref: RefObject<HTMLElement | null>, close: () => void) {
   const c = useRef(close);
   c.current = close;
@@ -208,7 +210,7 @@ export function useDialog(ref: RefObject<HTMLElement | null>, close: () => void)
     if (!el.contains(document.activeElement)) (el.querySelector<HTMLElement>("[data-autofocus]") ?? el).focus({ preventScroll: true });
     // Listens on the page, because focus is lost when a focused button goes away.
     const key = (e: KeyboardEvent) => {
-      if (dialogs.at(-1) !== el || e.defaultPrevented) return;
+      if (topDialog() !== el || e.defaultPrevented) return;
       if (e.key === "Escape") {
         e.preventDefault();
         c.current();
@@ -233,7 +235,9 @@ export function useDialog(ref: RefObject<HTMLElement | null>, close: () => void)
     return () => {
       dialogs.splice(dialogs.indexOf(el), 1);
       document.removeEventListener("keydown", key);
-      if (before?.isConnected) before.focus({ preventScroll: true });
+      // A dialog that finishes closing late must not take the focus from a newer one.
+      const top = topDialog();
+      if (before?.isConnected && (!top || top.contains(before))) before.focus({ preventScroll: true });
     };
   }, [ref]);
 }
@@ -245,7 +249,7 @@ export function Page({ title, sub, actions, wide, children }: { title: string; s
       <div className={`inner ${wide ? "wide" : ""}`}>
         <header className="head">
           <div>
-            <BlurText text={title} className="title" />
+            <h1 className="title">{title}</h1>
             {sub && <p>{sub}</p>}
           </div>
           {actions}

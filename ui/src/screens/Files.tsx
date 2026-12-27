@@ -92,10 +92,14 @@ export function Files({ snap }: { snap: Snapshot }) {
     };
   }, [file, snap.root, revision]);
 
+  const [every, setEvery] = useState(false);
   const shown = useMemo(() => {
     const w = q.toLowerCase().trim();
-    return (files ?? []).filter(([p]) => p.toLowerCase().includes(w)).slice(0, 400);
-  }, [files, q]);
+    const noted = (files ?? []).filter(([, n]) => n > 0);
+    // Searching looks everywhere. So does a project where nothing is noted yet.
+    const pool = w || every || !noted.length ? [...(files ?? [])].sort((x, y) => y[1] - x[1]) : noted;
+    return pool.filter(([p]) => p.toLowerCase().includes(w)).slice(0, 400);
+  }, [files, q, every]);
 
   const tree = useMemo(() => buildTree(shown), [shown]);
 
@@ -136,6 +140,7 @@ export function Files({ snap }: { snap: Snapshot }) {
     <div className="split">
       <div className="browse">
         <label><Search size={16} aria-hidden /><input placeholder="Find a file" aria-label="Find a file" value={q} onChange={(e) => setQ(e.target.value)} /></label>
+        <button type="button" className="link" aria-pressed={every} onClick={() => setEvery(!every)}>{every ? "Only files with notes" : "Show all files"}</button>
         <nav aria-label="Files" className="tree">
           {renderNodes(tree)}
           {files && !shown.length && <p className="soft">No file has “{q}” in its name.</p>}

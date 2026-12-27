@@ -37,7 +37,6 @@ test("a new project: every line is shown, a line can be left out, own text survi
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toMatch(/niobium/i);
   await page.getByRole("button", { name: "Open the project" }).click();
   await expect(page.getByRole("heading", { name: "Add a cart" })).toBeVisible();
-  await expect(page.locator(".ribbon .said")).toHaveText("Planned");
 
   // And away again: a stale preview reloads instead of closing, and own text is restored.
   await lab.go("Settings");

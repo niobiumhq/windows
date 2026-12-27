@@ -49,7 +49,6 @@ fn other_commit(other: &std::path::Path, file: &str, text: &str) {
 // ------------------------------------------------------------- data loss
 
 #[test]
-#[ignore = "audit F1: sync leaves the project half-merged"]
 fn a_sync_that_cannot_merge_leaves_the_project_as_it_was() {
     let mut w = World::ready();
     w.root = plain(&w.root);
@@ -57,7 +56,7 @@ fn a_sync_that_cannot_merge_leaves_the_project_as_it_was() {
     other_commit(&other, "src/app.txt", "from the other PC\n");
     w.write("src/app.txt", "from this PC\n");
     w.agent_commit("this pc");
-    assert!(w.call("git_sync", json!({})).is_err());
+    assert!(w.call("get_newest", json!({})).is_err());
     assert!(!w.has(".git/MERGE_HEAD"), "a merge was left open: {}", w.sh(&["status", "--short"]));
     assert_eq!(w.read("src/app.txt"), "from this PC\n", "conflict markers were written into the code");
 }
@@ -174,7 +173,6 @@ fn every_instruction_file_is_watched() {
 // ------------------------------------------------------------- broken, huge and hostile files
 
 #[test]
-#[ignore = "audit F9: a huge STATE.md is sent to the screen whole"]
 fn a_huge_state_file_does_not_reach_the_screen() {
     let w = World::ready();
     w.write("niobium/STATE.md", &format!("---\nproject: My App\n---\n## Where we are\n{}\n", "word ".repeat(4_000_000)));
@@ -183,7 +181,6 @@ fn a_huge_state_file_does_not_reach_the_screen() {
 }
 
 #[test]
-#[ignore = "audit F10: a collided STATE.md is shown as normal text"]
 fn a_collided_state_file_is_not_shown_as_the_story() {
     let w = World::ready();
     w.write("niobium/STATE.md", "---\nproject: My App\n---\n## Where we are\n<<<<<<< HEAD\nA\n=======\nB\n>>>>>>> other\n");
@@ -191,7 +188,6 @@ fn a_collided_state_file_is_not_shown_as_the_story() {
 }
 
 #[test]
-#[ignore = "audit F11: a huge proof file is loaded whole"]
 fn a_huge_proof_file_is_refused() {
     let w = World::ready();
     w.write("niobium/proof/x/big.png", &"a".repeat(30_000_000));
@@ -305,8 +301,7 @@ fn leaves_a_merge_or_rebase_in_progress_alone() {
         assert!(!w.try_sh(&[how, "side"]).0, "a conflict was expected");
         let head = w.sh(&["rev-parse", "HEAD"]);
         assert!(w.snap()["git"]["busy"].is_string(), "{how}");
-        let r = w.ok("add_note", json!({ "text": "while busy" }));
-        assert_eq!(r["in_history"], false);
+        let _ = w.ok("add_note", json!({ "text": "while busy" }));
         assert_eq!(w.sh(&["rev-parse", "HEAD"]), head, "{how}: nothing is committed");
         assert_eq!(w.err("save_work", json!({ "title": "x" })).code, "busy");
     }
@@ -418,4 +413,16 @@ fn repair_keeps_the_chosen_tools_and_restore_brings_a_whole_cursor_file_back() {
     std::fs::remove_file(w.root.join(".cursor/rules/niobium.mdc")).unwrap();
     w.ok("resolve_guard", json!({ "file": ".cursor/rules/niobium.mdc", "keep": false }));
     assert_eq!(w.read(".cursor/rules/niobium.mdc"), whole);
+}
+
+#[test]
+fn a_removed_choice_can_be_brought_back() {
+    let w = World::ready();
+    w.write("niobium/decisions/d-one.md", "---\nid: d-one\ntitle: Keep it\nstatus: decided\nchoice: Yes\n---\n");
+    w.ok("delete_entry", json!({ "id": "d-one" }));
+    assert!(!w.has("niobium/decisions/d-one.md"));
+    let key = w.ok("removed", json!({}))[0]["key"].as_str().unwrap().to_string();
+    w.ok("restore_removed", json!({ "key": key }));
+    assert!(w.read("niobium/decisions/d-one.md").contains("choice: Yes"));
+    assert_eq!(w.ok("removed", json!({})), json!([]));
 }

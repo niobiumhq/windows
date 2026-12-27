@@ -45,6 +45,8 @@ export class Lab {
     writeFileSync(join(data, "projects.json"), JSON.stringify([{ root, name: "Bean Garden", opened: "" }]));
     await this.page.goto(this.url);
     await expect(this.page.getByRole("heading", { name: "Where did we leave off?" })).toBeVisible();
+    // Keys are listened for just after the first picture. No person is that fast, but a test is.
+    await this.page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done)))));
   }
   write(file: string, text: string, at = this.garden) {
     mkdirSync(dirname(join(at, file)), { recursive: true });

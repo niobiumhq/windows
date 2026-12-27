@@ -105,7 +105,9 @@ impl World {
         self.sh(&["rev-list", "--count", "HEAD"]).parse().unwrap()
     }
     pub fn clean(&self) {
-        assert_eq!(self.sh(&["status", "--porcelain"]), "", "the project should have nothing unsaved");
+        // Notes wait for the agent's commit: the app adds none for them.
+        let left: Vec<String> = self.sh(&["status", "--porcelain"]).lines().filter(|l| !l.contains("niobium/")).map(String::from).collect();
+        assert_eq!(left, Vec::<String>::new(), "the project should have nothing unsaved");
     }
 }
 

@@ -1,0 +1,211 @@
+/* --------------------------------------------------------- alone, no shell */
+.alone {
+  height: 100%;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+}
+.alone.center {
+  display: grid;
+  place-items: center;
+  text-align: center;
+}
+.flow {
+  width: min(620px, 100vw);
+  padding: 48px 28px;
+}
+.sign {
+  position: relative;
+  display: grid;
+  place-items: center;
+  margin-bottom: 26px;
+}
+.sign > svg {
+  position: relative;
+  transform: perspective(700px) rotateX(calc(var(--v, 0) * -16deg)) rotateY(calc(var(--h, 0) * 22deg));
+  transition: transform 0.25s ease-out;
+}
+/* The sign's own colours, thrown on the wall. The light moves against the sign. */
+.sign > i {
+  position: absolute;
+  width: 420px;
+  height: 330px;
+  background: radial-gradient(closest-side at 32% 60%, #3b8ff3, transparent), radial-gradient(closest-side at 52% 42%, #9a5ae0, transparent), radial-gradient(closest-side at 72% 50%, #f78a5c, transparent);
+  filter: blur(38px);
+  translate: calc(var(--h, 0) * -22px) calc(var(--v, 0) * -16px);
+  pointer-events: none;
+}
+.center .lead, .finished .lead {
+  margin: 12px auto 28px;
+  max-width: 34em;
+  color: var(--ink-2);
+  text-wrap: balance;
+}
+.center .acts, .finished .acts {
+  justify-content: center;
+}
+.center .part {
+  text-align: left;
+}
+.center .task {
+  border-top: 1px solid var(--line);
+}
+.center .task::after {
+  display: none;
+}
+.center .task .icon-btn {
+  opacity: 1;
+}
+.dev {
+  margin-top: 20px;
+}
+.steps-flow {
+  margin: 0 auto;
+  padding: 72px 28px 130px;
+}
+.ask {
+  margin-bottom: 34px;
+}
+.ask .lead {
+  margin-top: 10px;
+  color: var(--ink-2);
+}
+.form label {
+  display: block;
+  padding: 16px 0 4px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+  color: var(--ink-3);
+}
+.form input {
+  display: block;
+  width: 100%;
+  height: 42px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-size: 21px;
+  letter-spacing: -0.02em;
+  outline: none;
+  cursor: text;
+}
+.form ::placeholder {
+  opacity: 0.75;
+}
+.form label:focus-within {
+  color: var(--blue);
+}
+.entry input {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  border: 0;
+  background: none;
+  outline: none;
+  cursor: text;
+}
+.steps-flow .sub {
+  margin: 26px 2px 8px;
+}
+.steps-flow .hint, .steps-flow .slip {
+  margin-top: 14px;
+}
+.files {
+  display: grid;
+  gap: 12px;
+}
+.files .slip {
+  margin: 0;
+}
+.file .item > small {
+  flex: none;
+}
+.file .turn {
+  color: var(--ink-3);
+}
+.file .lines {
+  border-top: 1px solid var(--line);
+}
+.lines .off {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+.cut {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  flex: none;
+  border-radius: 50%;
+  color: var(--ink-3);
+}
+.cut:not([data-no]) {
+  background: var(--fill);
+}
+.cut:not([data-no]):hover {
+  background: var(--red-fill);
+  color: #fff;
+}
+.assist {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  translate: -50% 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  width: min(440px, calc(100vw - 32px));
+  padding: 7px;
+  border-radius: 32px;
+}
+.dots {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+.dots i {
+  height: 7px;
+  border-radius: 4px;
+  background: var(--ink);
+}
+.finished {
+  padding-top: 8vh;
+  text-align: center;
+}
+.finished svg {
+  margin-bottom: 24px;
+}
+.finished .btn svg {
+  margin: 0;
+}
+.quick {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 18px 20px 14px;
+  background: var(--card);
+}
+.quick h1 {
+  font-size: 14px;
+  color: var(--ink-3);
+}
+.quick textarea {
+  flex: 1;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  resize: none;
+  font-size: 20px;
+  letter-spacing: -0.018em;
+  outline: none;
+  cursor: text;
+}
+.quick footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13.5px;
+  color: var(--ink-3);
+}
+

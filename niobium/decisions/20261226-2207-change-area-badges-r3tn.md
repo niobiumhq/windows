@@ -4,6 +4,7 @@ id: 20261226-2207-change-area-badges-r3tn
 title: Should each change show plain-words badges for which areas it touched?
 agent: antigravity
 status: decided
+built: yes
 files:
   - core/src/project.rs
   - ui/src/screens/Home.tsx

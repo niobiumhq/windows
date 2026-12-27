@@ -1,14 +1,15 @@
 import { LayoutGroup, motion, MotionConfig } from "motion/react";
 import { ChevronDown, Clock, FileText, House, Library, ListTodo, Search, Settings2, Share, SquarePen, type LucideIcon } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { call } from "./lib/api";
 import { bendGlass } from "./lib/glass";
 import { spring } from "./lib/motion";
-import { complain, go, openProject, type Screen, set, start, useStore, watch } from "./lib/store";
+import { complain, go, openProject, type Screen, set, start, useStore, watch, get, getNewest } from "./lib/store";
 import { waiting } from "./lib/text";
 import type { Snapshot } from "./lib/types";
-import { Composer, Finder, Island } from "./parts/Overlays";
+import { Composer, Confirm, Finder, Island } from "./parts/Overlays";
 import { IconButton, Menu } from "./parts/ui";
+import { CheckIn } from "./screens/CheckIn";
 import { Detail } from "./screens/Detail";
 import { Files } from "./screens/Files";
 import { Home } from "./screens/Home";
@@ -28,7 +29,6 @@ const NAV: { id: Screen; label: string; icon: LucideIcon }[] = [
   { id: "files", label: "Files", icon: FileText },
   { id: "share", label: "Share", icon: Share },
 ];
-const place = (s: Screen) => (s === "settings" ? NAV.length : NAV.findIndex((n) => n.id === s));
 
 export function App() {
   const reduced = useAppearance();
@@ -66,13 +66,9 @@ export function App() {
 
 function Shell({ snap }: { snap: Snapshot }) {
   const screen = useStore((s) => s.screen);
-  const detail = useStore((s) => !!s.detail || s.travel);
-  const modal = useStore((s) => !!s.detail || s.palette || s.thought || s.travel);
+  const detail = useStore((s) => !!s.detail || s.travel || s.checkin);
+  const modal = useStore((s) => !!s.detail || s.palette || s.thought || s.travel || s.checkin);
   const todo = snap.entries.filter((e) => waiting(e) || (e.kind === "decision" && e.status === "open")).length;
-  // A screen comes from the side where its name stands in the bar.
-  const was = useRef(place(screen));
-  const dir = Math.sign(place(screen) - was.current);
-  useEffect(() => void (was.current = place(screen)), [screen]);
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -97,22 +93,18 @@ function Shell({ snap }: { snap: Snapshot }) {
     return () => window.removeEventListener("keydown", key);
   }, []);
 
+  useEffect(() => {
+    const back = () => {
+      const { sync, settings } = get();
+      if (settings.autoSync && snap.git.upstream && Date.now() - (sync.at ?? 0) > 300_000) void getNewest(snap.root);
+    };
+    window.addEventListener("focus", back);
+    return () => window.removeEventListener("focus", back);
+  }, [snap.root, snap.git.upstream]);
+
   return (
     <LayoutGroup>
       <div className="app" inert={modal} data-behind={detail || undefined}>
-        <main>
-          <motion.div key={screen} className="screen" initial={{ opacity: 0, x: 36 * dir }} animate={{ opacity: 1, x: 0 }} transition={spring.move}>
-            {screen === "home" && <Home snap={snap} />}
-            {screen === "timeline" && <Timeline snap={snap} />}
-            {screen === "roadmap" && <Roadmap snap={snap} />}
-            {screen === "memory" && <Memory snap={snap} />}
-            {screen === "files" && <Files snap={snap} />}
-            {screen === "share" && <ShareScreen snap={snap} />}
-            {screen === "settings" && <Settings snap={snap} />}
-          </motion.div>
-        </main>
-        <div className="edge" aria-hidden />
-        <Projects snap={snap} />
         <nav className="tabs glass" aria-label="Main">
           {NAV.map(({ id, label, icon: Icon }) => (
             <button key={id} type="button" aria-label={label} aria-current={screen === id ? "page" : undefined} onClick={() => go(id)}>
@@ -128,11 +120,26 @@ function Shell({ snap }: { snap: Snapshot }) {
           <IconButton label="Write a thought" title="Write a thought for the next agent (N)" icon={SquarePen} onClick={() => set({ thought: true })} />
           <IconButton label="Settings" title="Settings (Ctrl+,)" icon={Settings2} aria-current={screen === "settings" ? "page" : undefined} onClick={() => go("settings")} />
         </nav>
+        <main>
+          <motion.div key={screen} className="screen" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.12 }}>
+            {screen === "home" && <Home snap={snap} />}
+            {screen === "timeline" && <Timeline snap={snap} />}
+            {screen === "roadmap" && <Roadmap snap={snap} />}
+            {screen === "memory" && <Memory snap={snap} />}
+            {screen === "files" && <Files snap={snap} />}
+            {screen === "share" && <ShareScreen snap={snap} />}
+            {screen === "settings" && <Settings snap={snap} />}
+          </motion.div>
+        </main>
+        <div className="edge" aria-hidden />
+        <Projects snap={snap} />
       </div>
       <Travel snap={snap} />
+      <CheckIn snap={snap} />
       <Detail />
       <Finder snap={snap} />
       <Composer />
+      <Confirm />
     </LayoutGroup>
   );
 }

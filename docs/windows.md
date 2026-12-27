@@ -11,7 +11,7 @@ To continue, choose **More info**, then **Run anyway**.
 If you want to be sure that your file is the real one:
 
 1. Download it only from [this project's releases](https://github.com/natekk8/context/releases).
-2. Open PowerShell in your downloads folder and run `Get-FileHash .\Niobium-Context-0.1.0-setup.exe`.
+2. Open PowerShell in your downloads folder and run `Get-FileHash .\Niobium-0.1.0-setup.exe`.
 3. Compare the result with `SHA256SUMS.txt` on the release page. Both must be the same.
 
 You can also [build it yourself](../CONTRIBUTING.md) from the source code.

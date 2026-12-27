@@ -4,6 +4,7 @@ id: 20261226-1506-launch-agent-directly-k8vn
 title: Should Niobium open your AI agent directly instead of only copying a prompt?
 agent: antigravity
 status: decided
+built: yes
 files:
   - app/src/main.rs
   - ui/src/screens/Home.tsx

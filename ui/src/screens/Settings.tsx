@@ -6,7 +6,7 @@ import { asError, call, isDesktop } from "../lib/api";
 import { spring } from "../lib/motion";
 import { STARTERS } from "../lib/planner";
 import { closeProject, complain, refresh, saveSettings, toast, useStore } from "../lib/store";
-import { plural, SIZE, TYPES, typeName } from "../lib/text";
+import { ago, plural, SIZE, TYPES, typeName } from "../lib/text";
 import type { ApiError, InstallOptions, InstallPlan, Profile, Snapshot } from "../lib/types";
 import { Button, Fold, Page, Segmented, Switch, useDialog } from "../parts/ui";
 import { FileCard } from "./Setup";
@@ -17,7 +17,7 @@ export function Settings({ snap }: { snap: Snapshot }) {
   return (
     <Page title="Settings">
       <section className="part first">
-        <h2>Appearance</h2>
+        <h2>Look</h2>
         <div className="looks" role="radiogroup" aria-label="Appearance">
           {([["system", "Automatic"], ["light", "Light"], ["dark", "Dark"]] as const).map(([v, label]) => (
             <button key={v} type="button" role="radio" aria-checked={s.theme === v} onClick={() => saveSettings({ theme: v })}>
@@ -27,14 +27,18 @@ export function Settings({ snap }: { snap: Snapshot }) {
           ))}
         </div>
         <div className="group">
-          <div className="item"><span className="grow"><b>Motion</b><small>Automatic follows the animation setting of Windows.</small></span><Segmented label="Motion" value={s.motion} onChange={(motion) => saveSettings({ motion })} options={[{ value: "system", label: "Automatic" }, { value: "full", label: "Full" }, { value: "reduced", label: "Reduced" }]} /></div>
-          {isDesktop && <div className="item"><span className="grow"><b>Quick thought</b><small>While Niobium is open, Ctrl+Alt+N in any app writes to the next agent.</small></span><Switch label="Quick thought" on={s.quick} onChange={(quick) => saveSettings({ quick })} /></div>}
-          {isDesktop && <div className="item"><span className="grow"><b>Keep running in tray when closed</b><small>Closing the window tucks Niobium into the Windows tray so Ctrl+Alt+N and notifications stay active.</small></span><Switch label="Keep running in tray when closed" on={s.minimizeToTray} onChange={(minimizeToTray) => saveSettings({ minimizeToTray })} /></div>}
-          <div className="item"><span className="grow"><b>Auto-sync with Git</b><small>Automatically pulls and pushes your notes in the background when you open a project or make changes.</small></span><Switch label="Auto-sync with Git" on={s.autoSync} onChange={(autoSync) => saveSettings({ autoSync })} /></div>
+          <div className="item"><span className="grow"><b>Motion</b><small>Automatic does what Windows does.</small></span><Segmented label="Motion" value={s.motion} onChange={(motion) => saveSettings({ motion })} options={[{ value: "system", label: "Automatic" }, { value: "full", label: "Full" }, { value: "reduced", label: "Reduced" }]} /></div>
+        </div>
+      </section>
+      <section className="part">
+        <h2>In the background</h2>
+        <div className="group">
+          {isDesktop && <div className="item"><span className="grow"><b>Quick thought</b><small>Press Ctrl+Alt+N anywhere to leave a note.</small></span><Switch label="Quick thought" on={s.quick} onChange={(quick) => saveSettings({ quick })} /></div>}
+          {isDesktop && <div className="item"><span className="grow"><b>Stay open in the tray</b><small>Closing the window keeps the shortcut and notifications working.</small></span><Switch label="Keep running in tray when closed" on={s.minimizeToTray} onChange={(minimizeToTray) => saveSettings({ minimizeToTray })} /></div>}
           <div className="item">
-            <span className="grow"><b>Calm notifications</b><small>Let you know when an agent finishes work or asks a question while Niobium is open.</small></span>
+            <span className="grow"><b>Notifications</b><small>Tell me when something waits for me.</small></span>
             <Switch
-              label="Calm notifications"
+              label="Notifications"
               on={s.notify}
               onChange={(notify) => {
                 if (notify && !isDesktop && "Notification" in window && Notification.permission === "default") void Notification.requestPermission();
@@ -42,8 +46,14 @@ export function Settings({ snap }: { snap: Snapshot }) {
               }}
             />
           </div>
+        </div>
+      </section>
+      <section className="part">
+        <h2>Sync and tidying</h2>
+        <div className="group">
+          <div className="item"><span className="grow"><b>Get the newest version</b><small>Downloads what your agents and other computers sent. Niobium sends nothing.</small></span><Switch label="Get the newest version" on={s.autoSync} onChange={(autoSync) => saveSettings({ autoSync })} /></div>
           <div className="item">
-            <span className="grow"><b>Clean up done tasks</b><small>Automatically remove confirmed done tasks from the Plan after a while.</small></span>
+            <span className="grow"><b>Clean up done tasks</b><small>Delete tasks you confirmed as done, after a while.</small></span>
             <Segmented
               label="Clean up done tasks"
               value={String(s.pruneDays)}
@@ -51,11 +61,16 @@ export function Settings({ snap }: { snap: Snapshot }) {
               options={[{ value: "0", label: "Never" }, { value: "7", label: "7 days" }, { value: "14", label: "14 days" }, { value: "30", label: "30 days" }]}
             />
           </div>
+        </div>
+      </section>
+      {isDesktop && <section className="part">
+        <h2>Agents</h2>
+        <div className="group">
           {isDesktop && (
             <div className="item">
-              <span className="grow"><b>Open agent in one click</b><small>Copies the prompt and opens your chosen tool straight into this project folder.</small></span>
+              <span className="grow"><b>Open my agent</b><small>Copies the request and opens this tool in the project.</small></span>
               <select className="field tool-pick" aria-label="Agent tool to launch" value={s.launchTool} onChange={(e) => saveSettings({ launchTool: e.target.value })}>
-                <option value="">Copy only</option>
+                <option value="">Just copy</option>
                 <option value="Antigravity">Antigravity</option>
                 <option value="Claude Code">Claude Code</option>
                 <option value="Codex">Codex</option>
@@ -66,9 +81,10 @@ export function Settings({ snap }: { snap: Snapshot }) {
             </div>
           )}
         </div>
-      </section>
+      </section>}
       <Planner profiles={s.profiles} />
       <Project snap={snap} />
+      <Removed snap={snap} />
       <footer className="about">
         <ThemeLogo size={44} />
         <p><b>Niobium {boot?.version}</b><br />Free and open source under the MIT licence. No account, no tracking.</p>
@@ -273,4 +289,25 @@ export function useAppearance() {
     if (link) link.href = isDark ? "/icon.svg" : "/icon-light.svg";
   }, [isDark, reduced]);
   return reduced;
+}
+
+/** Notes taken out by hand can be put back. */
+function Removed({ snap }: { snap: Snapshot }) {
+  const [list, setList] = useState<{ key: string; title: string; at: string }[]>([]);
+  const load = () => void call<typeof list>("removed", { path: snap.root }).then(setList, () => setList([]));
+  useEffect(load, [snap.root, snap.revision]);
+  if (!list.length) return null;
+  return (
+    <section className="part">
+      <h2>Recently removed</h2>
+      <div className="group">
+        {list.slice(0, 20).map((r) => (
+          <div key={r.key} className="item">
+            <span className="grow"><b>{r.title}</b><small>{ago(r.at)}</small></span>
+            <Button size="small" onClick={() => void call("restore_removed", { path: snap.root, key: r.key }).then(async () => (toast("It's back.", "ok"), await refresh(), load()), complain)}>Bring back</Button>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
 }

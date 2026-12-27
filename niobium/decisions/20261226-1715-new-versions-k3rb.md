@@ -4,6 +4,7 @@ id: 20261226-1715-new-versions-k3rb
 title: How should people learn about a new version?
 agent: claude
 status: decided
+built: yes
 files:
   - ui/src/screens/Settings.tsx
 choice: A button that opens the releases page

@@ -1,17 +1,14 @@
-import { animate, AnimatePresence, motion, useReducedMotionConfig } from "motion/react";
-import { ArrowUpRight, Check, ChevronLeft, ChevronRight, History, RefreshCw, Rocket, X } from "lucide-react";
-import { type PointerEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion, useReducedMotionConfig } from "motion/react";
+import { ArrowUpRight, Check, ChevronLeft, ChevronRight, ClipboardCheck, History, RefreshCw, Rocket, X } from "lucide-react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { call, isDesktop } from "../lib/api";
 import { spring } from "../lib/motion";
-import { act, complain, get, go, open, refresh, set, toast, useStore } from "../lib/store";
-import { agentName, ago, nextTask, options, part, plan, plural, SIZE, steps, typeName, waiting } from "../lib/text";
+import { act, complain, get, getNewest, go, open, refresh, set, toast, useStore } from "../lib/store";
+import { agentName, ago, inHistory, nextTask, options, part, plan, plural, SIZE, steps, typeName, waiting } from "../lib/text";
 import type { Audit, Entry, Snapshot } from "../lib/types";
 import { Sides, Steps, WentWrong } from "../parts/Answer";
-import { BlurText, SpotlightCard } from "../parts/Bits";
 import { Inline, Markdown } from "../parts/Markdown";
-import { Light } from "../parts/Light";
 import { Picture, useProof } from "../parts/Proof";
-import { inHistory, Ribbon, ripple } from "../parts/Ribbon";
 import { SuggestionLine } from "../parts/Suggestion";
 import { Button, CopyButton, IconButton, Tick, useKeys } from "../parts/ui";
 
@@ -41,11 +38,11 @@ export function Home({ snap }: { snap: Snapshot }) {
   useProof(piles.check[0]);
   useProof(piles.check[1]); // The next one must not arrive without its picture.
 
-  // The room is lit by the picture on the stage, or else by the newest one.
-  const lit = useProof(on === "check" && e?.proof.length ? e : snap.entries.find((x) => x.kind === "change" && x.proof.length), "first-image")?.[0];
-
   const last = snap.entries.find((x) => x.agent);
   const now = snap.state.sections.find((s) => s.title.toLowerCase() === "where we are")?.body.split("\n\n")[0] || snap.state.about;
+  const sentences = now.split(/(?<=[.!?])\s+/);
+  const [more, setMore] = useState(false);
+  const queued = piles.check.length + piles.decide.length;
   const page = useRef<HTMLDivElement>(null);
   const calm = useReducedMotionConfig();
   const pick = (p: Pile) => {
@@ -57,38 +54,32 @@ export function Home({ snap }: { snap: Snapshot }) {
 
   const sideBranch = snap.git.branch && !["main", "master"].includes(snap.git.branch) ? snap.git.branch : null;
   const ahead = snap.git.ahead ?? 0;
+  const sync = useStore((s) => s.sync);
   const unsentParts = [
-    ahead > 0 ? `${plural(ahead, "change")} not sent to other computers yet` : "",
-    sideBranch ? `Working on a side copy (${sideBranch})` : "",
+    ahead > 0 ? `${plural(ahead, "change")} only on this computer until your agent sends ${ahead > 1 ? "them" : "it"}` : "",
+    snap.git.remote && snap.git.branch && !snap.git.upstream ? "This branch is not connected to a server" : "",
+    sync.error ?? (sync.busy ? "Getting the newest version…" : sync.at ? `Newest version checked ${ago(new Date(sync.at).toISOString())}` : ""),
+    sideBranch ? `This is a side branch (${sideBranch}), not the main one` : "",
   ].filter(Boolean);
 
-  const [syncing, setSyncing] = useState(false);
-  const doSync = async () => {
-    if (syncing) return;
-    setSyncing(true);
-    try {
-      await call("git_sync", { path: snap.root });
-      await refresh();
-      toast("Notes synced with Git.", "ok");
-    } catch (err) {
-      complain(err);
-    }
-    setSyncing(false);
-  };
 
   return (
     <div ref={page} className="page home" tabIndex={-1}>
       <div className="inner wide">
         <header className="hello">
           <div className="topline">
-            <BlurText text="Where did we leave off?" className="title" />
-            {snap.entries.some(inHistory) && <Button icon={History} title="Go back in time (T)" onClick={() => set({ travel: true })}>Go back in time</Button>}
+            <h1 className="title">Where did we leave off?</h1>
+            <div className="acts">
+              {queued > 1 && <Button size="big" tone="accent" icon={ClipboardCheck} onClick={() => set({ checkin: true })}>Check in ({queued})</Button>}
+              {snap.entries.some(inHistory) && <Button icon={History} title="Go back in time (T)" onClick={() => set({ travel: true })}>Go back in time</Button>}
+            </div>
           </div>
-          <p><Inline text={now} />{last && <span> {agentName(last.agent)} was here {ago(last.created)}.</span>}</p>
+          <p><Inline text={more ? now : sentences.slice(0, 2).join(" ")} />{sentences.length > 2 && <> <button type="button" className="link" aria-expanded={more} onClick={() => setMore(!more)}>{more ? "Less" : "More"}</button></>}{last && <span> {agentName(last.agent)} was here {ago(last.created)}.</span>}</p>
           {unsentParts.length > 0 && (
             <div className="unsent-row">
               <span className="unsent-line">{unsentParts.join(" · ")}</span>
-              {ahead > 0 && <Button size="small" icon={RefreshCw} disabled={syncing} onClick={() => void doSync()}>{syncing ? "Syncing…" : "Sync"}</Button>}
+              {snap.git.upstream && <Button size="small" icon={RefreshCw} disabled={sync.busy} onClick={() => void getNewest(snap.root)}>Get newest</Button>}
+              {sync.error && <CopyButton size="small" label="Ask your agent" text={() => Promise.resolve(`Niobium could not get the newest version of this project: ${sync.error} Please bring this branch up to date without losing any local work, including the notes in niobium/.`)} />}
             </div>
           )}
           <AnimatePresence>
@@ -103,27 +94,17 @@ export function Home({ snap }: { snap: Snapshot }) {
         {!snap.entries.length ? (
           <First />
         ) : (
-          <Enter root={snap.root}>
-            <Light url={lit?.url} />
+          <div className="stagewrap">
             <div className="strip">
               {(["check", "decide", "next"] as const).filter((p) => p !== on).map((p) => <Waiting key={p} pile={p} list={piles[p]} pick={() => pick(p)} />)}
             </div>
             <Stage key={on} pile={on} e={e} snap={snap} at={Math.min(turn, list.length - 1)} of={list.length} flip={(d) => setTurn((t) => (Math.min(t, list.length - 1) + d + list.length) % list.length)} hold={setHeld} />
-          </Enter>
+          </div>
         )}
-        {snap.entries.length > 0 && <Ribbon snap={snap} ahead onPick={(x) => open(x.id)} />}
         {audit && <Worth audit={audit} snap={snap} />}
       </div>
     </div>
   );
-}
-
-const greeted = new Set<string>();
-/** Opening a project: the stage rises into place, once. */
-function Enter({ root, children }: { root: string; children: ReactNode }) {
-  const [first] = useState(() => !greeted.has(root));
-  useEffect(() => void greeted.add(root), []);
-  return <motion.div className="stagewrap" initial={first ? { opacity: 0, y: 130, rotateX: -24, scale: 0.9, transformPerspective: 1100 } : false} animate={{ opacity: 1, y: 0, rotateX: 0, scale: 1 }} transition={{ type: "spring", visualDuration: 0.62, bounce: 0.16, opacity: { duration: 0.3 } }}>{children}</motion.div>;
 }
 
 function Waiting({ pile, list, pick }: { pile: Pile; list: Entry[]; pick: () => void }) {
@@ -151,17 +132,8 @@ function Stage({ pile, e, snap, at, of, flip, hold }: { pile: Pile; e: Entry | u
   const [round, setRound] = useState(0);
   const [ticked, setTicked] = useState(false);
   const [failing, setFailing] = useState(false);
-  const calm = useReducedMotionConfig();
   useEffect(() => setFailing(false), [e?.id]);
 
-  /** The answered card shrinks into its own bar in the ribbon. */
-  const leave = async () => {
-    const el = ref.current;
-    const bar = e && document.querySelector(`[data-bar="${CSS.escape(e.id)}"]`)?.getBoundingClientRect();
-    if (!el || !bar || calm) return;
-    const r = el.getBoundingClientRect();
-    await animate(el, { x: bar.x + bar.width / 2 - (r.x + r.width / 2), y: bar.y + bar.height / 2 - (r.y + r.height / 2), scaleX: 0.02, scaleY: 0.06, opacity: [1, 1, 0.2] }, { duration: 0.38, ease: [0.5, 0, 0.75, 0.6] });
-  };
   const works = async () => {
     if (!e || ticked) return;
     hold(e);
@@ -171,10 +143,6 @@ function Stage({ pile, e, snap, at, of, flip, hold }: { pile: Pile; e: Entry | u
       call<{ token: string }>("verdict", { path: get().snap?.root, id: e.id, works: true }).catch((x) => (toast(x.message, "bad"), null)),
       new Promise((d) => setTimeout(d, 560)),
     ]);
-    if (r) {
-      await leave();
-      ripple(e.id);
-    }
     await refresh();
     hold(null);
     setTicked(false);
@@ -193,7 +161,7 @@ function Stage({ pile, e, snap, at, of, flip, hold }: { pile: Pile; e: Entry | u
     });
   };
   const free = () => !document.querySelector("[aria-modal]");
-  useKeys(pile === "check" && e ? { w: () => free() && !failing && void works(), d: () => free() && setFailing(true), Escape: () => free() && setFailing(false) } : {});
+  useKeys(pile === "check" && e ? { w: () => free() && !failing && ref.current?.querySelector<HTMLButtonElement>(".btn.ok")?.focus(), d: () => free() && setFailing(true), Escape: () => free() && setFailing(false) } : {});
 
   return (
     <section ref={ref} key={round} className="stage" aria-label={NAME[pile]} data-from={e && `home-${e.id}`}>
@@ -221,23 +189,14 @@ function Pager({ name, at, of, flip, e }: { name: string; at: number; of: number
   );
 }
 
-/** The picture leans towards the pointer, and the light follows. */
-function lean(x: PointerEvent<HTMLElement>) {
-  const el = x.currentTarget;
-  const r = el.getBoundingClientRect();
-  const [h, v] = [(x.clientX - r.x) / r.width, (x.clientY - r.y) / r.height];
-  el.style.cssText = `--h:${(h * 2 - 1).toFixed(3)};--v:${(v * 2 - 1).toFixed(3)}`;
-}
-
 function CheckStage({ e, failing, setFailing, works, pager }: { e: Entry; failing: boolean; setFailing: (v: boolean) => void; works: () => void; pager: ReactNode }) {
   const proof = useProof(e);
   const shot = proof?.find((i) => i.kind === "image");
-  const log = proof?.find((i) => i.kind === "text");
   return (
     <>
-      {(shot || log || (!proof && e.proof.length > 0)) && (
-        <button type="button" className="pane" aria-label="Open the proof" onPointerMove={lean} onPointerLeave={(x) => x.currentTarget.removeAttribute("style")} onClick={() => open(e.id, "home")}>
-          {shot ? <Picture url={shot.url!} alt="Screenshot from the agent" id={`pic-${e.id}`} /> : log && <pre className="log mono">{log.text?.trim()}</pre>}
+      {(shot || (!proof && e.proof.length > 0)) && (
+        <button type="button" className="pane" aria-label="Open the proof" onClick={() => open(e.id, "home")}>
+          {shot && <Picture url={shot.url!} alt="Screenshot from the agent" id={`pic-${e.id}`} />}
         </button>
       )}
       <div className="side">
@@ -251,6 +210,7 @@ function CheckStage({ e, failing, setFailing, works, pager }: { e: Entry; failin
                 <h2>{e.title}</h2>
                 <div className="soft"><Markdown text={part.what(e)} /></div>
                 <Steps list={steps(part.check(e))} />
+                {!shot && e.proof.length > 0 && <button type="button" className="link" onClick={() => open(e.id, "home")}>Show proof</button>}
               </motion.div>
             )}
           </AnimatePresence>
@@ -274,7 +234,6 @@ function DecideStage({ e, pager }: { e: Entry; pager: ReactNode }) {
     setChosen(name);
     await new Promise((r) => setTimeout(r, 420));
     if (!(await act("decide", { id: e.id, choice: name }, `Decided: ${name}.`))) setChosen(null);
-    else ripple(e.id);
   };
   return (
     <div className="side">
@@ -283,12 +242,12 @@ function DecideStage({ e, pager }: { e: Entry; pager: ReactNode }) {
       {part.why(e) && <div className="soft"><Markdown text={part.why(e)} /></div>}
       <div className="versus">
         {opts.slice(0, 3).map((o) => (
-          <SpotlightCard key={o.name} className="option" data-on={chosen === o.name || undefined} style={{ opacity: chosen && chosen !== o.name ? 0.25 : 1, transform: chosen ? (chosen === o.name ? "scale(1.02)" : "scale(0.96)") : undefined, transition: "opacity 0.25s, transform 0.25s" }}>
+          <div key={o.name} className="option" data-on={chosen === o.name || undefined} style={{ opacity: chosen && chosen !== o.name ? 0.25 : 1, transform: chosen ? (chosen === o.name ? "scale(1.02)" : "scale(0.96)") : undefined, transition: "opacity 0.25s, transform 0.25s" }}>
             <h3>{o.name}</h3>
             <Sides o={o} />
             <span className="grow" />
             <Button aria-label={`Choose: ${o.name}`} icon={chosen === o.name ? Check : undefined} tone={chosen === o.name ? "accent" : ""} onClick={() => void choose(o.name)}>{chosen === o.name ? "Chosen" : "Choose this"}</Button>
-          </SpotlightCard>
+          </div>
         ))}
       </div>
       <p className="hint">{part.advice(e) && <><b>{agentName(e.agent)} suggests</b> <Inline text={part.advice(e)} /> </>}<button type="button" className="link" onClick={() => open(e.id, "home")}>{opts.length > 3 ? `See all ${opts.length} options` : "Answer in your own words"}</button></p>

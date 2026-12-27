@@ -119,9 +119,7 @@ fn shell_settings(app: &AppHandle, s: &Value) -> Result<Value, Error> {
     };
     for w in app.webview_windows().values() {
         let _ = w.set_theme(theme);
-        if let Some(c) = bg {
-            let _ = w.set_background_color(Some(c));
-        }
+        let _ = w.set_background_color(bg);
     }
     if let Some(tray) = s["minimizeToTray"].as_bool() {
         MINIMIZE_TO_TRAY.store(tray, Ordering::Relaxed);
@@ -196,15 +194,6 @@ fn smoke_test() -> Option<PathBuf> {
     a.next().map(PathBuf::from)
 }
 
-#[cfg(windows)]
-fn has_mica() -> bool {
-    windows_version::OsVersion::current().build >= 22000
-}
-#[cfg(not(windows))]
-fn has_mica() -> bool {
-    false
-}
-
 /// A window can never leave the app: no other page gets near the core.
 fn guarded<'a, M: Manager<tauri::Wry>>(b: WebviewWindowBuilder<'a, tauri::Wry, M>) -> WebviewWindowBuilder<'a, tauri::Wry, M> {
     b.on_navigation(|u| u.scheme() == "tauri" || u.host_str() == Some("tauri.localhost") || (cfg!(debug_assertions) && u.host_str() == Some("localhost")))
@@ -232,16 +221,12 @@ fn main() {
         )
         .setup(|app| {
             app.manage(Arc::new(App::new(app.path().app_data_dir()?)));
-            let mut b = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
+            let b = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
                 .title("Niobium")
                 .inner_size(1240.0, 820.0)
                 .min_inner_size(640.0, 480.0)
                 .center()
                 .visible(false);
-            if has_mica() {
-                use tauri::window::{Effect, EffectsBuilder};
-                b = b.transparent(true).effects(EffectsBuilder::new().effect(Effect::Mica).build()).initialization_script("window.__NIOBIUM_MICA__ = true");
-            }
             let w = guarded(b).build()?;
             // System tray icon so closing the window can keep Niobium quietly available.
             let open_i = MenuItem::with_id(app, "open", "Open Niobium", true, None::<&str>)?;

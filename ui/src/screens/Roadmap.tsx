@@ -3,9 +3,9 @@ import { Check, Copy, GripVertical, Plus, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { call } from "../lib/api";
 import { spring } from "../lib/motion";
-import { act, open, toast, useStore } from "../lib/store";
+import { act, get, open, toast, useStore } from "../lib/store";
 import { suggest } from "../lib/planner";
-import { agentName, ago, part, plan, SIZE, typeName } from "../lib/text";
+import { agentName, ago, part, plan, SIZE, typeName, waiting } from "../lib/text";
 import type { Entry, Snapshot } from "../lib/types";
 import { Button, Fold, IconButton, Mark, Moves, Page, Segmented, Status, useCopy, useKeys, letGo } from "../parts/ui";
 import { Kinds } from "./Detail";
@@ -103,6 +103,9 @@ function Ring({ t }: { t: Entry }) {
   const [on, setOn] = useState(done);
   useEffect(() => setOn(done), [done]);
   const flip = () => {
+    // Work that waits for a check is answered there, not ticked away.
+    const check = t.status === "needs-check" && get().snap?.entries.find((c) => c.kind === "change" && c.task === t.id && waiting(c));
+    if (check) return open(check.id, "plan");
     setOn(!on);
     setTimeout(() => void act("edit_task", { id: t.id, status: done ? "todo" : "done" }, done ? "Back in the plan." : "Marked as done.").then((r) => r || setOn(done)), 220);
   };
