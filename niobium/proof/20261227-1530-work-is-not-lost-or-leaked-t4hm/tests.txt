@@ -1,0 +1,46 @@
+Before (the five tests on the old code):
+test a_thought_survives_leaving_a_detached_head ... FAILED
+thread 'a_thought_survives_leaving_a_detached_head' panicked at core\tests\audit.rs:81:5:
+the thought is gone from the folder
+test choices_made_at_the_same_moment_are_all_kept ... FAILED
+thread 'choices_made_at_the_same_moment_are_all_kept' panicked at core\tests\audit.rs:100:5:
+assertion `left == right` failed: kept 16 of 90, 0 clicks showed an error
+test editing_red_lines_leaves_comments_alone ... FAILED
+thread 'editing_red_lines_leaves_comments_alone' panicked at core\tests\audit.rs:109:5:
+test uninstall_never_commits_a_file_the_user_never_saved ... FAILED
+thread 'uninstall_never_commits_a_file_the_user_never_saved' panicked at core\tests\audit.rs:134:5:
+assertion `left == right` failed: it is in the history now
+test saving_work_does_not_put_a_giant_file_into_history ... FAILED
+thread 'saving_work_does_not_put_a_giant_file_into_history' panicked at core\tests\audit.rs:184:5:
+60 MB went into history for good
+
+The three added tests also failed with the fixes taken out.
+
+After:  cargo test -p niobium-core
+test secrets::tests::redacts_full_pem_private_key_blocks ... ok
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; 
+test a_collided_state_file_is_not_shown_as_the_story ... ignored, audit F10: a collided STATE.md is shown as normal text
+test a_huge_proof_file_is_refused ... ignored, audit F11: a huge proof file is loaded whole
+test a_huge_state_file_does_not_reach_the_screen ... ignored, audit F9: a huge STATE.md is sent to the screen whole
+test a_sync_that_cannot_merge_leaves_the_project_as_it_was ... ignored, audit F1: sync leaves the project half-merged
+test cleanup_never_removes_a_task_only_an_agent_called_done ... ignored, audit F2: cleanup deletes a task nobody confirmed
+test every_instruction_file_is_watched ... ignored, audit F8: changes to Cursor, Copilot and Gemini instructions are not noticed
+test uninstall_takes_out_everything_install_put_in ... ignored, audit F6: uninstall leaves the Cursor and Copilot files
+test a_red_line_is_not_swallowed_by_a_comment_left_open ... ok
+test saving_work_does_not_put_a_giant_file_into_history ... ok
+test editing_red_lines_leaves_comments_alone ... ok
+test restoring_the_instructions_keeps_a_private_file_out_of_history ... ok
+test a_thought_survives_leaving_a_detached_head ... ok
+test saving_and_undo_wait_until_the_project_is_on_a_branch ... ok
+test choices_made_at_the_same_moment_are_all_kept ... ok
+test result: ok. 16 passed; 0 failed; 7 ignored; 0 measured; 0 filtered out; 
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; 
+test private_notes_stay_out_of_history ... ok
+test repair_install_keeps_earlier_audit_warnings ... ok
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; 
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; 
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; 
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; 
+
+Browser tests: 29 of 29 passed in two runs. In one earlier run "undo and bring back" failed once:
+the "Bring it back" button stayed covered by the page behind it. Cause not found yet.

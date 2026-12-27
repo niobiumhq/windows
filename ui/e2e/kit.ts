@@ -15,13 +15,17 @@ export class Lab {
   proc!: ChildProcess;
   constructor(public page: Page) {}
   async up() {
-    const port = await new Promise<number>((ok) => {
+    const free = () => new Promise<number>((ok) => {
       const s = createServer();
       s.listen(0, "127.0.0.1", () => {
         const p = (s.address() as { port: number }).port;
         s.close(() => ok(p));
       });
     });
+    // Browsers refuse a few ports, and the system sometimes hands one out.
+    const refused = [1719, 1720, 1723, 2049, 3659, 4045, 4190, 5060, 5061, 6000, 6566, 6665, 6666, 6667, 6668, 6669, 6679, 6697, 10080];
+    let port = await free();
+    while (refused.includes(port)) port = await free();
     this.url = `http://127.0.0.1:${port}`;
     this.proc = spawn(bridge, [join(root, "ui/dist"), join(this.dir, "data"), String(port)], { stdio: ["ignore", "pipe", "inherit"], env: { ...process.env, NIOBIUM_PICK: join(this.dir, "project") } });
     await new Promise((ok) => this.proc.stdout!.once("data", ok));
@@ -30,13 +34,16 @@ export class Lab {
     this.proc.kill();
     rmSync(this.dir, { recursive: true, force: true, maxRetries: 5 });
   }
-  /** The project most tests use: the sample garden, opened. */
+  /** The project most tests use: a small garden app with a history. The bridge builds it. */
   get garden() {
-    return join(this.dir, "data/samples/Habit Garden");
+    return join(this.dir, "data/fixtures/Bean Garden");
   }
   async sample() {
+    const data = join(this.dir, "data");
+    const root = execFileSync(bridge, ["sample", data], { encoding: "utf8" }).trim();
+    // Listed as the last opened project, so the app opens it by itself.
+    writeFileSync(join(data, "projects.json"), JSON.stringify([{ root, name: "Bean Garden", opened: "" }]));
     await this.page.goto(this.url);
-    await this.page.getByRole("button", { name: "Try the sample" }).click();
     await expect(this.page.getByRole("heading", { name: "Where did we leave off?" })).toBeVisible();
   }
   write(file: string, text: string, at = this.garden) {

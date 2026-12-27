@@ -10,4 +10,6 @@ pub mod trust;
 pub mod undo;
 pub mod project;
 pub mod api;
+#[cfg(windows)]
+pub mod desktop;
 pub mod share;

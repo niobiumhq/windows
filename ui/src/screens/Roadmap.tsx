@@ -7,7 +7,7 @@ import { act, open, toast, useStore } from "../lib/store";
 import { suggest } from "../lib/planner";
 import { agentName, ago, part, plan, SIZE, typeName } from "../lib/text";
 import type { Entry, Snapshot } from "../lib/types";
-import { Button, Fold, IconButton, Mark, Moves, Page, Segmented, Status, useCopy, useKeys } from "../parts/ui";
+import { Button, Fold, IconButton, Mark, Moves, Page, Segmented, Status, useCopy, useKeys, letGo } from "../parts/ui";
 import { Kinds } from "./Detail";
 
 export function Roadmap({ snap }: { snap: Snapshot }) {
@@ -23,10 +23,10 @@ export function Roadmap({ snap }: { snap: Snapshot }) {
   const focusedId = kb >= 0 && kb < visible.length ? visible[kb].id : null;
   const free = () => !document.querySelector("[aria-modal]");
   useKeys({
-    j: () => free() && visible.length && setKb((i) => Math.min(visible.length - 1, i + 1)),
-    ArrowDown: () => free() && visible.length && setKb((i) => Math.min(visible.length - 1, i + 1)),
-    k: () => free() && visible.length && setKb((i) => Math.max(0, i < 0 ? 0 : i - 1)),
-    ArrowUp: () => free() && visible.length && setKb((i) => Math.max(0, i < 0 ? 0 : i - 1)),
+    j: () => free() && visible.length && (letGo(), setKb((i) => Math.min(visible.length - 1, i + 1))),
+    ArrowDown: () => free() && visible.length && (letGo(), setKb((i) => Math.min(visible.length - 1, i + 1))),
+    k: () => free() && visible.length && (letGo(), setKb((i) => Math.max(0, i < 0 ? 0 : i - 1))),
+    ArrowUp: () => free() && visible.length && (letGo(), setKb((i) => Math.max(0, i < 0 ? 0 : i - 1))),
     Enter: () => free() && focusedId && open(focusedId, "plan"),
     Delete: () => free() && focusedId && void act("delete_entry", { id: focusedId }, "Removed from the plan."),
   });

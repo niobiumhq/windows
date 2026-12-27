@@ -2,12 +2,20 @@
 //! calls to the real core. Listens on this computer only.
 //!
 //! niobium-bridge <ui folder> <data folder> [port]
+//! niobium-bridge sample <data folder>    builds a practice project for the tests
 use niobium_core::{api, project::App};
+mod sample;
+
 use std::{path::PathBuf, sync::Arc};
 use tiny_http::{Header, Response, Server};
 
 fn main() {
     let a: Vec<String> = std::env::args().collect();
+    if a.get(1).map(String::as_str) == Some("sample") {
+        let made = sample::create(&App::new(PathBuf::from(&a[2]))).expect("the practice project was built");
+        println!("{}", made.display());
+        return;
+    }
     let (ui, data) = (PathBuf::from(&a[1]), PathBuf::from(&a[2]));
     let port = a.get(3).map(String::as_str).unwrap_or("4317").to_string();
     let app = Arc::new(App::new(data.clone()));

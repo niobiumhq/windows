@@ -265,7 +265,10 @@ export function Moves({ onUp, onDown, first, last, name }: { onUp: () => void; o
   );
 }
 
-/** The two answers only a human can give, for w and d on the keyboard. */
+/** Moving a highlight lets go of the last clicked button, so that Enter goes to the highlight. */
+export const letGo = () => (document.activeElement as HTMLElement | null)?.blur();
+
+/** Single keys that work anywhere on a screen, such as w and d for the two answers only a person can give. */
 export function useKeys(keys: Record<string, () => void>) {
   const k = useRef(keys);
   k.current = keys;
@@ -274,6 +277,8 @@ export function useKeys(keys: Record<string, () => void>) {
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.defaultPrevented) return;
       // Letters belong to the field you are typing in. Esc always means "out of here".
       if (e.key !== "Escape" && (e.target as HTMLElement).closest("input:not([type=range],[type=checkbox]),textarea")) return;
+      // A focused button, link or list keeps its own Enter.
+      if (e.key === "Enter" && (e.target as HTMLElement).closest("button,a[href],select,summary,[role=button]")) return;
       const f = k.current[e.key];
       if (f) (e.preventDefault(), f());
     };
