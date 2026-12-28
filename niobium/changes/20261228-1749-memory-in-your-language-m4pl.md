@@ -5,9 +5,10 @@ title: Agenci piszą w Twoim języku
 agent: claude-code
 size: M
 type: logic
-status: needs-check
+status: works
 proof:
   - niobium/proof/20261228-1749-memory-in-your-language-m4pl/tests.txt
+checked: 2026-12-28T22:54
 ---
 ## What changed
 Język z Ustawień trafia do pliku `niobium/LANGUAGE.md`, a agenci piszą w nim karty, kroki sprawdzania i stan projektu.

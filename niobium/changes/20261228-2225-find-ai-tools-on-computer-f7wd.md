@@ -6,9 +6,10 @@ task: 20261228-2220-find-ai-tools-t9ka
 agent: claude-code
 size: M
 type: logic
-status: needs-check
+status: works
 proof:
   - niobium/proof/20261228-2225-find-ai-tools-on-computer-f7wd/setup.png
+checked: 2026-12-28T22:54
 ---
 ## Co się zmieniło
 Przy konfiguracji nowego projektu Niobium sprawdza, które narzędzia AI masz na komputerze. Te są na górze i włączone.

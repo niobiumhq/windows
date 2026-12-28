@@ -5,9 +5,10 @@ title: Nowe repozytorium i mocniejsze testy
 agent: claude-code
 size: L
 type: setup
-status: needs-check
+status: works
 proof:
   - niobium/proof/20261228-1855-stronger-checks-on-pull-requests-c8vk/local-tests.txt
+checked: 2026-12-28T22:54
 ---
 ## What changed
 Projekt jest w `niobiumorg/windows`. Testy klikają każdy przycisk, mierzą układ w czterech językach i sprawdzają, jak rdzeń znosi błędne dane.

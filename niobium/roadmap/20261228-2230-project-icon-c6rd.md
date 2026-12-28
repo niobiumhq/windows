@@ -2,9 +2,18 @@
 niobium: 1
 id: 20261228-2230-project-icon-c6rd
 title: W lewym górnym rogu jest ikona projektu zamiast logo Niobium
-status: needs-check
+status: todo
 size: S
 type: ui
 order: 1
 ---
 Gdy projekt ma własną ikonę, widać ją w rogu. Gdy nie ma, widać pierwszą literę nazwy.
+
+## What went wrong
+Widać tylko jakiś kolor.
+
+Tested by the human on 2026-12-28.
+
+Try instead: Niech przy tworzeniu projektu prosi o jakąś ikonkę grafikę lub wybranie ikony .svg.
+
+See `niobium/attempts/20261228-2254-w-rogu-widac-ikone-twojego-projektu-5fbb.md`.
