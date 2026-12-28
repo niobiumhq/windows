@@ -6,9 +6,10 @@ task: 20261229-0025-review-fixes-b5ye
 agent: claude-code
 size: S
 type: logic
-status: needs-check
+status: works
 proof:
   - niobium/proof/20261229-0030-review-fixes-q9tz/test.txt
+checked: 2026-12-28T23:32
 ---
 ## Co się zmieniło
 Powiadomienia idą pod nazwą, którą Windows zna. Gdy aplikacja sama usunie gotowe zadania, mówi o tym.
