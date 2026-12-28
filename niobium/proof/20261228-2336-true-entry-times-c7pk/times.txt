@@ -1,0 +1,40 @@
+attempts/20261228-2110-checks-on-github-actions-g6ht.md
++created: 2026-12-28T21:00
+attempts/20261229-0000-move-notes-to-a-branch-m2xe.md
++created: 2026-12-28T23:11
+changes/20261228-2130-work-on-dev-and-test-here-k7bw.md
++created: 2026-12-28T21:00
+changes/20261228-2235-project-icon-in-corner-q2nm.md
++created: 2026-12-28T22:28
+changes/20261228-2250-big-screens-and-margins-v5hw.md
++created: 2026-12-28T22:35
+changes/20261228-2330-false-key-alarm-button-j6pd.md
++created: 2026-12-28T23:07
+changes/20261228-2345-choose-icon-and-honest-copy-t8wq.md
++created: 2026-12-28T23:07
+changes/20261229-0010-answers-survive-agents-w4hn.md
++created: 2026-12-28T23:11
+changes/20261229-0030-review-fixes-q9tz.md
++created: 2026-12-28T23:13
+decisions/20261228-2101-agents-and-tools-h7pd.md
++created: 2026-12-28T21:00
+decisions/20261228-2102-history-and-sync-r4nm.md
++created: 2026-12-28T21:00
+decisions/20261228-2103-background-and-notifications-w5tc.md
++created: 2026-12-28T21:00
+decisions/20261228-2104-checking-and-setup-n8vb.md
++created: 2026-12-28T21:00
+decisions/20261228-2105-languages-and-releases-d3xq.md
++created: 2026-12-28T21:00
+roadmap/20261228-2230-project-icon-c6rd.md
++created: 2026-12-28T22:28
+roadmap/20261228-2240-big-screens-and-margins-h3bn.md
++created: 2026-12-28T22:35
+roadmap/20261228-2325-false-key-alarm-s2rk.md
++created: 2026-12-28T23:07
+roadmap/20261228-2340-choose-icon-k3mf.md
++created: 2026-12-28T23:07
+roadmap/20261229-0005-answers-survive-agents-p7dc.md
++created: 2026-12-28T23:11
+roadmap/20261229-0025-review-fixes-b5ye.md
++created: 2026-12-28T23:13

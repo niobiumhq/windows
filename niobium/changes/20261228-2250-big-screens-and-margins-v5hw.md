@@ -1,6 +1,7 @@
 ---
 niobium: 1
 id: 20261228-2250-big-screens-and-margins-v5hw
+created: 2026-12-28T22:35
 title: Większy obraz na telewizorze i lepsze odstępy przy odnośnikach
 task: 20261228-2240-big-screens-and-margins-h3bn
 agent: claude-code

@@ -1,6 +1,7 @@
 ---
 niobium: 1
 id: 20261228-2130-work-on-dev-and-test-here-k7bw
+created: 2026-12-28T21:00
 title: Praca na dev i testy na Twoim komputerze
 agent: claude-code
 size: M

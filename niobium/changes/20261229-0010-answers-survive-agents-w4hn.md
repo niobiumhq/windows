@@ -1,14 +1,16 @@
 ---
 niobium: 1
 id: 20261229-0010-answers-survive-agents-w4hn
+created: 2026-12-28T23:11
 title: Twoje odpowiedzi wracają, gdy agent je cofnie
 task: 20261229-0005-answers-survive-agents-p7dc
 agent: claude-code
 size: M
 type: logic
-status: needs-check
+status: works
 proof:
   - niobium/proof/20261229-0010-answers-survive-agents-w4hn/test.txt
+checked: 2026-12-28T23:31
 ---
 ## Co się zmieniło
 Aplikacja pamięta, co odpowiedziałeś. Gdy plik wróci do stanu sprzed odpowiedzi, wpisuje ją z powrotem i o tym mówi.

@@ -1,6 +1,7 @@
 ---
 niobium: 1
 id: 20261229-0000-move-notes-to-a-branch-m2xe
+created: 2026-12-28T23:11
 title: Przenieść folder niobium na osobną gałąź
 task: 20261229-0005-answers-survive-agents-p7dc
 agent: claude-code

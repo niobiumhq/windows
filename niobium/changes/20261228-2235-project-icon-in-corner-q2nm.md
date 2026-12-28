@@ -1,6 +1,7 @@
 ---
 niobium: 1
 id: 20261228-2235-project-icon-in-corner-q2nm
+created: 2026-12-28T22:28
 title: W rogu widać ikonę Twojego projektu
 task: 20261228-2230-project-icon-c6rd
 agent: claude-code

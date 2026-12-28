@@ -1,6 +1,7 @@
 ---
 niobium: 1
 id: 20261228-2102-history-and-sync-r4nm
+created: 2026-12-28T21:00
 title: Co trafia do historii i na inne komputery?
 status: decided
 choice: Notatki zapisują się z następnym commitem agenta, a zrobione zadania są kasowane
