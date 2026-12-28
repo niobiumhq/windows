@@ -4,7 +4,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { call, isDesktop } from "../lib/api";
 import { arrive, spring } from "../lib/motion";
 import { act, checkUpdates, complain, get, getNewest, go, open, refresh, set, toast, useStore } from "../lib/store";
-import { fromCore, msg, t, tn } from "../lib/i18n";
+import { fromCore, lang, msg, t, tn } from "../lib/i18n";
 import { agentName, ago, nextTask, options, part, plan, SIZE, steps, typeName, waiting } from "../lib/text";
 import type { Audit, Entry, Snapshot } from "../lib/types";
 import { clearSteps, Sides, Steps, WentWrong } from "../parts/Answer";
@@ -171,7 +171,7 @@ function Stage({ pile, e, snap, at, of, flip, hold, won }: { pile: Pile; e: Entr
         <motion.div className="stage-in quiet" {...arrive()}><Done snap={snap} /></motion.div>
       ) : (
         <motion.div key={e.id} className={`stage-in ${pile}`} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={spring.move}>
-          {pile === "check" ? <CheckStage e={e} failing={failing} setFailing={setFailing} works={() => void works()} pager={pager} /> : pile === "decide" ? <DecideStage e={e} pager={pager} /> : <NextStage e={e} snap={snap} pager={pager} />}
+          {pile === "check" ? <CheckStage e={e} failing={failing} setFailing={setFailing} works={() => void works()} hold={hold} pager={pager} /> : pile === "decide" ? <DecideStage e={e} pager={pager} /> : <NextStage e={e} snap={snap} pager={pager} />}
         </motion.div>
       )}
       <AnimatePresence>{ticked && <motion.div className="ticked" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }}><Tick size={96} /></motion.div>}</AnimatePresence>
@@ -190,7 +190,7 @@ function Pager({ at, of, flip, e }: { at: number; of: number; flip: (d: number) 
   );
 }
 
-function CheckStage({ e, failing, setFailing, works, pager }: { e: Entry; failing: boolean; setFailing: (v: boolean) => void; works: () => void; pager: ReactNode }) {
+function CheckStage({ e, failing, setFailing, works, hold, pager }: { e: Entry; failing: boolean; setFailing: (v: boolean) => void; works: () => void; hold: (e: Entry | null) => void; pager: ReactNode }) {
   const proof = useProof(e);
   const shot = proof?.find((i) => i.kind === "image");
   return (
@@ -205,7 +205,7 @@ function CheckStage({ e, failing, setFailing, works, pager }: { e: Entry; failin
         <div className="scroll">
           <AnimatePresence mode="popLayout" initial={false}>
             {failing ? (
-              <motion.div key="f" initial={{ opacity: 0, x: 32 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 32 }} transition={spring.move}><WentWrong e={e} back={() => setFailing(false)} sent={() => setFailing(false)} /></motion.div>
+              <motion.div key="f" initial={{ opacity: 0, x: 32 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 32 }} transition={spring.move}><WentWrong e={e} beforeSend={() => hold(e)} back={() => (hold(null), setFailing(false))} sent={() => (hold(null), setFailing(false))} /></motion.div>
             ) : (
               <motion.div key="c" initial={{ opacity: 0, x: -32 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -32 }} transition={spring.move}>
                 <h2>{e.title}</h2>
@@ -260,8 +260,9 @@ function NextStage({ e, snap, pager }: { e: Entry; snap: Snapshot; pager: ReactN
   const [prompt, setPrompt] = useState("");
   const [sent, setSent] = useState(0);
   const launchTool = useStore((s) => s.settings.launchTool);
-  const load = () => call<string>("start_prompt", { path: snap.root, id: e.id });
-  useEffect(() => void load().then(setPrompt, () => setPrompt("")), [e.id, snap.revision]);
+  const code = lang();
+  const load = () => call<string>("start_prompt", { path: snap.root, id: e.id, lang: code });
+  useEffect(() => void load().then(setPrompt, () => setPrompt("")), [e.id, snap.revision, code]);
   const launch = async () => {
     try {
       const text = await load();
@@ -323,7 +324,7 @@ function First() {
       <div className="stage-in quiet">
         <h2 className="title">{t("Let your agent look around first")}</h2>
         <p className="soft">{t("Paste this request into Claude Code, Codex or Antigravity, opened in this project. It describes the project here in plain words and suggests what to do next.")}</p>
-        <CopyButton size="big" label={t("Copy the first request")} text={() => call<string>("helper_prompt", { kind: "first", detail: "" })} />
+        <CopyButton size="big" label={t("Copy the first request")} text={() => call<string>("helper_prompt", { kind: "first", detail: "", lang: lang() })} />
       </div>
     </motion.section>
   );
@@ -349,7 +350,7 @@ function Newest({ snap }: { snap: Snapshot }) {
   return (
     <footer className="newest">
       <p>{alone.length > 0 && <b>{alone.join(". ")}</b>}{alone.length > 0 && calm.length > 0 && ". "}{calm.join(". ")}</p>
-      {sync.error && <CopyButton size="small" tone="" label={t("Ask your agent")} text={() => Promise.resolve(`Niobium could not get the newest version of this project: ${sync.error} Please bring this branch up to date without losing any local work, including the notes in niobium/.`)} />}
+      {sync.error && <CopyButton size="small" tone="" label={t("Ask your agent")} text={() => call<string>("helper_prompt", { kind: "sync", detail: sync.error ?? "", lang: lang() })} />}
       {snap.git.upstream && behind > 0 && <Button size="small" tone="accent" icon={RefreshCw} disabled={sync.busy} onClick={() => void getNewest(snap.root)}>{t("Get newest")}</Button>}
       {snap.git.upstream && behind === 0 && <Button size="small" tone="quiet" icon={RefreshCw} disabled={sync.busy || sync.checking} onClick={() => void checkUpdates(snap.root, false)}>{t("Check for updates")}</Button>}
     </footer>
@@ -370,7 +371,7 @@ function Guard({ audit, snap }: { audit: Audit; snap: Snapshot }) {
 
   for (const g of snap.guards) add(g.path, g.what === "rules" ? t("Your red lines were changed outside the app") : t("The agent instructions in {path} were changed", { path: g.path }), t("Look at the difference and decide whether to keep it."), <Button size="small" tone="accent" onClick={() => set({ screen: "memory", memory: "rules" })}>{t("Review")}</Button>);
   for (const l of audit.leaks.slice(0, 3))
-    add(l.key, t("A password or key is in the project's history"), t("{label} ({masked}) in {file}. Replace it with a new one, because old versions keep it.", { label: t(l.label), masked: l.masked, file: l.file }), <><Button size="small" onClick={() => dismiss(l.key)}>{t("I replaced it")}</Button><Button size="small" tone="quiet" onClick={() => dismiss(l.key)}>{t("It's not a real key")}</Button><CopyButton size="small" label={t("Get help")} text={() => call<string>("helper_prompt", { kind: "leak", detail: `${l.label} in ${l.file}, commit “${l.title}”` })} /></>);
+    add(l.key, t("A password or key is in the project's history"), t("{label} ({masked}) in {file}. Replace it with a new one, because old versions keep it.", { label: t(l.label), masked: l.masked, file: l.file }), <><Button size="small" onClick={() => dismiss(l.key)}>{t("I replaced it")}</Button><Button size="small" tone="quiet" onClick={() => dismiss(l.key)}>{t("It's not a real key")}</Button><CopyButton size="small" label={t("Get help")} text={() => call<string>("helper_prompt", { kind: "leak", detail: `${l.label} in ${l.file}, commit “${l.title}”`, lang: lang() })} /></>);
   for (const c of audit.crossings.slice(0, 3))
     add(c.key, t("A red line was crossed"), <><q>{c.rule.replace(/`/g, "")}</q> {t("“{title}” changed {files}.", { title: c.title, files: c.files.slice(0, 2).join(", ") + (c.files.length > 2 ? " " + t("and {n} more", { n: c.files.length - 2 }) : "") })}</>, <><Button size="small" onClick={() => dismiss(c.key)}>{t("That's fine")}</Button>{c.id && <Button size="small" tone="accent" onClick={() => open(c.id!)}>{t("Look")}</Button>}</>);
   if (!rows.length) return null;

@@ -5,7 +5,7 @@ import { call } from "../lib/api";
 import { radius, spring } from "../lib/motion";
 import { act, get, open, remove, toast, useStore } from "../lib/store";
 import { suggest } from "../lib/planner";
-import { fromCore, t as tr } from "../lib/i18n";
+import { fromCore, lang, t as tr } from "../lib/i18n";
 import { agentName, ago, part, plan, SIZE, typeName, waiting } from "../lib/text";
 import type { Entry, Snapshot } from "../lib/types";
 import { Button, Fold, IconButton, Mark, Moves, Page, Segmented, Status, useCopy, useKeys, letGo } from "../parts/ui";
@@ -154,7 +154,7 @@ function Row({ t, focused }: { t: Entry; focused?: boolean }) {
 
 function Drag({ t, focused, root, onDrop, shift, first, last }: { t: Entry; focused?: boolean; root: string; onDrop: () => void; shift: (d: number) => void; first: boolean; last: boolean }) {
   const controls = useDragControls();
-  const [copied, copy] = useCopy(() => call<string>("start_prompt", { path: root, id: t.id }).catch((x) => (toast(fromCore(x.message), "bad"), "")), () => toast(tr("Start prompt copied. Paste it into your agent."), "plain"));
+  const [copied, copy] = useCopy(() => call<string>("start_prompt", { path: root, id: t.id, lang: lang() }).catch((x) => (toast(fromCore(x.message), "bad"), "")), () => toast(tr("Start prompt copied. Paste it into your agent."), "plain"));
   return (
     <Reorder.Item value={t.id} dragListener={false} dragControls={controls} onDragEnd={onDrop} className={`task task-row ${focused ? "kb-focus" : ""}`} style={{ borderRadius: radius[3] }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} whileDrag={{ scale: 1.01, boxShadow: "var(--float)", backgroundColor: "var(--level-3)", zIndex: 3 }} transition={spring.move}>
       <Ring t={t} />

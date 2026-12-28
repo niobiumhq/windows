@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { asError, call } from "../lib/api";
 import { spring } from "../lib/motion";
 import { complain, get, refresh, toast, useStore } from "../lib/store";
-import { fromCore, msg, t, tn } from "../lib/i18n";
+import { fromCore, lang, msg, t, tn } from "../lib/i18n";
 import type { Entry, UndoPlan } from "../lib/types";
 import { Button, CopyButton } from "./ui";
 
@@ -77,7 +77,7 @@ export function UndoPanel({ entry, onDone }: { entry: Entry; onDone?: () => void
                     </Button>
                   )}
                   {["overlap", "merge", "lfs", "submodule"].includes(b.code) && (
-                    <CopyButton size="small" label={t("Copy a request for your agent")} text={() => call<string>("helper_prompt", { kind: "conflict", detail: `“${entry.title}” (${entry.id})` })} />
+                    <CopyButton size="small" label={t("Copy a request for your agent")} text={() => call<string>("helper_prompt", { kind: "conflict", detail: `“${entry.title}” (${entry.id})`, lang: lang() })} />
                   )}
                   {b.code === "busy" && <Button size="small" onClick={() => void load()}>{t("Try again")}</Button>}
                   <Button size="small" tone="quiet" onClick={() => setOpen(false)}>{t("Close")}</Button>

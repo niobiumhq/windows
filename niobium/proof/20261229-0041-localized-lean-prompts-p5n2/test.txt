@@ -1,0 +1,5 @@
+Stage 4 verification (feature/localized-lean-prompts):
+- cargo clippy --workspace --all-targets -- -D warnings: PASS (0 warnings)
+- cargo test -p niobium-core --test loop: PASS (22/22 including prompts_are_localized_in_all_four_languages)
+- npm --prefix ui run build: PASS (tsc --noEmit && vite build)
+- npm --prefix ui test: PASS (21/21 across lib.test.ts, design.test.ts, i18n.test.ts)

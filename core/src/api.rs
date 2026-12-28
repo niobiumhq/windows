@@ -297,9 +297,10 @@ pub fn handle(app: &App, cmd: &str, args: &Value) -> Result<Value> {
         "get_newest" => get_newest(&a.root()?),
 
         // Sharing
-        "passport" => ok(app.passport(&a.root()?, &a.get("parts")?)?),
-        "start_prompt" => ok(share::start_prompt(&app.snapshot(&a.root()?)?, &a.s("id"))?),
-        "helper_prompt" => ok(share::helper_prompt(&a.s("kind"), &a.s("detail"))?),
+        "passport" => ok(app.passport(&a.root()?, &a.get("parts")?, &a.s("lang"))?),
+        "start_prompt" => ok(share::start_prompt(&app.snapshot(&a.root()?)?, &a.s("id"), &a.s("lang"))?),
+        "failed_prompt" => ok(share::failed_prompt(&app.snapshot(&a.root()?)?, &a.s("id"), &a.s("reason"), &a.s("instead"), &a.s("attempt_id"), &a.s("lang"))?),
+        "helper_prompt" => ok(share::helper_prompt(&a.s("kind"), &a.s("detail"), &a.s("lang"))?),
         "film" => ok(share::film(&app.snapshot(&a.root()?)?)?),
         _ => Err(Error::new("unknown", format!("Unknown command {cmd}."))),
     }
