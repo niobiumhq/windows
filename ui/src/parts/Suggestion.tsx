@@ -1,3 +1,4 @@
+import { ChevronRight } from "lucide-react";
 import { go, useStore } from "../lib/store";
 import { suggest } from "../lib/planner";
 import type { Entry } from "../lib/types";
@@ -8,7 +9,17 @@ export function SuggestionLine({ task, full }: { task: Entry; full?: boolean }) 
   const profiles = useStore((s) => s.settings.profiles);
   const entries = useStore((s) => s.snap?.entries ?? []);
   const s = suggest(task, profiles, entries);
-  if (!s) return <p className="suggest"><button type="button" className="link" onClick={() => go("settings")}>{t("Which AI should do this?")}</button>{full && " " + t("Say which tools you use, and Niobium suggests one for each task.")}</p>;
+  if (!s) {
+    return (
+      <div className="suggest">
+        <button type="button" className="row-link" onClick={() => go("settings")}>
+          <span className="grow">{t("Which AI should do this?")}</span>
+          <ChevronRight size={16} strokeWidth={1.75} aria-hidden />
+        </button>
+        {full && <p className="hint">{t("Say which tools you use, and Niobium suggests one for each task.")}</p>}
+      </div>
+    );
+  }
   const name = [s.profile.name, s.profile.model].filter(Boolean).join(", ");
   return (
     <p className="suggest" title={full ? undefined : s.why}>

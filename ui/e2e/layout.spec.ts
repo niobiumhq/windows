@@ -3,7 +3,7 @@ import { expect, type Lab, test } from "./kit";
 import { layoutProblems } from "./layout";
 
 /** The window sizes people end up with: full, snapped to half, tall and narrow, zoomed in. */
-const SIZES = [[1280, 820], [900, 600], [700, 900], [640, 410]] as const;
+const SIZES = [[1280, 820], [900, 600], [700, 900], [640, 410], [1366, 768], [1920, 1040], [2560, 1390]] as const;
 
 /** The places in the sidebar, by position, because their names change with the language. */
 const places = (page: Page) => page.locator("nav .place");

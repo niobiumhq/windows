@@ -67,3 +67,13 @@ pub fn notification(title: &str, body: &str, last: &str) -> Command {
     c.args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", &format!("{TOAST}{last}")]).env("NIOBIUM_TITLE", one_line(title)).env("NIOBIUM_BODY", one_line(body)).creation_flags(NO_WINDOW);
     c
 }
+
+/// How much larger to draw the app, so it can be read on a television or a 4K
+/// screen without Windows scaling. `width` and `height` are the window as Windows
+/// counts it, after its own scaling. `chosen` is what the person picked, if anything.
+pub fn zoom(width: f64, height: f64, chosen: Option<f64>) -> f64 {
+    // The smallest page the layout is made for must still fit.
+    let room = (width / 640.0).min(height / 480.0).max(1.0);
+    let wanted = chosen.unwrap_or_else(|| ((width / 1920.0).min(height / 1080.0) * 4.0).floor() / 4.0);
+    wanted.clamp(1.0, 2.0).min(room)
+}
