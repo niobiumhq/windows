@@ -32,10 +32,10 @@ export type State = {
   fatal: ApiError | null;
 };
 
-export const DEFAULTS: Settings = { theme: "system", motion: "system", profiles: [], quick: false, pruneDays: 14, notify: false, launchTool: "", scale: "auto", minimizeToTray: true, autoSync: true };
+export const DEFAULTS: Settings = { theme: "system", motion: "system", profiles: [], quick: false, pruneDays: 14, notify: false, launchTool: "", scale: "auto", minimizeToTray: true };
 
-/** The last attempt to get the newest version, so it is never silent. */
-export type Sync = { at?: number; error?: string; busy?: boolean };
+/** The last check or pull against the server, so it is never silent. */
+export type Sync = { at?: number; error?: string; busy?: boolean; checking?: boolean };
 
 let state: State = {
   boot: null,
@@ -119,18 +119,35 @@ export async function openProject(path: string) {
     }).catch(() => {});
   }
   set({ sync: {} });
-  if (state.settings.autoSync && r.snapshot.git.upstream) void getNewest(path);
+  if (r.snapshot.git.upstream) void checkUpdates(path, true);
+}
+
+/** Read-only fetch to see if newer commits are waiting on the server. Never merges automatically. */
+export async function checkUpdates(path: string, silent = false) {
+  if (state.sync.busy || state.sync.checking) return;
+  set({ sync: { ...state.sync, checking: true, error: silent ? state.sync.error : undefined } });
+  try {
+    const r = await call<{ behind: number }>("check_updates", { path });
+    if (state.snap?.root !== path) return void set({ sync: {} });
+    const prevBehind = state.snap?.git.behind ?? 0;
+    set({ sync: { at: Date.now() } });
+    if (r.behind !== prevBehind) await refresh();
+  } catch (e) {
+    if (state.snap?.root !== path) return void set({ sync: {} });
+    if (silent) set({ sync: { at: state.sync.at } });
+    else set({ sync: { at: state.sync.at, error: asError(e).message } });
+  }
 }
 
 export async function getNewest(path: string) {
   if (state.sync.busy) return;
-  set({ sync: { ...state.sync, busy: true } });
+  set({ sync: { ...state.sync, busy: true, checking: false } });
   try {
     const r = await call<{ updated: boolean }>("get_newest", { path });
     // The person may have opened another project meanwhile.
     if (state.snap?.root !== path) return void set({ sync: {} });
     set({ sync: { at: Date.now() } });
-    if (r.updated) await refresh();
+    if (r.updated || (state.snap?.git.behind ?? 0) > 0) await refresh();
   } catch (e) {
     if (state.snap?.root !== path) return void set({ sync: {} });
     set({ sync: { at: state.sync.at, error: asError(e).message } });
@@ -181,6 +198,7 @@ async function refreshAudit() {
 
 export function closeProject() {
   set({ snap: null, audit: null, setup: null, detail: null, screen: "home" });
+  if (isDesktop) void call("unwatch").catch(() => {});
   void refreshBoot();
 }
 
@@ -196,12 +214,13 @@ export function watch() {
       if (state.snap?.root === s.root && rev !== state.snap.revision) {
         const before = state.snap.entries.filter((e) => (e.kind === "change" && (e.status === "needs-check" || e.claimed)) || (e.kind === "decision" && e.status === "open")).length;
         await refresh();
-        const after = state.snap?.entries.filter((e) => (e.kind === "change" && (e.status === "needs-check" || e.claimed)) || (e.kind === "decision" && e.status === "open")).length ?? 0;
-        if (after > before && state.settings.notify) {
-          const diff = after - before;
-          const body = tn(diff, "{n} new item is ready for your check in Niobium.", "{n} new items are ready for your check in Niobium.");
-          if (isDesktop) void call("notify", { title: state.snap?.name ?? "Niobium", body }).catch(() => {});
-          else if ("Notification" in window && Notification.permission === "granted") new Notification(state.snap?.name ?? "Niobium", { body });
+        if (!isDesktop && state.settings.notify) {
+          const after = state.snap?.entries.filter((e) => (e.kind === "change" && (e.status === "needs-check" || e.claimed)) || (e.kind === "decision" && e.status === "open")).length ?? 0;
+          if (after > before && "Notification" in window && Notification.permission === "granted") {
+            const diff = after - before;
+            const body = tn(diff, "{n} new item is ready for your check in Niobium.", "{n} new items are ready for your check in Niobium.");
+            new Notification(state.snap?.name ?? "Niobium", { body });
+          }
         }
       }
     } catch {
@@ -210,11 +229,24 @@ export function watch() {
       busy = false;
     }
   };
-  const t = setInterval(look, 1500);
+  let unlisten: (() => void) | null = null;
+  let dead = false;
+  if (isDesktop) {
+    void import("@tauri-apps/api/event")
+      .then(({ listen }) => listen("niobium:changed", () => void look()))
+      .then((fn) => {
+        if (dead) fn();
+        else unlisten = fn;
+      })
+      .catch(() => {});
+  }
+  const timer = setInterval(look, isDesktop ? 5000 : 1500);
   document.addEventListener("visibilitychange", look);
   window.addEventListener("focus", look);
   return () => {
-    clearInterval(t);
+    dead = true;
+    unlisten?.();
+    clearInterval(timer);
     document.removeEventListener("visibilitychange", look);
     window.removeEventListener("focus", look);
   };
@@ -265,8 +297,9 @@ function tellLanguage(path: string, chosen: boolean) {
 }
 
 function shellWords(s: Settings) {
-  setLang(resolve(s.language));
-  return { open: t("Open Niobium"), quit: t("Quit Niobium") };
+  const code = resolve(s.language);
+  setLang(code);
+  return { open: t("Open Niobium"), quit: t("Quit Niobium"), lang: code };
 }
 
 /** The switch goes back when Windows refuses the shortcut. */

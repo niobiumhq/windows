@@ -293,6 +293,7 @@ pub fn handle(app: &App, cmd: &str, args: &Value) -> Result<Value> {
             ok(true)
         }
         "hide_secret" => ok(app.hide_secret(&a.root()?, &a.s("id"))?),
+        "check_updates" => check_updates(&a.root()?),
         "get_newest" => get_newest(&a.root()?),
 
         // Sharing
@@ -326,6 +327,19 @@ fn quiet_git(root: &Path, args: &[&str]) -> Result<(bool, String)> {
     }
     let out = child.wait_with_output()?;
     Ok((out.status.success(), String::from_utf8_lossy(&out.stderr).trim().to_string()))
+}
+
+/// Read-only check for newer commits on the server. Never merges or changes the working tree.
+fn check_updates(root: &Path) -> Result<Value> {
+    if Git::open(root)?.and_then(|g| g.busy()).is_some() {
+        return ok(json!({ "behind": 0, "ahead": 0 }));
+    }
+    let (ok_, said) = quiet_git(root, &["fetch", "--quiet"])?;
+    if !ok_ {
+        return Err(Error::new("git", "Couldn't reach the server, or it wants you to sign in. Nothing was changed.").with(vec![said]));
+    }
+    let st = Git::open(root)?.map(|g| g.status()).transpose()?.unwrap_or_default();
+    ok(json!({ "behind": st.behind, "ahead": st.ahead }))
 }
 
 /// Takes in what agents and other computers sent. Only when it can be done cleanly.

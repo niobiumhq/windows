@@ -53,9 +53,8 @@ export function Settings({ snap }: { snap: Snapshot }) {
         </div></div>
       </section>
       <section className="part pref">
-        <h2>{t("Sync and tidying")}</h2><div>
+        <h2>{t("Tidying")}</h2><div>
         <div className="group">
-          <div className="item"><span className="grow"><b>{t("Get the newest version")}</b><small>{t("Downloads what your agents and other computers sent. Niobium sends nothing.")}</small></span><Switch label={t("Get the newest version")} on={s.autoSync} onChange={(autoSync) => saveSettings({ autoSync })} /></div>
           <div className="item">
             <span className="grow"><b>{t("Clean up done tasks")}</b><small>{t("Delete tasks you confirmed as done, after a while.")}</small></span>
             <Segmented

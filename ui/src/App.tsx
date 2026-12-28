@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { call } from "./lib/api";
 import { radius, spring } from "./lib/motion";
 import { fromCore, msg, resolve, setLang, t } from "./lib/i18n";
-import { complain, go, openProject, type Screen, set, start, useStore, watch, get, getNewest } from "./lib/store";
+import { checkUpdates, complain, get, go, openProject, type Screen, set, start, useStore, watch } from "./lib/store";
 import { inHistory, waiting } from "./lib/text";
 import type { Snapshot } from "./lib/types";
 import { Composer, Confirm, Finder, Island } from "./parts/Overlays";
@@ -104,8 +104,8 @@ function Shell({ snap }: { snap: Snapshot }) {
 
   useEffect(() => {
     const back = () => {
-      const { sync, settings } = get();
-      if (settings.autoSync && snap.git.upstream && Date.now() - (sync.at ?? 0) > 300_000) void getNewest(snap.root);
+      const { sync } = get();
+      if (snap.git.upstream && Date.now() - (sync.at ?? 0) > 300_000) void checkUpdates(snap.root, true);
     };
     window.addEventListener("focus", back);
     return () => window.removeEventListener("focus", back);
