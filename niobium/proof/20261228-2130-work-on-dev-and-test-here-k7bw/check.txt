@@ -1,0 +1,17 @@
+Check                                 Result                                      
+-----                                 ------                                      
+Rust is formatted                     passed                                      
+Rust has no warnings                  passed                                      
+Core tests                            passed                                      
+Bridge for the browser tests          passed                                      
+Interface builds                      passed                                      
+Unit tests                            passed                                      
+Every screen and button in a browser  passed                                      
+No known holes in interface libraries passed                                      
+No known holes in Rust libraries      skipped (cargo install cargo-audit --locked)
+Installer builds                      passed                                      
+The real app                          skipped (close Niobium first)               
+
+
+
+The real app, after it was allowed to run beside the installed one: 5 passed, three runs in a row.

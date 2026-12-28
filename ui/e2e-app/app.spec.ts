@@ -1,16 +1,19 @@
 import { chromium, expect, type Page, test } from "@playwright/test";
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { layoutProblems } from "../e2e/layout";
 
 /**
- * The installed Windows app, used the way a person uses it. WebView2 lets the
- * test in through a debugging port that scripts/smoke.ps1 opens. It writes the
- * list of projects, so it runs on a throwaway CI computer and nowhere else.
+ * The real Windows app, used the way a person uses it. It gets its own data
+ * folders, so the person's projects and settings are not touched. WebView2 lets
+ * the test in through a debugging port that only this run opens.
  */
 const PORT = 9333;
-const bridge = resolve(import.meta.dirname, "../../target/release/niobium-bridge.exe");
+const root = resolve(import.meta.dirname, "../..");
+const bridge = join(root, "target/release/niobium-bridge.exe");
+const exe = process.env.NIOBIUM_APP ?? join(root, "target/release/niobium-context.exe");
 const errors: string[] = [];
 let app: ChildProcess;
 let page: Page;
@@ -22,14 +25,13 @@ const read = (file: string) => (existsSync(join(project, file)) ? readFileSync(j
 const places = () => page.locator("nav .place");
 
 test.beforeAll(async () => {
-  if (!process.env.CI) throw new Error("This test changes the app's own data. It runs only on CI.");
-  // The sample is made in the app's own data folder, where the app also looks
-  // for the person's approval of a project.
-  const data = join(process.env.APPDATA!, "io.github.natekk8.niobium-context");
-  mkdirSync(data, { recursive: true });
+  const data = mkdtempSync(join(tmpdir(), "niobium-app-"));
+  // The sample is made in the data folder the app reads, with the person's approval.
   project = execFileSync(bridge, ["sample", data], { encoding: "utf8" }).trim();
   writeFileSync(join(data, "projects.json"), JSON.stringify([{ root: project, name: "Bean Garden", opened: "" }]));
-  app = spawn(process.env.NIOBIUM_APP!);
+  // English, whatever language this computer speaks.
+  writeFileSync(join(data, "settings.json"), JSON.stringify({ language: "en" }));
+  app = spawn(exe, [], { env: { ...process.env, NIOBIUM_DATA: data, WEBVIEW2_USER_DATA_FOLDER: mkdtempSync(join(tmpdir(), "niobium-web-")), WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT}` } });
   let browser;
   await expect(async () => (browser = await chromium.connectOverCDP(`http://127.0.0.1:${PORT}`))).toPass({ timeout: 60_000 });
   await expect.poll(() => browser!.contexts()[0]?.pages().length).toBeGreaterThan(0);
@@ -91,7 +93,8 @@ test("a task added on Plan is saved and still there after a reload", async () =>
   await expect.poll(() => list("niobium/roadmap").length).toBe(before + 1);
   await page.reload();
   await places().nth(1).click();
-  await expect(page.locator(".task-row b", { hasText: "Print the garden" })).toBeVisible();
+  // Exactly one, once the screen has finished arriving.
+  await expect(page.locator(".task-row b", { hasText: "Print the garden" })).toHaveCount(1);
 });
 
 test("the language can be changed, and agents are told", async () => {

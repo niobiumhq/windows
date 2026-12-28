@@ -22,22 +22,19 @@ That is enough for most work, on any system. To run the desktop app, use `../ui/
 
 ## Test it
 
-```sh
-cargo test -p niobium-core        # files, installer, undo, secrets
-cd ui
-npm test                          # small functions
-npm run build && npm run e2e      # every feature in a browser, with accessibility checks
+Everything, on your own computer (Windows):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/check.ps1
 ```
 
-The browser tests need the bridge (`cargo build --release -p niobium-bridge`) and Chromium (`npx playwright install chromium`).
+It checks formatting and warnings, runs the core, unit and browser tests (every button and the layout of every screen, in four languages), looks for known holes in libraries, builds the installer and uses the real app with its own data. `-Quick` leaves out the last two while you work.
 
-GitHub checks every pull request, and only pull requests:
+There are no GitHub Actions: nothing runs on GitHub. Before a release, also run `scripts/smoke.ps1` on a clean computer.
 
-- **Code and libraries:** `cargo fmt --check`, `cargo clippy -- -D warnings`, `cargo audit`, `npm audit`.
-- **Core and interface:** the core tests, the unit tests and the browser tests. These press every button and look for broken layout on every screen, in all four languages and several window sizes.
-- **Windows app and installer:** builds the installer, installs it, uses the installed app (`ui/e2e-app`) and uninstalls it.
+## Branches
 
-A change to the notes or the documents alone is not checked.
+`main` is the finished version and only the owner merges into it. Work happens on branches from `dev`. The rules are in `AGENTS.md`.
 
 ## Where things are
 

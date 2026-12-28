@@ -6,9 +6,9 @@ export default defineConfig({
   fullyParallel: true,
   workers: process.env.CI ? 2 : 3,
   timeout: 40_000,
-  // A busy CI machine now and then drops a connection to the test server.
-  retries: process.env.CI ? 1 : 0,
+  // A busy computer now and then drops a connection to the test server.
+  retries: 1,
   expect: { timeout: 6_000 },
   reporter: [["list"]],
-  use: { viewport: { width: 1280, height: 820 }, permissions: ["clipboard-read", "clipboard-write"], trace: "off", screenshot: "only-on-failure" },
+  use: { channel: process.env.NIOBIUM_BROWSER, viewport: { width: 1280, height: 820 }, permissions: ["clipboard-read", "clipboard-write"], trace: "off", screenshot: "only-on-failure" },
 });

@@ -1,6 +1,6 @@
 import { defineConfig } from "@playwright/test";
 
-/** The installed Windows app. One window, so one test at a time, in order. */
+/** The real Windows app. One window, so one test at a time, in order. */
 export default defineConfig({
   testDir: "e2e-app",
   workers: 1,

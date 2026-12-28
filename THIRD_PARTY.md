@@ -211,6 +211,7 @@ Made by `scripts/third-party.mjs`. libgit2 is used under the GNU GPL version 2 w
 | tracing | 0.1.45 | MIT |
 | tracing-attributes | 0.1.32 | MIT |
 | tracing-core | 0.1.37 | MIT |
+| tray-icon | 0.27.0 | MIT OR Apache-2.0 |
 | typeid | 1.0.3 | MIT OR Apache-2.0 |
 | typenum | 1.20.1 | MIT OR Apache-2.0 |
 | unicode-ident | 1.0.27 | (MIT OR Apache-2.0) AND Unicode-3.0 |
@@ -242,7 +243,6 @@ Made by `scripts/third-party.mjs`. libgit2 is used under the GNU GPL version 2 w
 | windows-strings | 0.5.1 | MIT OR Apache-2.0 |
 | windows-sys | 0.59.0 | MIT OR Apache-2.0 |
 | windows-sys | 0.61.2 | MIT OR Apache-2.0 |
-| windows-sys | 0.101.0 | MIT OR Apache-2.0 |
 | windows-targets | 0.52.6 | MIT OR Apache-2.0 |
 | windows-threading | 0.2.1 | MIT OR Apache-2.0 |
 | windows-version | 0.1.7 | MIT OR Apache-2.0 |
@@ -745,7 +745,7 @@ TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
 END OF TERMS AND CONDITIONS
 ````````
 
-## base64, base64, bit-set, bit-vec, bitflags, block-buffer, block-buffer, bytemuck, camino, cfg-if, const-oid, cpufeatures, cpufeatures, crossbeam-channel, crossbeam-utils, crypto-common, crypto-common, digest, digest, displaydoc, equivalent, fastrand, flate2, fnv, form_urlencoded, git2, glob, global-hotkey, hashbrown, hashbrown, heck, html5ever, hybrid-array, idna, idna_adapter, indexmap, indexmap, keyboard-types, keyboard-types, libgit2-sys, libz-sys, lock_api, log, markup5ever, mime, muda, num-traits, once_cell, parking_lot, parking_lot_core, percent-encoding, png, regex, regex-automata, regex-syntax, scopeguard, serde_with, serde_with_macros, serialize-to-javascript, serialize-to-javascript-impl, servo_arc, sha2, sha2, siphasher, smallvec, socket2, stable_deref_trait, string_cache, tendril, unicode-segmentation, url, utf8_iter, utf_types, uuid, web_atoms, window-vibrancy, wry, zune-core, zune-jpeg
+## base64, base64, bit-set, bit-vec, bitflags, block-buffer, block-buffer, bytemuck, camino, cfg-if, const-oid, cpufeatures, cpufeatures, crossbeam-channel, crossbeam-utils, crypto-common, crypto-common, digest, digest, displaydoc, equivalent, fastrand, flate2, fnv, form_urlencoded, git2, glob, global-hotkey, hashbrown, hashbrown, heck, html5ever, hybrid-array, idna, idna_adapter, indexmap, indexmap, keyboard-types, keyboard-types, libgit2-sys, libz-sys, lock_api, log, markup5ever, mime, muda, num-traits, once_cell, parking_lot, parking_lot_core, percent-encoding, png, regex, regex-automata, regex-syntax, scopeguard, serde_with, serde_with_macros, serialize-to-javascript, serialize-to-javascript-impl, servo_arc, sha2, sha2, siphasher, smallvec, socket2, stable_deref_trait, string_cache, tendril, tray-icon, unicode-segmentation, url, utf8_iter, utf_types, uuid, web_atoms, window-vibrancy, wry, zune-core, zune-jpeg
 
 ````````
 Apache License
@@ -4333,7 +4333,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````````
 
-## global-hotkey, muda
+## global-hotkey, muda, tray-icon
 
 ````````
 MIT License
@@ -8759,6 +8759,30 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````````
 
+## tray-icon
+
+````````
+SPDXVersion: SPDX-2.1
+DataLicense: CC0-1.0
+PackageName: tray-icon
+DataFormat: SPDXRef-1
+PackageSupplier: Organization: The Tauri Programme in the Commons Conservancy
+PackageHomePage: https://tauri.app
+PackageLicenseDeclared: Apache-2.0
+PackageLicenseDeclared: MIT
+PackageCopyrightText: 2020-2022, The Tauri Programme in the Commons Conservancy
+PackageSummary: <text>Create tray icons for desktop applications.
+                </text>
+PackageComment: <text>The package includes the following libraries; see
+Relationship information.
+                </text>
+Created: 2022-12-05T09:00:00Z
+PackageDownloadLocation: git://github.com/tauri-apps/tray-icon
+PackageDownloadLocation: git+https://github.com/tauri-apps/tray-icon.git
+PackageDownloadLocation: git+ssh://github.com/tauri-apps/tray-icon.git
+Creator: Person: Daniel Thompson-Yvetot
+````````
+
 ## typenum
 
 ````````
@@ -9494,7 +9518,7 @@ PackageDownloadLocation: git+ssh://github.com/tauri-apps/window-vibrancy.git
 Creator: Person: Daniel Thompson-Yvetot
 ````````
 
-## windows, windows-collections, windows-core, windows-future, windows-implement, windows-interface, windows-link, windows-link, windows-numerics, windows-result, windows-strings, windows-sys, windows-sys, windows-sys, windows-targets, windows-threading, windows-version, windows_x86_64_msvc
+## windows, windows-collections, windows-core, windows-future, windows-implement, windows-interface, windows-link, windows-link, windows-numerics, windows-result, windows-strings, windows-sys, windows-sys, windows-targets, windows-threading, windows-version, windows_x86_64_msvc
 
 ````````
 Apache License
@@ -9700,7 +9724,7 @@ Apache License
    limitations under the License.
 ````````
 
-## windows, windows-collections, windows-core, windows-future, windows-implement, windows-interface, windows-link, windows-link, windows-numerics, windows-result, windows-strings, windows-sys, windows-sys, windows-sys, windows-targets, windows-threading, windows-version, windows_x86_64_msvc
+## windows, windows-collections, windows-core, windows-future, windows-implement, windows-interface, windows-link, windows-link, windows-numerics, windows-result, windows-strings, windows-sys, windows-sys, windows-targets, windows-threading, windows-version, windows_x86_64_msvc
 
 ````````
 MIT License

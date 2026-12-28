@@ -213,14 +213,18 @@ fn guarded<'a, M: Manager<tauri::Wry>>(b: WebviewWindowBuilder<'a, tauri::Wry, M
 }
 
 fn main() {
-    tauri::Builder::default()
-        .plugin(tauri_plugin_single_instance::init(|app, _, _| {
+    let mut builder = tauri::Builder::default();
+    // A test copy with its own data runs beside the person's app.
+    if std::env::var_os("NIOBIUM_DATA").is_none() {
+        builder = builder.plugin(tauri_plugin_single_instance::init(|app, _, _| {
             if let Some(w) = app.get_webview_window("main") {
                 let _ = w.unminimize();
                 let _ = w.show();
                 let _ = w.set_focus();
             }
-        }))
+        }));
+    }
+    builder
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
@@ -231,7 +235,12 @@ fn main() {
                 .build(),
         )
         .setup(|app| {
-            app.manage(Arc::new(App::new(app.path().app_data_dir()?)));
+            // NIOBIUM_DATA gives a test its own copy of the app's data, away from the person's.
+            let data = match std::env::var_os("NIOBIUM_DATA") {
+                Some(folder) => PathBuf::from(folder),
+                None => app.path().app_data_dir()?,
+            };
+            app.manage(Arc::new(App::new(data)));
             let b = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into())).title("Niobium").inner_size(1240.0, 820.0).min_inner_size(640.0, 480.0).center().visible(false);
             let w = guarded(b).build()?;
             // System tray icon so closing the window can keep Niobium quietly available.
