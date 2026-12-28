@@ -4,7 +4,8 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { call, isDesktop } from "../lib/api";
 import { arrive, spring } from "../lib/motion";
 import { act, complain, get, getNewest, go, open, refresh, set, toast, useStore } from "../lib/store";
-import { agentName, ago, nextTask, options, part, plan, plural, SIZE, steps, typeName, waiting } from "../lib/text";
+import { fromCore, msg, t, tn } from "../lib/i18n";
+import { agentName, ago, nextTask, options, part, plan, SIZE, steps, typeName, waiting } from "../lib/text";
 import type { Audit, Entry, Snapshot } from "../lib/types";
 import { Sides, Steps, WentWrong } from "../parts/Answer";
 import { placeOnLine, ProjectLine } from "../parts/Line";
@@ -15,8 +16,8 @@ import { Button, CopyButton, Crossed, IconButton, Tick, useKeys } from "../parts
 
 type Pile = "check" | "decide" | "next";
 const PILES: Pile[] = ["check", "decide", "next"];
-const NAME: Record<Pile, string> = { check: "Check", decide: "Decide", next: "Next step" };
-const NONE: Record<Pile, string> = { check: "Nothing to check", decide: "No open questions", next: "Nothing planned" };
+const NAME: Record<Pile, string> = { check: msg("Check"), decide: msg("Decide"), next: msg("Next step") };
+const NONE: Record<Pile, string> = { check: msg("Nothing to check"), decide: msg("No open questions"), next: msg("Nothing planned") };
 
 /**
  * Three answers at a glance, and one of them open on the desk, big enough to be
@@ -60,16 +61,16 @@ export function Home({ snap }: { snap: Snapshot }) {
       <div className="inner wide">
         <header className="hello">
           <div>
-            <h1 className="title">Where did we leave off?</h1>
-            <p><Inline text={more ? now : sentences.slice(0, 2).join(" ")} />{sentences.length > 2 && <> <button type="button" className="link" aria-expanded={more} onClick={() => setMore(!more)}>{more ? "Less" : "More"}</button></>}{last && <span> {agentName(last.agent)} was here {ago(last.created)}.</span>}</p>
+            <h1 className="title">{t("Where did we leave off?")}</h1>
+            <p><Inline text={more ? now : sentences.slice(0, 2).join(" ")} />{sentences.length > 2 && <> <button type="button" className="link" aria-expanded={more} onClick={() => setMore(!more)}>{more ? t("Less") : t("More")}</button></>}{last && <span> {t("{agent} was here {when}.", { agent: agentName(last.agent), when: ago(last.created) })}</span>}</p>
           </div>
-          {queued > 1 && <Button icon={ClipboardCheck} title="Go through everything, one at a time" onClick={() => set({ checkin: true })}>Check in ({queued})</Button>}
+          {queued > 1 && <Button icon={ClipboardCheck} title={t("Go through everything, one at a time")} onClick={() => set({ checkin: true })}>{t("Check in")} ({queued})</Button>}
         </header>
         <AnimatePresence>
           {away.length > 0 && (
             <motion.div key="away" className="away" exit={{ opacity: 0, height: 0, marginBottom: 0 }} transition={spring.quick}>
-              <p><b>While you were away</b> {away.join(" ")}</p>
-              <IconButton label="Hide" icon={X} onClick={() => set({ away: [] })} />
+              <p><b>{t("While you were away")}</b> {away.map(fromCore).join(" ")}</p>
+              <IconButton label={t("Hide")} icon={X} onClick={() => set({ away: [] })} />
             </motion.div>
           )}
         </AnimatePresence>
@@ -97,15 +98,15 @@ function Signal({ pile, list, on, pick }: { pile: Pile; list: Entry[]; on: boole
     <>
       {pile === "next" ? <span className="n" data-none={!list.length || undefined}><ArrowRight size={24} strokeWidth={1.75} aria-hidden /></span> : <motion.span key={list.length} className="n" data-none={!list.length || undefined} initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} transition={spring.quick}>{list.length}</motion.span>}
       <span className="grow">
-        <b>{NAME[pile]}</b>
-        <span className="clip">{list[0]?.title ?? NONE[pile]}</span>
+        <b>{t(NAME[pile])}</b>
+        <span className="clip">{list[0]?.title ?? t(NONE[pile])}</span>
       </span>
     </>
   );
   // The open one is described by the stage itself.
   if (on) return <div className="signal" data-on aria-hidden><motion.i layoutId="lit" transition={spring.move} />{inside}</div>;
-  if (!list.length) return <section className="signal" aria-label={NAME[pile]}>{inside}</section>;
-  return <section className="signal" aria-label={NAME[pile]}><button type="button" onClick={pick}>{inside}</button></section>;
+  if (!list.length) return <section className="signal" aria-label={t(NAME[pile])}>{inside}</section>;
+  return <section className="signal" aria-label={t(NAME[pile])}><button type="button" onClick={pick}>{inside}</button></section>;
 }
 
 /** The answer falls onto the line and becomes part of the project. */
@@ -139,7 +140,7 @@ function Stage({ pile, e, snap, at, of, flip, hold, won }: { pile: Pile; e: Entr
     const wait = (ms: number) => new Promise((d) => setTimeout(d, ms));
     // The click counts at once. The tick gets a moment before it falls onto the line.
     const [r] = await Promise.all([
-      call<{ token: string }>("verdict", { path: get().snap?.root, id: e.id, works: true }).catch((x) => (toast(x.message, "bad"), null)),
+      call<{ token: string }>("verdict", { path: get().snap?.root, id: e.id, works: true }).catch((x) => (toast(fromCore(x.message), "bad"), null)),
       wait(300).then(() => (calm ? undefined : spark(ref.current?.querySelector(".ticked svg") as HTMLElement | null, e.id))),
     ]);
     await refresh();
@@ -147,14 +148,14 @@ function Stage({ pile, e, snap, at, of, flip, hold, won }: { pile: Pile; e: Entr
     setTicked(false);
     won(false);
     if (!r) return;
-    toast("Great. It's part of your project now.", "ok", {
+    toast(t("Great. It's part of your project now."), "ok", {
       undo: async () => {
         try {
           await call("take_back", { token: r.token });
           await refresh();
-          toast("Taken back.", "plain");
+          toast(t("Taken back."), "plain");
         } catch (x) {
-          toast(x instanceof Error ? x.message : (x as { message?: string })?.message ?? "Could not take that back.", "bad");
+          toast(fromCore(x instanceof Error ? x.message : (x as { message?: string })?.message ?? "") || t("Could not take that back."), "bad");
         }
       },
     });
@@ -164,7 +165,7 @@ function Stage({ pile, e, snap, at, of, flip, hold, won }: { pile: Pile; e: Entr
   const pager = e && <Pager at={at} of={of} flip={flip} e={e} />;
 
   return (
-    <section ref={ref} className="stage" aria-label={NAME[pile]} data-from={e && `home-${e.id}`}>
+    <section ref={ref} className="stage" aria-label={t(NAME[pile])} data-from={e && `home-${e.id}`}>
       {!e ? (
         <motion.div className="stage-in quiet" {...arrive()}><Done snap={snap} /></motion.div>
       ) : (
@@ -180,10 +181,10 @@ function Stage({ pile, e, snap, at, of, flip, hold, won }: { pile: Pile; e: Entr
 function Pager({ at, of, flip, e }: { at: number; of: number; flip: (d: number) => void; e: Entry }) {
   return (
     <div className="pager">
-      <span>{e.claimed ? "A file says it works, you never confirmed it" : e.agent ? `${agentName(e.agent)}, ${ago(e.created)}` : `Added ${ago(e.created)}`}</span>
+      <span>{e.claimed ? t("A file says it works, you never confirmed it") : e.agent ? `${agentName(e.agent)}, ${ago(e.created)}` : t("Added {when}", { when: ago(e.created) })}</span>
       <span className="grow" />
-      {of > 1 && <span className="flip"><IconButton label="Previous" icon={ChevronLeft} onClick={() => flip(-1)} /><span>{at + 1} of {of}</span><IconButton label="Following" icon={ChevronRight} onClick={() => flip(1)} /></span>}
-      <IconButton label="Open the full page" icon={ArrowUpRight} onClick={() => open(e.id, "home")} />
+      {of > 1 && <span className="flip"><IconButton label={t("Previous")} icon={ChevronLeft} onClick={() => flip(-1)} /><span>{t("{at} of {of}", { at: at + 1, of })}</span><IconButton label={t("Following")} icon={ChevronRight} onClick={() => flip(1)} /></span>}
+      <IconButton label={t("Open the full page")} icon={ArrowUpRight} onClick={() => open(e.id, "home")} />
     </div>
   );
 }
@@ -194,8 +195,8 @@ function CheckStage({ e, failing, setFailing, works, pager }: { e: Entry; failin
   return (
     <>
       {(shot || (!proof && e.proof.length > 0)) && (
-        <button type="button" className="pane" aria-label="Open the proof" onClick={() => open(e.id, "home")}>
-          {shot && <Picture url={shot.url!} alt="Screenshot from the agent" />}
+        <button type="button" className="pane" aria-label={t("Open the proof")} onClick={() => open(e.id, "home")}>
+          {shot && <Picture url={shot.url!} alt={t("Screenshot from the agent")} />}
         </button>
       )}
       <div className="side">
@@ -209,15 +210,15 @@ function CheckStage({ e, failing, setFailing, works, pager }: { e: Entry; failin
                 <h2>{e.title}</h2>
                 <div className="soft"><Markdown text={part.what(e)} /></div>
                 <Steps list={steps(part.check(e))} />
-                {!shot && e.proof.length > 0 && <button type="button" className="link" onClick={() => open(e.id, "home")}>Show proof</button>}
+                {!shot && e.proof.length > 0 && <button type="button" className="link" onClick={() => open(e.id, "home")}>{t("Show proof")}</button>}
               </motion.div>
             )}
           </AnimatePresence>
         </div>
         {!failing && (
           <div className="acts">
-            <Button size="big" title="D" onClick={() => setFailing(true)}>Doesn't work</Button>
-            <Button size="big" tone="ok" icon={Check} title="W, then Enter" onClick={works}>Works</Button>
+            <Button size="big" title="D" onClick={() => setFailing(true)}>{t("Doesn't work")}</Button>
+            <Button size="big" tone="ok" icon={Check} title={t("W, then Enter")} onClick={works}>{t("Works")}</Button>
           </div>
         )}
       </div>
@@ -232,7 +233,7 @@ function DecideStage({ e, pager }: { e: Entry; pager: ReactNode }) {
     if (chosen) return;
     setChosen(name);
     await new Promise((r) => setTimeout(r, 320));
-    if (!(await act("decide", { id: e.id, choice: name }, `Decided: ${name}.`))) setChosen(null);
+    if (!(await act("decide", { id: e.id, choice: name }, t("Decided: {name}.", { name })))) setChosen(null);
   };
   return (
     <div className="side">
@@ -245,11 +246,11 @@ function DecideStage({ e, pager }: { e: Entry; pager: ReactNode }) {
             <h3>{o.name}</h3>
             <Sides o={o} />
             <span className="grow" />
-            <Button aria-label={`Choose: ${o.name}`} icon={chosen === o.name ? Check : undefined} tone={chosen === o.name ? "accent" : ""} onClick={() => void choose(o.name)}>{chosen === o.name ? "Chosen" : "Choose this"}</Button>
+            <Button aria-label={t("Choose: {name}", { name: o.name })} icon={chosen === o.name ? Check : undefined} tone={chosen === o.name ? "accent" : ""} onClick={() => void choose(o.name)}>{chosen === o.name ? t("Chosen") : t("Choose this")}</Button>
           </motion.div>
         ))}
       </div>
-      <p className="hint">{part.advice(e) && <><b>{agentName(e.agent)} suggests</b> <Inline text={part.advice(e)} /> </>}<button type="button" className="link" onClick={() => open(e.id, "home")}>{opts.length > 3 ? `See all ${opts.length} options` : "Answer in your own words"}</button></p>
+      <p className="hint">{part.advice(e) && <><b>{t("{agent} suggests", { agent: agentName(e.agent) })}</b> <Inline text={part.advice(e)} /> </>}<button type="button" className="link" onClick={() => open(e.id, "home")}>{opts.length > 3 ? t("See all {n} options", { n: opts.length }) : t("Answer in your own words")}</button></p>
     </div>
   );
 }
@@ -266,7 +267,7 @@ function NextStage({ e, snap, pager }: { e: Entry; snap: Snapshot; pager: ReactN
       await navigator.clipboard.writeText(text).catch(() => {});
       await call("launch_agent", { path: snap.root, tool: launchTool });
       setSent((n) => n + 1);
-      toast(`Copied prompt and opened ${launchTool}.`, "ok");
+      toast(t("Copied prompt and opened {tool}.", { tool: launchTool }), "ok");
     } catch (err) {
       complain(err);
     }
@@ -282,13 +283,13 @@ function NextStage({ e, snap, pager }: { e: Entry; snap: Snapshot; pager: ReactN
         <div className="scroll">
           <h2>{e.title}</h2>
           <div className="soft"><Markdown text={part.done(e)} /></div>
-          <p className="facts">{[part.wrong(e) && "Second try", SIZE[e.size || "M"], typeName(e.type)].filter(Boolean).join(", ")}</p>
+          <p className="facts">{[part.wrong(e) && t("Second try"), t(SIZE[e.size || "M"]), typeName(e.type)].filter(Boolean).join(", ")}</p>
           {part.wrong(e) && <div className="slip"><Markdown text={part.wrong(e)} /></div>}
           <SuggestionLine task={e} />
         </div>
         <div className="acts">
-          {isDesktop && launchTool && <Button size="big" icon={Rocket} onClick={() => void launch()}>Open {launchTool}</Button>}
-          <CopyButton size="big" label="Copy start prompt" text={() => load().catch((x) => (toast(x.message, "bad"), ""))} onDone={() => (setSent((n) => n + 1), toast("Paste it into your agent.", "plain"))} />
+          {isDesktop && launchTool && <Button size="big" icon={Rocket} onClick={() => void launch()}>{t("Open {tool}", { tool: launchTool })}</Button>}
+          <CopyButton size="big" label={t("Copy start prompt")} text={() => load().catch((x) => (toast(fromCore(x.message), "bad"), ""))} onDone={() => (setSent((n) => n + 1), toast(t("Paste it into your agent."), "plain"))} />
         </div>
       </div>
     </>
@@ -300,10 +301,10 @@ function Done({ snap }: { snap: Snapshot }) {
   const shots = snap.entries.filter((x) => x.kind === "change" && x.proof.length).slice(0, 5);
   return (
     <>
-      {shots.length > 0 && <button type="button" className="fan" aria-label="Look back at what was built" onClick={() => set({ travel: {} })}>{shots.reverse().map((x, i) => <Snap key={x.id} e={x} i={i - (shots.length - 1) / 2} />)}</button>}
-      <h2 className="title">{doing ? "Nothing for you right now" : "You're all caught up"}</h2>
-      <p className="soft">{doing ? `${agentName(doing.agent)} is working on “${doing.title}”. It appears here when it's ready to try.` : "Everything is checked and decided. What should happen next?"}</p>
-      <Button size="big" tone="accent" onClick={() => go("roadmap")}>Plan a task</Button>
+      {shots.length > 0 && <button type="button" className="fan" aria-label={t("Look back at what was built")} onClick={() => set({ travel: {} })}>{shots.reverse().map((x, i) => <Snap key={x.id} e={x} i={i - (shots.length - 1) / 2} />)}</button>}
+      <h2 className="title">{doing ? t("Nothing for you right now") : t("You're all caught up")}</h2>
+      <p className="soft">{doing ? t("{agent} is working on “{title}”. It appears here when it's ready to try.", { agent: agentName(doing.agent), title: doing.title }) : t("Everything is checked and decided. What should happen next?")}</p>
+      <Button size="big" tone="accent" onClick={() => go("roadmap")}>{t("Plan a task")}</Button>
     </>
   );
 }
@@ -319,9 +320,9 @@ function First() {
   return (
     <motion.section className="desk" {...arrive()}>
       <div className="stage-in quiet">
-        <h2 className="title">Let your agent look around first</h2>
-        <p className="soft">Paste this request into Claude Code, Codex or Antigravity, opened in this project. It describes the project here in plain words and suggests what to do next.</p>
-        <CopyButton size="big" label="Copy the first request" text={() => call<string>("helper_prompt", { kind: "first", detail: "" })} />
+        <h2 className="title">{t("Let your agent look around first")}</h2>
+        <p className="soft">{t("Paste this request into Claude Code, Codex or Antigravity, opened in this project. It describes the project here in plain words and suggests what to do next.")}</p>
+        <CopyButton size="big" label={t("Copy the first request")} text={() => call<string>("helper_prompt", { kind: "first", detail: "" })} />
       </div>
     </motion.section>
   );
@@ -333,20 +334,20 @@ function Newest({ snap }: { snap: Snapshot }) {
   const branch = snap.git.branch;
   const ahead = snap.git.ahead ?? 0;
   const alone = [
-    sync.error ?? "",
-    ahead > 0 ? `${plural(ahead, "change")} only on this computer until your agent sends ${ahead > 1 ? "them" : "it"}` : "",
-    snap.git.remote && branch && !snap.git.upstream ? "This branch is not connected to a server" : "",
+    fromCore(sync.error ?? ""),
+    ahead > 0 ? tn(ahead, "{n} change only on this computer until your agent sends it", "{n} changes only on this computer until your agent sends them") : "",
+    snap.git.remote && branch && !snap.git.upstream ? t("This branch is not connected to a server") : "",
   ].filter(Boolean);
   const calm = [
-    sync.error ? "" : sync.busy ? "Getting the newest version…" : sync.at ? `Newest version checked ${ago(new Date(sync.at).toISOString())}` : "",
-    branch && !["main", "master"].includes(branch) ? `This is a side branch (${branch}), not the main one` : "",
+    sync.error ? "" : sync.busy ? t("Getting the newest version…") : sync.at ? t("Newest version checked {when}", { when: ago(new Date(sync.at).toISOString()) }) : "",
+    branch && !["main", "master"].includes(branch) ? t("This is a side branch ({branch}), not the main one", { branch }) : "",
   ].filter(Boolean);
   if (!alone.length && !calm.length) return null;
   return (
     <footer className="newest">
       <p>{alone.length > 0 && <b>{alone.join(". ")}</b>}{alone.length > 0 && calm.length > 0 && ". "}{calm.join(". ")}</p>
-      {sync.error && <CopyButton size="small" tone="" label="Ask your agent" text={() => Promise.resolve(`Niobium could not get the newest version of this project: ${sync.error} Please bring this branch up to date without losing any local work, including the notes in niobium/.`)} />}
-      {snap.git.upstream && <Button size="small" tone="quiet" icon={RefreshCw} disabled={sync.busy} onClick={() => void getNewest(snap.root)}>Get newest</Button>}
+      {sync.error && <CopyButton size="small" tone="" label={t("Ask your agent")} text={() => Promise.resolve(`Niobium could not get the newest version of this project: ${sync.error} Please bring this branch up to date without losing any local work, including the notes in niobium/.`)} />}
+      {snap.git.upstream && <Button size="small" tone="quiet" icon={RefreshCw} disabled={sync.busy} onClick={() => void getNewest(snap.root)}>{t("Get newest")}</Button>}
     </footer>
   );
 }
@@ -363,16 +364,16 @@ function Guard({ audit, snap }: { audit: Audit; snap: Snapshot }) {
       </motion.li>,
     );
 
-  for (const g of snap.guards) add(g.path, g.what === "rules" ? "Your red lines were changed outside the app" : `The agent instructions in ${g.path} were changed`, "Look at the difference and decide whether to keep it.", <Button size="small" tone="accent" onClick={() => set({ screen: "memory", memory: "rules" })}>Review</Button>);
+  for (const g of snap.guards) add(g.path, g.what === "rules" ? t("Your red lines were changed outside the app") : t("The agent instructions in {path} were changed", { path: g.path }), t("Look at the difference and decide whether to keep it."), <Button size="small" tone="accent" onClick={() => set({ screen: "memory", memory: "rules" })}>{t("Review")}</Button>);
   for (const l of audit.leaks.slice(0, 3))
-    add(l.key, "A password or key is in the project's history", `${l.label} (${l.masked}) in ${l.file}. Replace it with a new one, because old versions keep it.`, <><Button size="small" onClick={() => dismiss(l.key)}>I replaced it</Button><CopyButton size="small" label="Get help" text={() => call<string>("helper_prompt", { kind: "leak", detail: `${l.label} in ${l.file}, commit “${l.title}”` })} /></>);
+    add(l.key, t("A password or key is in the project's history"), t("{label} ({masked}) in {file}. Replace it with a new one, because old versions keep it.", { label: t(l.label), masked: l.masked, file: l.file }), <><Button size="small" onClick={() => dismiss(l.key)}>{t("I replaced it")}</Button><CopyButton size="small" label={t("Get help")} text={() => call<string>("helper_prompt", { kind: "leak", detail: `${l.label} in ${l.file}, commit “${l.title}”` })} /></>);
   for (const c of audit.crossings.slice(0, 3))
-    add(c.key, "A red line was crossed", <><q>{c.rule.replace(/`/g, "")}</q> “{c.title}” changed {c.files.slice(0, 2).join(", ")}{c.files.length > 2 && ` and ${c.files.length - 2} more`}.</>, <><Button size="small" onClick={() => dismiss(c.key)}>That's fine</Button>{c.id && <Button size="small" tone="accent" onClick={() => open(c.id!)}>Look</Button>}</>);
+    add(c.key, t("A red line was crossed"), <><q>{c.rule.replace(/`/g, "")}</q> {t("“{title}” changed {files}.", { title: c.title, files: c.files.slice(0, 2).join(", ") + (c.files.length > 2 ? " " + t("and {n} more", { n: c.files.length - 2 }) : "") })}</>, <><Button size="small" onClick={() => dismiss(c.key)}>{t("That's fine")}</Button>{c.id && <Button size="small" tone="accent" onClick={() => open(c.id!)}>{t("Look")}</Button>}</>);
   if (!rows.length) return null;
   return (
-    <section className="guard" aria-label="Worth a look">
+    <section className="guard" aria-label={t("Worth a look")}>
       <ul><AnimatePresence initial={false}>{all ? rows : rows[0]}</AnimatePresence></ul>
-      {rows.length > 1 && <button type="button" className="link" aria-expanded={all} onClick={() => setAll(!all)}>{all ? "Show only the first" : `And ${rows.length - 1} more`}</button>}
+      {rows.length > 1 && <button type="button" className="link" aria-expanded={all} onClick={() => setAll(!all)}>{all ? t("Show only the first") : t("And {n} more", { n: rows.length - 1 })}</button>}
     </section>
   );
 }

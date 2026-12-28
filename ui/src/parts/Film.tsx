@@ -5,10 +5,11 @@ import { buildFilm, drawFilm, filmFormat } from "../lib/film";
 import { complain, toast } from "../lib/store";
 import type { ApiError, Beat, Snapshot } from "../lib/types";
 import { Button, Empty, IconButton, Switch } from "./ui";
+import { fromCore, lang, t } from "../lib/i18n";
 
 export const Stopped = ({ e }: { e: ApiError }) => (
   <div className="slip bad" data-stop>
-    <b>{e.message}</b>
+    <b>{fromCore(e.message)}</b>
     {!!e.details?.length && <ul>{e.details.map((d) => <li key={d}>{d}</li>)}</ul>}
   </div>
 );
@@ -28,7 +29,7 @@ export function Film({ snap }: { snap: Snapshot }) {
   useEffect(() => {
     call<Beat[]>("film", { path: snap.root }).then((b) => (setBeats(b), setStop(null)), (e) => setStop(asError(e)));
   }, [snap]);
-  const film = useMemo(() => (beats?.length ? buildFilm(beats, name.trim() || "My project", snap.state.about) : null), [beats, name, snap.state.about]);
+  const film = useMemo(() => (beats?.length ? buildFilm(beats, name.trim() || t("My project"), snap.state.about) : null), [beats, name, snap.state.about, lang()]);
 
   const paint = useCallback(() => {
     const c = canvas.current?.getContext("2d");
@@ -66,7 +67,7 @@ export function Film({ snap }: { snap: Snapshot }) {
 
   const save = async () => {
     const f = filmFormat();
-    if (!film || !f) return toast("This computer can't save videos. You can still play the film here.", "bad");
+    if (!film || !f) return toast(t("This computer can't save videos. You can still play the film here."), "bad");
     setPlaying(false);
     setSaving(0);
     cancel.current = false;
@@ -99,19 +100,19 @@ export function Film({ snap }: { snap: Snapshot }) {
     if (cancel.current) return;
     try {
       const blob = new Blob(chunks, { type: f.mime.split(";")[0] });
-      const file = `${name.trim().replace(/[^\p{L}\p{N} _-]/gu, "") || "My project"} build film.${f.ext}`;
+      const file = `${name.trim().replace(/[^\p{L}\p{N} _-]/gu, "") || t("My project")} ${t("build film")}.${f.ext}`;
       if (isDesktop) {
         const buf = new Uint8Array(await blob.arrayBuffer());
         let bin = "";
         for (let i = 0; i < buf.length; i += 32768) bin += String.fromCharCode(...buf.subarray(i, i + 32768));
-        if (await call<string | null>("save_file", { name: file, data: btoa(bin) })) toast("Your film is saved.");
+        if (await call<string | null>("save_file", { name: file, data: btoa(bin), title: t("Save as a video") })) toast(t("Your film is saved."));
       } else {
         const a = document.createElement("a");
         a.href = URL.createObjectURL(blob);
         a.download = file;
         a.click();
         setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
-        toast("Your film is saved.");
+        toast(t("Your film is saved."));
       }
     } catch (e) {
       complain(e);
@@ -119,29 +120,29 @@ export function Film({ snap }: { snap: Snapshot }) {
   };
 
   if (stop) return <Stopped e={stop} />;
-  if (beats && !beats.length) return <Empty title="The film starts with your first change">Come back when an agent has built something.</Empty>;
+  if (beats && !beats.length) return <Empty title={t("The film starts with your first change")}>{t("Come back when an agent has built something.")}</Empty>;
   return (
     <>
       <div className="film">
-        <canvas ref={canvas} width={1600} height={900} role="img" aria-label={`Animation of how ${name} grew`} onClick={() => saving === null && setPlaying(!playing)} />
+        <canvas ref={canvas} width={1600} height={900} role="img" aria-label={t("Animation of how {name} grew", { name })} onClick={() => saving === null && setPlaying(!playing)} />
         {saving === null ? (
           <div className="controls">
-            <IconButton label={playing ? "Pause" : "Play"} icon={playing ? Pause : Play} disabled={!film} onClick={() => setPlaying(!playing)} />
-            <input ref={scrub} type="range" className="scrub" aria-label="Position in the film" min={0} max={film ? film.seconds - 0.01 : 1} step={0.01} defaultValue={0} onChange={(e) => ((time.current = +e.target.value), setPlaying(false), paint())} />
+            <IconButton label={playing ? t("Pause") : t("Play")} icon={playing ? Pause : Play} disabled={!film} onClick={() => setPlaying(!playing)} />
+            <input ref={scrub} type="range" className="scrub" aria-label={t("Position in the film")} min={0} max={film ? film.seconds - 0.01 : 1} step={0.01} defaultValue={0} onChange={(e) => ((time.current = +e.target.value), setPlaying(false), paint())} />
           </div>
         ) : (
           <div className="controls" data-saving>
-            <span>Saving your film</span>
-            <div role="progressbar" aria-label="Saving your film" aria-valuenow={Math.round(saving * 100)}><i style={{ width: `${saving * 100}%` }} /></div>
-            <button type="button" onClick={() => (cancel.current = true)}>Cancel</button>
+            <span>{t("Saving your film")}</span>
+            <div role="progressbar" aria-label={t("Saving your film")} aria-valuenow={Math.round(saving * 100)}><i style={{ width: `${saving * 100}%` }} /></div>
+            <button type="button" onClick={() => (cancel.current = true)}>{t("Cancel")}</button>
           </div>
         )}
       </div>
       <div className="filmset">
-        <label>Name<input className="field" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} /></label>
-        <label>Show what was built<Switch label="Show what was built" on={titles} onChange={setTitles} /></label>
+        <label>{t("Name")}<input className="field" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} /></label>
+        <label>{t("Show what was built")}<Switch label={t("Show what was built")} on={titles} onChange={setTitles} /></label>
         <span className="grow" />
-        <Button size="big" tone="accent" icon={Download} disabled={!film || saving !== null} onClick={() => void save()}>Save as a video</Button>
+        <Button size="big" tone="accent" icon={Download} disabled={!film || saving !== null} onClick={() => void save()}>{t("Save as a video")}</Button>
       </div>
     </>
   );

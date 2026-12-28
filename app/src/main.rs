@@ -30,7 +30,7 @@ static MINIMIZE_TO_TRAY: AtomicBool = AtomicBool::new(true);
 #[tauri::command]
 async fn call(app: AppHandle, cmd: String, args: Value) -> Result<Value, Error> {
     tauri::async_runtime::spawn_blocking(move || match cmd.as_str() {
-        "pick_folder" => Ok(json!(app.dialog().file().set_title("Choose your project folder").blocking_pick_folder().and_then(|p| p.into_path().ok()))),
+        "pick_folder" => Ok(json!(app.dialog().file().set_title(args["title"].as_str().unwrap_or("Choose your project folder")).blocking_pick_folder().and_then(|p| p.into_path().ok()))),
         "save_file" => save_file(&app, &args),
         "reveal" => {
             let root = api::opened(&app.state::<Arc<App>>(), args["path"].as_str().unwrap_or(""))?;
@@ -45,7 +45,7 @@ async fn call(app: AppHandle, cmd: String, args: Value) -> Result<Value, Error> 
         }
         "launch_agent" => launch_agent(&app, &args),
         "notify" => send_notification(&args),
-        "shell_settings" => shell_settings(&app, &args["settings"]),
+        "shell_settings" => shell_settings(&app, &args["settings"], &args["words"]),
         "hide_quick" => {
             if let Some(w) = app.get_webview_window("quick") {
                 let _ = w.hide();
@@ -99,14 +99,24 @@ fn send_notification(args: &Value) -> Result<Value, Error> {
 fn save_file(app: &AppHandle, args: &Value) -> Result<Value, Error> {
     let name = args["name"].as_str().unwrap_or("file");
     let ext = name.rsplit('.').next().unwrap_or("");
-    let picked = app.dialog().file().set_title("Save").set_file_name(name).add_filter(ext.to_uppercase(), &[ext]).blocking_save_file();
+    let picked = app.dialog().file().set_title(args["title"].as_str().unwrap_or("Save")).set_file_name(name).add_filter(ext.to_uppercase(), &[ext]).blocking_save_file();
     let Some(path) = picked.and_then(|p| p.into_path().ok()) else { return Ok(Value::Null) };
     let data = base64::engine::general_purpose::STANDARD.decode(args["data"].as_str().unwrap_or("")).map_err(plain)?;
     std::fs::write(&path, data).map_err(plain)?;
     Ok(json!(path))
 }
 
-fn shell_settings(app: &AppHandle, s: &Value) -> Result<Value, Error> {
+/// The tray menu, in the language the interface speaks.
+fn tray_menu(app: &AppHandle, open: &str, quit: &str) -> tauri::Result<Menu<tauri::Wry>> {
+    let open = MenuItem::with_id(app, "open", open, true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit", quit, true, None::<&str>)?;
+    Menu::with_items(app, &[&open, &quit])
+}
+
+fn shell_settings(app: &AppHandle, s: &Value, words: &Value) -> Result<Value, Error> {
+    if let (Some(tray), Some(open), Some(quit)) = (app.tray_by_id("main"), words["open"].as_str(), words["quit"].as_str()) {
+        let _ = tray.set_menu(tray_menu(app, open, quit).ok());
+    }
     let theme = match s["theme"].as_str() {
         Some("light") => Some(Theme::Light),
         Some("dark") => Some(Theme::Dark),
@@ -230,10 +240,8 @@ fn main() {
                 .visible(false);
             let w = guarded(b).build()?;
             // System tray icon so closing the window can keep Niobium quietly available.
-            let open_i = MenuItem::with_id(app, "open", "Open Niobium", true, None::<&str>)?;
-            let quit_i = MenuItem::with_id(app, "quit", "Quit Niobium", true, None::<&str>)?;
-            let menu = Menu::with_items(app, &[&open_i, &quit_i])?;
-            let mut tray = TrayIconBuilder::new()
+            let menu = tray_menu(app.handle(), "Open Niobium", "Quit Niobium")?;
+            let mut tray = TrayIconBuilder::with_id("main")
                 .menu(&menu)
                 .tooltip("Niobium")
                 .show_menu_on_left_click(false)

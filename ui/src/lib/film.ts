@@ -1,4 +1,5 @@
 import type { Beat } from "./types";
+import { locale, t as tr, tn } from "./i18n";
 
 /**
  * The build film: a niobium crystal that grows with the project. Every frame is
@@ -58,8 +59,8 @@ export function buildFilm(beats: Beat[], name: string, about: string): Film {
   const xs = nodes.flatMap((n) => [n.x - n.r, n.x + n.r]).concat(0);
   const ys = nodes.flatMap((n) => [n.y - n.r, n.y + n.r]).concat(0);
   const count = (f: (b: Beat) => boolean) => beats.filter(f).length;
-  const p = (n: number, s: string) => (n ? `${n} ${s}${n === 1 ? "" : "s"}` : "");
-  const day = (s?: string) => (s ? new Date(s).toLocaleDateString("en", { month: "long", day: "numeric", year: "numeric" }) : "");
+  const p = (n: number, one: string, many: string) => (n ? tn(n, one, many) : "");
+  const day = (s?: string) => (s ? new Date(s).toLocaleDateString(locale(), { month: "long", day: "numeric", year: "numeric" }) : "");
   return {
     nodes,
     path,
@@ -67,7 +68,7 @@ export function buildFilm(beats: Beat[], name: string, about: string): Film {
     box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)],
     name,
     about,
-    stats: [p(count((b) => b.kind === "change" && b.status !== "undone"), "change"), p(count((b) => b.kind === "decision"), "decision"), p(count((b) => b.kind === "attempt"), "lesson"), p(new Set(beats.map((b) => b.agent).filter(Boolean)).size, "agent")].filter(Boolean),
+    stats: [p(count((b) => b.kind === "change" && b.status !== "undone"), "{n} change", "{n} changes"), p(count((b) => b.kind === "decision"), "{n} decision", "{n} decisions"), p(count((b) => b.kind === "attempt"), "{n} lesson", "{n} lessons"), p(new Set(beats.map((b) => b.agent).filter(Boolean)).size, "{n} agent", "{n} agents")].filter(Boolean),
     from: day(beats[0]?.at),
     to: day(beats.at(-1)?.at),
   };
@@ -252,9 +253,10 @@ export function drawFilm(c: CanvasRenderingContext2D, f: Film, t: number, titles
   if (idx >= 0 && out < 1) {
     const age = t - cur.at;
     const k = ease(age / 0.32) * (1 - out);
-    const kind = cur.b.kind === "decision" ? "Decided" : cur.b.kind === "attempt" ? "Didn't work" : cur.b.status === "undone" ? "Tried, then undone" : cur.b.status === "failed" ? "Sent back" : "Built";
-    const color = cur.b.kind === "decision" ? NIGHT.ink : kind === "Built" ? NIGHT.ice : NIGHT.quiet;
-    const day = new Date(cur.b.at).toLocaleDateString("en", { month: "long", day: "numeric" });
+    const built = cur.b.kind !== "decision" && cur.b.kind !== "attempt" && cur.b.status !== "undone" && cur.b.status !== "failed";
+    const kind = cur.b.kind === "decision" ? tr("Decided") : cur.b.kind === "attempt" ? tr("Didn't work") : cur.b.status === "undone" ? tr("Tried, then undone") : cur.b.status === "failed" ? tr("Sent back") : tr("Built");
+    const color = cur.b.kind === "decision" ? NIGHT.ink : built ? NIGHT.ice : NIGHT.quiet;
+    const day = new Date(cur.b.at).toLocaleDateString(locale(), { month: "long", day: "numeric" });
     say(kind, 130, H / 2 - 46, 34, 620, color, k);
     if (titles) say(cur.b.title, 130, H / 2 + 26 + (1 - ease(age / 0.32)) * 22, 60, 680, NIGHT.ink, k, W * 0.36, 4);
     say(day, 130, H - 110, 30, 500, NIGHT.quiet, 1 - out, 700, 1);
@@ -264,8 +266,8 @@ export function drawFilm(c: CanvasRenderingContext2D, f: Film, t: number, titles
     const a = ease((t - outAt - 1.1) / 0.9);
     let y = say(f.name, 130, H / 2 - 120 + (1 - a) * 26, 92, 700, NIGHT.ink, a, W * 0.42, 2);
     y = say(f.stats.join(", "), 134, y + 4, 40, 520, NIGHT.soft, ease((t - outAt - 1.4) / 0.9), W * 0.4, 2);
-    say(f.from === f.to ? f.from : `${f.from} to ${f.to}`, 134, y + 14, 30, 450, NIGHT.quiet, ease((t - outAt - 1.6) / 0.9), W * 0.4, 2);
-    say("Made with Niobium", 130, H - 110, 28, 520, NIGHT.quiet, ease((t - outAt - 2) / 0.9), 700, 1);
+    say(f.from === f.to ? f.from : tr("{from} to {to}", { from: f.from, to: f.to }), 134, y + 14, 30, 450, NIGHT.quiet, ease((t - outAt - 1.6) / 0.9), W * 0.4, 2);
+    say(tr("Made with Niobium"), 130, H - 110, 28, 520, NIGHT.quiet, ease((t - outAt - 2) / 0.9), 700, 1);
   }
 }
 

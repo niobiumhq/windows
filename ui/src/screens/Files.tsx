@@ -4,7 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { call } from "../lib/api";
 import { arrive, radius, spring } from "../lib/motion";
 import { complain, entry, open, useStore } from "../lib/store";
-import { part, plural } from "../lib/text";
+import { part } from "../lib/text";
+import { locale, t, tn } from "../lib/i18n";
 import type { Entry, FileStory, Snapshot } from "../lib/types";
 import { Inline } from "../parts/Markdown";
 import { Empty, Mark, Page, Reading, Status } from "../parts/ui";
@@ -103,7 +104,7 @@ export function Files({ snap }: { snap: Snapshot }) {
 
   const tree = useMemo(() => buildTree(shown), [shown]);
 
-  if (files && !files.length) return <Page title="Files"><Empty title="No files to explain yet">This works once the project has a saved history. You can start one in Settings.</Empty></Page>;
+  if (files && !files.length) return <Page title={t("Files")}><Empty title={t("No files to explain yet")}>{t("This works once the project has a saved history. You can start one in Settings.")}</Empty></Page>;
 
   const toggleDir = (path: string) => setOpenDirs((d) => ({ ...d, [path]: !d[path] }));
   const searching = q.trim().length > 0;
@@ -118,7 +119,7 @@ export function Files({ snap }: { snap: Snapshot }) {
               <motion.span className="tree-chev" animate={{ rotate: expanded ? 90 : 0 }} transition={spring.quick}><ChevronRight size={12} strokeWidth={1.75} aria-hidden /></motion.span>
               {expanded ? <FolderOpen size={16} strokeWidth={1.75} className="tree-ico" aria-hidden /> : <Folder size={16} strokeWidth={1.75} className="tree-ico" aria-hidden />}
               <span className="clip grow">{n.name}</span>
-              {n.notes > 0 && <small aria-label={plural(n.notes, "note")}>{n.notes}</small>}
+              {n.notes > 0 && <small aria-label={tn(n.notes, "{n} note", "{n} notes")}>{n.notes}</small>}
             </button>
             {expanded && <div className="tree-kids">{renderNodes(n.children, depth + 1)}</div>}
           </div>
@@ -129,7 +130,7 @@ export function Files({ snap }: { snap: Snapshot }) {
           {n.path === file && <motion.i className="thumb" layoutId="file" transition={spring.quick} style={{ borderRadius: radius[2] }} />}
           <FileText size={16} strokeWidth={1.75} className="tree-ico" aria-hidden />
           <span className="clip grow">{n.name}</span>
-          {n.notes > 0 && <small aria-label={plural(n.notes, "note")}>{n.notes}</small>}
+          {n.notes > 0 && <small aria-label={tn(n.notes, "{n} note", "{n} notes")}>{n.notes}</small>}
         </button>
       );
     });
@@ -139,34 +140,34 @@ export function Files({ snap }: { snap: Snapshot }) {
   return (
     <div className="split">
       <div className="browse">
-        <label><Search size={16} strokeWidth={1.75} aria-hidden /><input placeholder="Find a file" aria-label="Find a file" value={q} onChange={(e) => setQ(e.target.value)} /></label>
-        <button type="button" className="link" aria-pressed={every} onClick={() => setEvery(!every)}>{every ? "Only files with notes" : "Show all files"}</button>
-        <nav aria-label="Files" className="tree">
+        <label><Search size={16} strokeWidth={1.75} aria-hidden /><input placeholder={t("Find a file")} aria-label={t("Find a file")} value={q} onChange={(e) => setQ(e.target.value)} /></label>
+        <button type="button" className="link" aria-pressed={every} onClick={() => setEvery(!every)}>{every ? t("Only files with notes") : t("Show all files")}</button>
+        <nav aria-label={t("Files")} className="tree">
           {renderNodes(tree)}
-          {files && !shown.length && <p className="soft">No file has “{q}” in its name.</p>}
+          {files && !shown.length && <p className="soft">{t("No file has “{q}” in its name.", { q })}</p>}
         </nav>
       </div>
       <div className="page">
         <div className="inner story">
-          <h1 className="sub">Why is it like this?</h1>
-          {!story && <Reading>Reading the project's files</Reading>}
+          <h1 className="sub">{t("Why is it like this?")}</h1>
+          {!story && <Reading>{t("Reading the project's files")}</Reading>}
           {story && story.file === file && (
             <div key={file}>
               <motion.div {...arrive(0)}>
                 <h2 className="title">{file.slice(slash)}</h2>
                 <p className="soft">
                   {slash > 0 && <span className="mono">{file.slice(0, slash)} </span>}
-                  {story.changes.length + story.decisions.length === 0 ? "No agent has explained this file yet." : `Shaped by ${[story.decisions.length && plural(story.decisions.length, "decision"), story.changes.length && plural(story.changes.length, "change")].filter(Boolean).join(" and ")}.`}
+                  {story.changes.length + story.decisions.length === 0 ? t("No agent has explained this file yet.") : t("Shaped by {list}.", { list: [story.decisions.length && tn(story.decisions.length, "{n} decision", "{n} decisions"), story.changes.length && tn(story.changes.length, "{n} change", "{n} changes")].filter(Boolean).join(` ${t("and")} `) })}
                 </p>
               </motion.div>
-              {story.rules.map((r) => <motion.p key={r} {...arrive(1)} className="ruled"><b>Red line</b><span><Inline text={r} /></span></motion.p>)}
-              <Group title="Decisions behind it" list={pick(story.decisions)} text={(e) => part.chosen(e) || part.why(e)} i={1} />
-              <Group title="What changed it" list={pick(story.changes)} text={(e) => part.why(e) || part.what(e)} i={3} />
-              <Group title="Tried and dropped" list={pick(story.attempts)} text={part.failed} i={5} />
+              {story.rules.map((r) => <motion.p key={r} {...arrive(1)} className="ruled"><b>{t("Red line")}</b><span><Inline text={r} /></span></motion.p>)}
+              <Group title={t("Decisions behind it")} list={pick(story.decisions)} text={(e) => part.chosen(e) || part.why(e)} i={1} />
+              <Group title={t("What changed it")} list={pick(story.changes)} text={(e) => part.why(e) || part.what(e)} i={3} />
+              <Group title={t("Tried and dropped")} list={pick(story.attempts)} text={part.failed} i={5} />
               {(story.unknown > 0 || story.first) && (
                 <motion.p {...arrive(6)} className="hint">
-                  {story.first && `First appeared in “${story.first.title}”, ${new Date(story.first.time * 1000).toLocaleDateString("en", { month: "long", day: "numeric", year: "numeric" })}.`}
-                  {story.unknown > 0 && ` ${plural(story.unknown, "older change")} without notes.`}
+                  {story.first && t("First appeared in “{title}”, {date}.", { title: story.first.title, date: new Date(story.first.time * 1000).toLocaleDateString(locale(), { month: "long", day: "numeric", year: "numeric" }) })}
+                  {story.unknown > 0 && ` ${tn(story.unknown, "{n} older change without notes.", "{n} older changes without notes.")}`}
                 </motion.p>
               )}
             </div>

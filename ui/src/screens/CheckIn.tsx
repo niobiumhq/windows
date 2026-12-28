@@ -4,7 +4,8 @@ import { useMemo, useRef, useState } from "react";
 import { call, isDesktop } from "../lib/api";
 import { spring } from "../lib/motion";
 import { act, complain, refresh, set, toast, useStore } from "../lib/store";
-import { agentName, ago, options, part, plural, steps, waiting } from "../lib/text";
+import { t, tn } from "../lib/i18n";
+import { agentName, ago, options, part, steps, waiting } from "../lib/text";
 import type { Entry, Snapshot } from "../lib/types";
 import { Sides, Steps, WentWrong } from "../parts/Answer";
 import { Inline, Markdown } from "../parts/Markdown";
@@ -66,7 +67,7 @@ function Walkthrough({ snap }: { snap: Snapshot }) {
     if (r) {
       setLog((l) => [...l, { kind: "note", title: text }]);
       setNote("");
-      toast("Note added to your check-in.", "plain");
+      toast(t("Note added to your check-in."), "plain");
     }
   };
 
@@ -103,7 +104,7 @@ function Walkthrough({ snap }: { snap: Snapshot }) {
     try {
       await navigator.clipboard.writeText(handoff).catch(() => {});
       await call("launch_agent", { path: snap.root, tool: launchTool });
-      toast("Prompt copied and agent opened.", "ok");
+      toast(t("Prompt copied and agent opened."), "ok");
     } catch (e) {
       complain(e);
     }
@@ -112,12 +113,12 @@ function Walkthrough({ snap }: { snap: Snapshot }) {
   return (
     <>
       <motion.div className="full-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={spring.quick} aria-hidden />
-      <motion.div ref={ref} className="full" role="dialog" aria-modal aria-label="Guided check-in" tabIndex={-1} initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.98 }} transition={spring.open}>
+      <motion.div ref={ref} className="full" role="dialog" aria-modal aria-label={t("Guided check-in")} tabIndex={-1} initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.98 }} transition={spring.open}>
         <div className="full-in">
           <header className="topbar">
-            <Button tone="quiet" icon={ChevronLeft} aria-label="Close check-in" title="Back to Home (Esc)" onClick={close}>Home</Button>
-            <div className="legs" role="img" aria-label={done ? "Everything is answered" : `Step ${idx + 1} of ${queue.length}`}>{queue.map((q, i) => <i key={q.id} data-state={i < idx ? "past" : i === idx ? "now" : undefined} />)}</div>
-            {done ? <span /> : <Button tone="quiet" onClick={() => advance()}>Skip for now</Button>}
+            <Button tone="quiet" icon={ChevronLeft} aria-label={t("Close check-in")} title={`${t("Back to {place}", { place: t("Home") })} (Esc)`} onClick={close}>{t("Home")}</Button>
+            <div className="legs" role="img" aria-label={done ? t("Everything is answered") : t("Step {at} of {of}", { at: idx + 1, of: queue.length })}>{queue.map((q, i) => <i key={q.id} data-state={i < idx ? "past" : i === idx ? "now" : undefined} />)}</div>
+            {done ? <span /> : <Button tone="quiet" onClick={() => advance()}>{t("Skip for now")}</Button>}
           </header>
           <div className="full-page">
             {!done && cur ? (
@@ -131,27 +132,27 @@ function Walkthrough({ snap }: { snap: Snapshot }) {
             ) : (
               <motion.div className="checkin-done" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={spring.move}>
                 <Tick size={96} />
-                <h2 className="huge">All checked in</h2>
-                <p className="lead soft">{log.length ? `You went through ${plural(log.length, "item")}. Add any final thought, then hand this message to your next agent.` : "Nothing was waiting. You can still leave a thought for your next agent."}</p>
+                <h2 className="huge">{t("All checked in")}</h2>
+                <p className="lead soft">{log.length ? tn(log.length, "You went through {n} item. Add any final thought, then hand this message to your next agent.", "You went through {n} items. Add any final thought, then hand this message to your next agent.") : t("Nothing was waiting. You can still leave a thought for your next agent.")}</p>
                 <div className="checkin-note">
-                  <input className="field" placeholder="Add a quick note for the next agent (optional)" value={note} onChange={(e) => setNote(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void addNote()} />
-                  <Button disabled={!note.trim()} onClick={() => void addNote()}>Add note</Button>
+                  <input className="field" placeholder={t("Add a quick note for the next agent (optional)")} value={note} onChange={(e) => setNote(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void addNote()} />
+                  <Button disabled={!note.trim()} onClick={() => void addNote()}>{t("Add note")}</Button>
                 </div>
                 <section className="sheet checkin-summary">
-                  <pre tabIndex={0} aria-label="Message for your agent">{handoff}</pre>
+                  <pre tabIndex={0} aria-label={t("Message for your agent")}>{handoff}</pre>
                 </section>
                 <div className="acts">
-                  <CopyButton size="big" label="Copy message for agent" text={handoff} />
-                  {isDesktop && launchTool && <Button size="big" icon={Rocket} onClick={() => void launch()}>Open {launchTool}</Button>}
-                  <Button size="big" tone="quiet" onClick={() => (void refresh(), close())}>Done</Button>
+                  <CopyButton size="big" label={t("Copy message for agent")} text={handoff} />
+                  {isDesktop && launchTool && <Button size="big" icon={Rocket} onClick={() => void launch()}>{t("Open {tool}", { tool: launchTool })}</Button>}
+                  <Button size="big" tone="quiet" onClick={() => (void refresh(), close())}>{t("Done")}</Button>
                 </div>
               </motion.div>
             )}
           </div>
           {!done && cur && cur.kind === "change" && !failing && (
             <motion.div className="dock glass" initial={{ opacity: 0, y: 40, x: "-50%" }} animate={{ opacity: 1, y: 0, x: "-50%" }} transition={spring.move}>
-              <Button size="big" tone="quiet" onClick={() => setFailing(true)}>Doesn't work</Button>
-              <Button size="big" tone="ok" icon={Check} disabled={busy} onClick={() => void markWorks()}>Works</Button>
+              <Button size="big" tone="quiet" onClick={() => setFailing(true)}>{t("Doesn't work")}</Button>
+              <Button size="big" tone="ok" icon={Check} disabled={busy} onClick={() => void markWorks()}>{t("Works")}</Button>
             </motion.div>
           )}
         </div>
@@ -171,7 +172,7 @@ function ChangeStep({ e, failing, setFailing, onFailed }: { e: Entry; failing: b
         {part.what(e) && <div className="lead soft"><Markdown text={part.what(e)} /></div>}
         {failing ? <WentWrong e={e} back={() => setFailing(false)} sent={onFailed} /> : <Steps list={steps(part.check(e))} />}
       </div>
-      {shot && <div className="pane"><Picture url={shot.url!} alt="Screenshot from the agent" /></div>}
+      {shot && <div className="pane"><Picture url={shot.url!} alt={t("Screenshot from the agent")} /></div>}
     </div>
   );
 }
@@ -180,7 +181,7 @@ function DecisionStep({ e, busy, onPick }: { e: Entry; busy: boolean; onPick: (c
   const opts = options(e);
   return (
     <div>
-      <p className="hint">{agentName(e.agent)} asks</p>
+      <p className="hint">{t("{agent} asks", { agent: agentName(e.agent) })}</p>
       <h2 className="huge">{e.title}</h2>
       {part.why(e) && <div className="lead soft"><Markdown text={part.why(e)} /></div>}
       <div className="versus">
@@ -189,11 +190,11 @@ function DecisionStep({ e, busy, onPick }: { e: Entry; busy: boolean; onPick: (c
             <h3>{o.name}</h3>
             <Sides o={o} />
             <span className="grow" />
-            <Button size="big" disabled={busy} onClick={() => onPick(o.name)}>Choose this</Button>
+            <Button size="big" disabled={busy} onClick={() => onPick(o.name)}>{t("Choose this")}</Button>
           </div>
         ))}
       </div>
-      {part.advice(e) && <p className="hint"><b>{agentName(e.agent)} suggests:</b> <Inline text={part.advice(e)} /></p>}
+      {part.advice(e) && <p className="hint"><b>{t("{agent} suggests", { agent: agentName(e.agent) })}:</b> <Inline text={part.advice(e)} /></p>}
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import type { ApiError } from "./types";
+import { msg, t } from "./i18n";
 
 export const isDesktop = "__TAURI_INTERNALS__" in window;
 
@@ -7,7 +8,7 @@ export function asError(e: unknown): ApiError {
     const x = e as ApiError;
     return { code: x.code ?? "unknown", message: String(x.message), details: x.details };
   }
-  return { code: "unknown", message: typeof e === "string" ? e : "Something unexpected happened. Please try again." };
+  return { code: "unknown", message: typeof e === "string" ? e : t("Something unexpected happened. Please try again.") };
 }
 
 /** Calls the core. Shell commands (dialogs, opening folders) use the same door. */
@@ -24,7 +25,7 @@ export async function call<T = unknown>(cmd: string, args: Record<string, unknow
   try {
     r = await fetch(`/api/${cmd}`, { method: "POST", body: JSON.stringify(args) });
   } catch {
-    throw { code: "offline", message: "The app's engine isn't answering." } satisfies ApiError;
+    throw { code: "offline", message: msg("The app's engine isn't answering.") } satisfies ApiError;
   }
   const v = await r.json();
   if (!r.ok) throw asError(v);
@@ -62,7 +63,7 @@ export async function fileToBase64(f: Blob): Promise<string> {
   return new Promise((done, fail) => {
     const r = new FileReader();
     r.onload = () => done(String(r.result).split(",")[1] ?? "");
-    r.onerror = () => fail(asError("That file couldn't be read."));
+    r.onerror = () => fail(asError(t("That file couldn't be read.")));
     r.readAsDataURL(small);
   });
 }

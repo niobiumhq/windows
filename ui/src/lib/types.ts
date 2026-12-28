@@ -118,6 +118,8 @@ export type Settings = {
   launchTool: string;
   minimizeToTray: boolean;
   autoSync: boolean;
+  /** Unset or "system" follows Windows. */
+  language?: string;
 };
 export type Known = { root: string; name: string; opened: string; exists: boolean };
 export type Boot = { projects: Known[]; settings: Partial<Settings>; version: string; os: string };
