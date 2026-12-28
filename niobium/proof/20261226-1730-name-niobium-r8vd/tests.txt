@@ -1,0 +1,12 @@
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.08s
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.49s
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.66s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+✓ built in 850ms
+      Tests  7 passed (7)
+  ✘  25 e2e/screens.spec.ts:244:1 › a thousand entries: Home is there within a second (4.1s)
+    test-results/screens-a-thousand-entries-Home-is-there-within-a-second/test-failed-1.png
+  1 failed
+  27 passed (1.4m)
+Browser tests: the 1,000-entry speed test failed on the first run (not in the saved tail). Second run: 28 passed, Home in 907 ms.

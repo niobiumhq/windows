@@ -1,0 +1,7 @@
+cargo test -p niobium-core     63 passed, 0 failed
+npx vitest run src              7 passed, 0 failed
+npx playwright test            26 passed, 0 failed
+
+The browser tests go through every feature. They include an accessibility check
+of every screen in light and dark, and answering from Home in four window sizes.
+Not tested here: a real Windows 11 computer.

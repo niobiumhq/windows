@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Habit Garden</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Habit Garden</h1>
+      <p id="date"></p>
+    </header>
+
+    <!--@weekly-->
+    <section id="week" aria-label="This week"></section>
+    <!--@/weekly-->
+
+    <section id="garden" aria-label="Your habits"></section>
+
+    <form id="add">
+      <input id="name" placeholder="A new habit, like “Read 10 pages”" aria-label="New habit" autocomplete="off">
+      <button>Plant it</button>
+    </form>
+
+    <footer>
+      <p>Everything stays on this computer.</p>
+    </footer>
+  </main>
+
+  <script src="storage.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

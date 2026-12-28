@@ -1,0 +1,36 @@
+{
+  "$schema": "../ui/node_modules/@tauri-apps/cli/config.schema.json",
+  "productName": "Niobium",
+  "identifier": "io.github.natekk8.niobium-context",
+  "build": {
+    "beforeBuildCommand": { "script": "npm run build", "cwd": "../ui" },
+    "beforeDevCommand": { "script": "npm run dev", "cwd": "../ui" },
+    "devUrl": "http://localhost:1420",
+    "frontendDist": "../ui/dist"
+  },
+  "app": {
+    "windows": [],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src blob:; connect-src 'self' ipc: http://ipc.localhost; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'",
+      "dangerousDisableAssetCspModification": ["style-src"],
+      "freezePrototype": false
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "publisher": "Niobium",
+    "homepage": "https://github.com/natekk8/context",
+    "license": "MIT",
+    "licenseFile": "../LICENSE",
+    "copyright": "MIT licence",
+    "category": "DeveloperTool",
+    "shortDescription": "The memory of your AI-coded project",
+    "icon": ["icons/32x32.png", "icons/64x64.png", "icons/128x128.png", "icons/icon.icns", "icons/icon.ico"],
+    "resources": { "../THIRD_PARTY.md": "THIRD_PARTY.md", "../LICENSE": "LICENSE.txt" },
+    "windows": {
+      "webviewInstallMode": { "type": "embedBootstrapper", "silent": true },
+      "nsis": { "installMode": "currentUser", "installerIcon": "icons/icon.ico" }
+    }
+  }
+}
