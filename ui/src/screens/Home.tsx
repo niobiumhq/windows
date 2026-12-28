@@ -7,7 +7,7 @@ import { act, complain, get, getNewest, go, open, refresh, set, toast, useStore 
 import { fromCore, msg, t, tn } from "../lib/i18n";
 import { agentName, ago, nextTask, options, part, plan, SIZE, steps, typeName, waiting } from "../lib/text";
 import type { Audit, Entry, Snapshot } from "../lib/types";
-import { Sides, Steps, WentWrong } from "../parts/Answer";
+import { clearSteps, Sides, Steps, WentWrong } from "../parts/Answer";
 import { placeOnLine, ProjectLine } from "../parts/Line";
 import { Inline, Markdown } from "../parts/Markdown";
 import { Picture, useProof } from "../parts/Proof";
@@ -148,6 +148,7 @@ function Stage({ pile, e, snap, at, of, flip, hold, won }: { pile: Pile; e: Entr
     setTicked(false);
     won(false);
     if (!r) return;
+    clearSteps(e.id);
     toast(t("Great. It's part of your project now."), "ok", {
       undo: async () => {
         try {
@@ -209,7 +210,7 @@ function CheckStage({ e, failing, setFailing, works, pager }: { e: Entry; failin
               <motion.div key="c" initial={{ opacity: 0, x: -32 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -32 }} transition={spring.move}>
                 <h2>{e.title}</h2>
                 <div className="soft"><Markdown text={part.what(e)} /></div>
-                <Steps list={steps(part.check(e))} />
+                <Steps id={e.id} list={steps(part.check(e))} />
                 {!shot && e.proof.length > 0 && <button type="button" className="link" onClick={() => open(e.id, "home")}>{t("Show proof")}</button>}
               </motion.div>
             )}

@@ -129,6 +129,7 @@ function OneScreenSetup({ info, reload }: { info: Inspect; reload: () => Promise
     ...Object.fromEntries(TOOLS.map((x) => [x.id, hasAny ? available(x.id) : USUAL.includes(x.id)])),
   });
   const [more, setMore] = useState(false);
+  const [otherTools, setOtherTools] = useState(false);
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
   const [icon, setIcon] = useState("");
@@ -178,16 +179,21 @@ function OneScreenSetup({ info, reload }: { info: Inspect; reload: () => Promise
           </div>
         </div>
 
-        <h2 className="sub">{t("AI tools")} {onComputer.size > 0 && <span className="soft">· {tn(onComputer.size, "{n} found on this computer", "{n} found on this computer")}</span>}</h2>
+        <h2 className="sub">{t("AI tools")} {onComputer.size > 0 && <span className="soft">({tn(onComputer.size, "{n} found on this computer", "{n} found on this computer")})</span>}</h2>
         <div className="group">
-          {tools.map((x) => {
+          {(hasAny && !otherTools ? tools.filter((x) => available(x.id) || !!o[x.id]) : tools).map((x) => {
             const here = onComputer.get(x.id);
             const where = here ? (here.app && here.cli ? t("Installed: app and command line") : here.app ? t("Installed: app") : t("Installed: command line")) : inProject.includes(x.id) ? t("Detected") : "";
             const what = "skill" in x ? t("adds skill to {path}", { path: x.skill }) : t("adds {path}", { path: x.file });
-            return <Toggle key={x.id} title={x.name} text={where ? `${where} · ${what}` : cap(what)} on={!!o[x.id]} set={(v) => put({ [x.id]: v })} />;
+            return <Toggle key={x.id} title={x.name} text={where ? `${where} (${what})` : cap(what)} on={!!o[x.id]} set={(v) => put({ [x.id]: v })} />;
           })}
           <Toggle title={t("Shared AGENTS.md")} text={t("A few lines in AGENTS.md so “continue” is enough")} on={o.instructions} set={(instructions) => put({ instructions })} />
         </div>
+        {hasAny && tools.some((x) => !available(x.id) && !o[x.id]) && (
+          <button type="button" className="link" aria-expanded={otherTools} onClick={() => setOtherTools(!otherTools)}>
+            {otherTools ? t("Hide other tools") : t("Show other tools")}
+          </button>
+        )}
 
         <div>
           <button type="button" className="row-link" aria-expanded={more} onClick={() => setMore(!more)}>
@@ -330,7 +336,7 @@ function Preview({ o, put, plan, stop }: P & { plan: InstallPlan | null; stop: A
         {plan && !plan.files.length && <p className="soft">{t("Everything is already in place.")}</p>}
         {plan?.notes.map((n) => <p key={n} className="slip">{fromCore(n)}</p>)}
         {plan?.has_git && !o.private && (
-          <p className="slip"><b>{t("These notes become part of the project.")}</b> {plan.remote ? parts<ReactNode>("If {remote} is public, anyone can read them.", { remote: <span key="r" className="mono">{plan.remote}</span> }) : t("If you publish the project, anyone can read them.")} {t("You can keep them private one step back.")}</p>
+          <p className="slip"><b>{t("These notes become part of the project.")}</b> {plan.remote ? parts<ReactNode>("If {remote} is public, anyone can read them.", { remote: <span key="r" className="mono">{plan.remote}</span> }) : t("If you publish the project, anyone can read them.")} {t("You can keep them private under history options above.")}</p>
         )}
       </div>
     </>
@@ -358,10 +364,15 @@ function Trust({ info }: { info: Inspect }) {
   useEffect(() => void call<Review>("review", { path: info.root }).then(setR, complain), [info]);
   if (!r) return <Reading>{t("Reading its instructions")}</Reading>;
   const parts: [string, string][] = [...(r.rules.trim() ? [["niobium/RULES.md", r.rules] as [string, string]] : []), ...r.instructions];
+  const ruleCount = r.rules.split("\n").filter((l) => /^\s*[-*]\s+\S/.test(l)).length;
   return (
     <main className="alone">
       <div className="flow steps-flow">
         <Title sub={<>{r.entries > 0 ? tn(r.entries, "“{name}” already has {n} note and instructions that agents follow.", "“{name}” already has {n} notes and instructions that agents follow.", { name: info.name }) : t("“{name}” already has instructions that agents follow.", { name: info.name })} {t("Read them before you trust them, especially if you downloaded the project.")}</>}>{t("Do you know this project?")}</Title>
+        <div className="slip">
+          <b>{t("What you are agreeing to")}</b>
+          <p>{t("Agents opened in this folder will follow {rules} and {files}. Open any file below to read the exact lines.", { rules: tn(ruleCount, "{n} red line", "{n} red lines"), files: tn(r.instructions.length, "{n} instruction file", "{n} instruction files") })}</p>
+        </div>
         <div className="files">
           {parts.map(([path, text], i) => <FileCard key={path} there start={i === 0} f={{ path, group: "project", action: "create", why: path.endsWith("RULES.md") ? msg("Limits for agents") : msg("What agents are told to do"), edited: false, lines: text.trimEnd().split("\n").map((t) => ({ text: t.replace(/\r$/, ""), kept: true, removable: false })) }} />)}
         </div>
