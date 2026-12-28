@@ -89,7 +89,10 @@ export function Proof({ entry, editable }: { entry: Entry; editable?: boolean })
   paste.current = add;
   useEffect(() => {
     if (!editable) return;
-    const on = (e: ClipboardEvent) => e.clipboardData?.files.length && void paste.current([...e.clipboardData.files]);
+    const on = (e: ClipboardEvent) => {
+      if (e.defaultPrevented || (e.target as HTMLElement | null)?.closest("input,textarea,.wrong")) return;
+      if (e.clipboardData?.files.length) void paste.current([...e.clipboardData.files]);
+    };
     document.addEventListener("paste", on);
     return () => document.removeEventListener("paste", on);
   }, [editable]);
@@ -123,7 +126,7 @@ export function Proof({ entry, editable }: { entry: Entry; editable?: boolean })
       {editable && (
         <p className="add">
           {items && !items.length && (waiting(entry) ? t("The agent attached no proof, so look closely when you try this.") : t("No proof was attached."))}{" "}
-          <input ref={input} type="file" hidden multiple accept=".png,.jpg,.jpeg,.webp,.txt,.log" onChange={(e) => (e.target.files && void add([...e.target.files]), (e.target.value = ""))} />
+          <input ref={input} type="file" hidden multiple accept=".png,.jpg,.jpeg,.webp,.txt,.log,.md" onChange={(e) => (e.target.files && void add([...e.target.files]), (e.target.value = ""))} />
           <button type="button" className="link" disabled={busy} onClick={() => input.current?.click()}>{busy ? t("Adding…") : t("Add a screenshot")}</button>{t(", or paste it here.")}
         </p>
       )}

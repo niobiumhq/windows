@@ -1,9 +1,9 @@
 import { AnimatePresence, motion, Reorder, useDragControls } from "motion/react";
 import { Check, Copy, GripVertical, Plus, Trash2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { call } from "../lib/api";
 import { radius, spring } from "../lib/motion";
-import { act, get, open, toast, useStore } from "../lib/store";
+import { act, get, open, remove, toast, useStore } from "../lib/store";
 import { suggest } from "../lib/planner";
 import { fromCore, t as tr } from "../lib/i18n";
 import { agentName, ago, part, plan, SIZE, typeName, waiting } from "../lib/text";
@@ -15,13 +15,20 @@ export function Roadmap({ snap }: { snap: Snapshot }) {
   const p = plan(snap);
   const now = [...p.doing, ...p.check];
   const [order, setOrder] = useState(p.todo.map((t) => t.id));
+  const orderRef = useRef(order);
   const [all, setAll] = useState(false);
   const [kb, setKb] = useState<number>(-1);
   const live = p.todo.map((t) => t.id).join();
-  useEffect(() => setOrder(live ? live.split(",") : []), [live]);
+  useEffect(() => {
+    const next = live ? live.split(",") : [];
+    orderRef.current = next;
+    setOrder(next);
+  }, [live]);
   const byId = new Map(p.todo.map((t) => [t.id, t]));
-  const visible = [...now, ...order.map((id) => byId.get(id)).filter((x): x is Entry => !!x), ...p.done.slice(0, all ? 500 : 5)];
-  const focusedId = kb >= 0 && kb < visible.length ? visible[kb].id : null;
+  const orderedIds = [...order.filter((id) => byId.has(id)), ...p.todo.map((t) => t.id).filter((id) => !order.includes(id))];
+  const visible = [...now, ...orderedIds.map((id) => byId.get(id)!), ...p.done.slice(0, all ? 500 : 5)];
+  const focused = kb >= 0 && kb < visible.length ? visible[kb] : null;
+  const focusedId = focused?.id ?? null;
   const free = () => !document.querySelector("[aria-modal]");
   useKeys({
     j: () => free() && visible.length && (letGo(), setKb((i) => Math.min(visible.length - 1, i + 1))),
@@ -29,13 +36,17 @@ export function Roadmap({ snap }: { snap: Snapshot }) {
     k: () => free() && visible.length && (letGo(), setKb((i) => Math.max(0, i < 0 ? 0 : i - 1))),
     ArrowUp: () => free() && visible.length && (letGo(), setKb((i) => Math.max(0, i < 0 ? 0 : i - 1))),
     Enter: () => free() && focusedId && open(focusedId, "plan"),
-    Delete: () => free() && focusedId && void act("delete_entry", { id: focusedId }, tr("Removed from the plan.")),
+    Delete: () => free() && focused && remove(focused, tr("Removed from the plan.")),
   });
   const save = (ids: string[]) => ids.join() !== live && void act("reorder", { ids });
+  const reorder = (ids: string[]) => {
+    orderRef.current = ids;
+    setOrder(ids);
+  };
   const shift = (i: number, d: number) => {
-    const n = [...order];
+    const n = [...orderedIds];
     [n[i], n[i + d]] = [n[i + d], n[i]];
-    setOrder(n);
+    reorder(n);
     save(n);
   };
   const total = now.length + p.todo.length + p.done.length;
@@ -50,17 +61,17 @@ export function Roadmap({ snap }: { snap: Snapshot }) {
       )}
       <section className="part">
         <h2>{tr("Next")}</h2>
-        {order.length > 0 && (
-          <Reorder.Group axis="y" values={order} onReorder={setOrder} as="ul">
+        {orderedIds.length > 0 && (
+          <Reorder.Group axis="y" values={orderedIds} onReorder={reorder} as="ul">
             <AnimatePresence initial={false}>
-              {order.map((id, i) => {
+              {orderedIds.map((id, i) => {
                 const t = byId.get(id);
-                return t && <Drag key={id} t={t} focused={t.id === focusedId} root={snap.root} onDrop={() => save(order)} shift={(d) => shift(i, d)} first={i === 0} last={i === order.length - 1} />;
+                return t && <Drag key={id} t={t} focused={t.id === focusedId} root={snap.root} onDrop={() => save(orderRef.current)} shift={(d) => shift(i, d)} first={i === 0} last={i === orderedIds.length - 1} />;
               })}
             </AnimatePresence>
           </Reorder.Group>
         )}
-        <Add none={!order.length} />
+        <Add none={!orderedIds.length} />
       </section>
       {p.done.length > 0 && (
         <section className="part">
@@ -125,7 +136,7 @@ function Info({ t }: { t: Entry }) {
     <span className="grow">
       <b>{t.title}</b>
       <small>
-        {t.status === "doing" ? tr("{agent} is working on it", { agent: agentName(t.agent) }) : t.status === "done" && !t.claimed ? `${t.agent ? tr("Finished by {agent}", { agent: agentName(t.agent) }) : tr("Finished")}, ${ago(t.created)}` : [part.wrong(t) && t.status === "todo" && tr("Second try"), tr(SIZE[t.size || "M"]), typeName(t.type), s && s.profile.name].filter(Boolean).join(", ")}
+        {t.status === "doing" ? tr("{agent} is working on it", { agent: agentName(t.agent) }) : t.status === "done" && !t.claimed ? `${t.agent ? tr("Finished by {agent}", { agent: agentName(t.agent) }) : tr("Finished")}, ${ago(t.fields.completed || t.created)}` : [part.wrong(t) && t.status === "todo" && tr("Second try"), tr(SIZE[t.size || "M"]), typeName(t.type), s && s.profile.name].filter(Boolean).join(", ")}
       </small>
     </span>
   );

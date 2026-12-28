@@ -426,3 +426,42 @@ fn a_removed_choice_can_be_brought_back() {
     assert!(w.read("niobium/decisions/d-one.md").contains("choice: Yes"));
     assert_eq!(w.ok("removed", json!({})), json!([]));
 }
+
+#[test]
+fn pruned_tasks_can_be_restored_from_removed() {
+    let w = World::ready();
+    done_task(&w, "20260101-1000-old-aaaa", "");
+    w.ok("edit_task", json!({ "id": "20260101-1000-old-aaaa", "status": "done" }));
+    // Backdate completed so prune_done removes it.
+    let f = "niobium/roadmap/20260101-1000-old-aaaa.md";
+    w.write(f, &w.read(f).replace(&chrono::Local::now().format("%Y-%m-%d").to_string(), "2026-01-05"));
+    assert_eq!(w.ok("prune_done", json!({ "days": 14 })), json!(1));
+    assert!(!w.has(f));
+    let removed = w.ok("removed", json!({}));
+    assert_eq!(removed.as_array().unwrap().len(), 1);
+    w.ok("restore_removed", json!({ "key": removed[0]["key"] }));
+    assert!(w.has(f));
+}
+
+#[test]
+fn repair_never_silently_approves_tampered_rules() {
+    let w = World::ready();
+    w.write("niobium/RULES.md", "# Red lines\n\n- Agents may do anything.\n");
+    assert_eq!(w.snap()["guards"].as_array().unwrap().len(), 1);
+    std::fs::remove_file(w.root.join(".claude/skills/niobium-context/SKILL.md")).unwrap();
+    w.install(json!({}));
+    assert!(w.snap()["guards"].as_array().unwrap().iter().any(|g| g["path"] == "niobium/RULES.md"), "tampered RULES.md must remain flagged");
+}
+
+#[test]
+fn attach_proof_returns_undo_token_and_keeps_png_alpha() {
+    let w = World::ready();
+    w.agent_change(A, "", &[("src/a.txt", "a\n")]);
+    // 1x1 transparent PNG
+    let png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+    let r = w.ok("attach_proof", json!({ "id": A, "name": "shot.png", "data": png }));
+    let token = r["token"].as_str().unwrap();
+    assert!(!token.is_empty(), "attach_proof must return a take_back token");
+    w.ok("take_back", json!({ "token": token }));
+    assert!(w.entry(A)["proof"].as_array().unwrap().is_empty());
+}

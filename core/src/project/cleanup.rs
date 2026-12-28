@@ -63,6 +63,8 @@ impl App {
             };
             if day <= cutoff {
                 if let Ok(text) = fsx::read_text(&fsx::safe_join(root, &e.path)?) {
+                    let removed = Removed { key: fsx::random_hex(8), path: e.path.clone(), title: e.title.clone(), at: now_stamp(), text: text.clone() };
+                    fsx::write_atomic(&self.trash(root).join(format!("{}.json", removed.key)), serde_json::to_string(&removed).unwrap_or_default().as_bytes())?;
                     paths.push(e.path.clone());
                     tx.delete(&e.path, text);
                 }
@@ -109,20 +111,6 @@ impl App {
             let to = b.as_ref().map(|b| b.join(f));
             if !to.is_some_and(|t| t.is_file()) && root.join(f).is_file() {
                 return Err(Error::new("backup", "The backup didn't finish, so nothing was deleted."));
-            }
-        }
-        let mut commit_files = files.clone();
-        if let Ok(Some(g)) = Git::open(root) {
-            if let Ok(Some(h)) = g.head() {
-                if let Ok(tree) = h.tree() {
-                    let _ = g.walk_files(&tree, |p, _, _| {
-                        if g.is_note(&p) {
-                            if let Some(rel) = g.to_project(&p) {
-                                commit_files.push(rel);
-                            }
-                        }
-                    });
-                }
             }
         }
         std::fs::remove_dir_all(&dir)?;

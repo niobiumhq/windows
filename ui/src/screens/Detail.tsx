@@ -7,7 +7,7 @@ import { act, entry as find, get, open, set, useStore, remove } from "../lib/sto
 import { agentName, ago, areaBadges, KIND, options, part, SIZE, steps, TYPES, typeName, waiting, builtText } from "../lib/text";
 import type { Entry } from "../lib/types";
 import { fromCore, msg, t } from "../lib/i18n";
-import { Sides, Steps, WentWrong } from "../parts/Answer";
+import { clearSteps, Sides, Steps, WentWrong } from "../parts/Answer";
 import { Markdown } from "../parts/Markdown";
 import { Proof } from "../parts/Proof";
 import { SuggestionLine } from "../parts/Suggestion";
@@ -200,7 +200,7 @@ function Change({ e, fails }: { e: Entry; fails: boolean }) {
     if (ticked) return;
     setTicked(true);
     await new Promise((r) => setTimeout(r, 480));
-    if (await act("verdict", { id: e.id, works: true }, t("Great. It's part of your project now."))) close();
+    if (await act("verdict", { id: e.id, works: true }, t("Great. It's part of your project now."))) (clearSteps(e.id), close());
     else setTicked(false);
   };
   useEffect(() => {
@@ -234,7 +234,7 @@ function Change({ e, fails }: { e: Entry; fails: boolean }) {
             {failing && isWaiting ? (
               <motion.div className="sect" {...arrive(0)}><WentWrong e={e} back={() => setFailing(false)} sent={() => setFailing(false)} /></motion.div>
             ) : (
-              <Sect title={t("How to check it")} i={3}>{isWaiting ? <Steps list={list} /> : list.length ? <Markdown text={part.check(e)} /> : <p className="soft">{t("The agent left no steps.")}</p>}</Sect>
+              <Sect title={t("How to check it")} i={3}>{isWaiting ? <Steps id={e.id} list={list} /> : list.length ? <Markdown text={part.check(e)} /> : <p className="soft">{t("The agent left no steps.")}</p>}</Sect>
             )}
           </div>
         </div>

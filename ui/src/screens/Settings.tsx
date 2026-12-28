@@ -8,7 +8,7 @@ import { STARTERS } from "../lib/planner";
 import { closeProject, complain, refresh, saveSettings, toast, useStore } from "../lib/store";
 import { ago, SIZE, TYPES, typeName } from "../lib/text";
 import { cap, fromCore, LANGS, msg, NAMES, resolve, t, tn } from "../lib/i18n";
-import type { ApiError, InstallOptions, InstallPlan, Profile, Snapshot } from "../lib/types";
+import type { ApiError, InstallOptions, InstallPlan, Inspect, Profile, Snapshot } from "../lib/types";
 import { Button, Fold, Page, Segmented, Switch, useDialog } from "../parts/ui";
 import { FileCard } from "./Setup";
 import { chooseIcon, ProjectIcon } from "../parts/ProjectIcon";
@@ -151,31 +151,78 @@ function Planner({ profiles }: { profiles: Profile[] }) {
   );
 }
 
+const REPAIR_TOOLS = [
+  ["claude", "Claude Code"],
+  ["codex", "Codex"],
+  ["antigravity", "Antigravity"],
+  ["cursor", "Cursor"],
+  ["copilot", "GitHub Copilot"],
+  ["gemini", "Gemini CLI"],
+] as const;
+
 function Project({ snap }: { snap: Snapshot }) {
   const [plan, setPlan] = useState<InstallPlan | null>(null);
   const [mode, setMode] = useState<"update" | "remove" | null>(null);
   const [keep, setKeep] = useState<string[]>([]);
   const [stop, setStop] = useState<ApiError | null>(null);
   const [del, setDel] = useState(false);
-  const options: InstallOptions = { name: snap.name, about: snap.state.about, first_task: "", rules: [], claude: true, codex: true, antigravity: true, instructions: true, key_guard: false, private: false, removed: {} };
+  const [tools, setTools] = useState<Record<string, boolean>>({ claude: true, codex: true, antigravity: true, cursor: false, copilot: false, gemini: false });
+  const buildOptions = (t: Record<string, boolean>): InstallOptions => ({
+    name: snap.name,
+    about: snap.state.about,
+    first_task: "",
+    rules: [],
+    claude: !!t.claude,
+    codex: !!t.codex,
+    antigravity: !!t.antigravity,
+    cursor: !!t.cursor,
+    copilot: !!t.copilot,
+    gemini: !!t.gemini,
+    instructions: true,
+    key_guard: false,
+    private: false,
+    removed: {},
+  });
+  const loadUpdatePlan = async (t: Record<string, boolean>) => {
+    setStop(null);
+    try {
+      const p = await call<InstallPlan>("install_plan", { path: snap.root, options: buildOptions(t) });
+      setPlan(p);
+    } catch (e) {
+      setStop(asError(e));
+    }
+  };
   const look = async (m: "update" | "remove", force = false) => {
     if (!force && mode === m) return setMode(null);
     setStop(null);
     setPlan(null);
     setMode(m);
     try {
-      const p = await call<InstallPlan>(m === "remove" ? "uninstall_plan" : "install_plan", { path: snap.root, options });
-      setPlan(p);
-      setKeep(p.files.filter((f) => f.edited).map((f) => f.path));
+      if (m === "remove") {
+        const p = await call<InstallPlan>("uninstall_plan", { path: snap.root });
+        setPlan(p);
+        setKeep(p.files.filter((f) => f.edited).map((f) => f.path));
+      } else {
+        const info = await call<Inspect>("inspect", { path: snap.root });
+        const found = new Set([...(info.detected_tools ?? []), ...(info.installed_tools ?? []).map((x) => x.id)]);
+        const next = Object.fromEntries(REPAIR_TOOLS.map(([id]) => [id, found.size ? found.has(id) : ["claude", "codex", "antigravity"].includes(id)]));
+        setTools(next);
+        await loadUpdatePlan(next);
+      }
     } catch (e) {
       setStop(asError(e));
     }
+  };
+  const toggleTool = (id: string) => {
+    const next = { ...tools, [id]: !tools[id] };
+    setTools(next);
+    void loadUpdatePlan(next);
   };
   const run = async () => {
     if (!plan) return;
     try {
       if (mode === "remove") await call("uninstall", { path: snap.root, fingerprint: plan.fingerprint, keep });
-      else await call("install", { path: snap.root, options, fingerprint: plan.fingerprint });
+      else await call("install", { path: snap.root, options: buildOptions(tools), fingerprint: plan.fingerprint });
       toast(mode === "remove" ? t("Removed. Your notes in niobium are still here.") : t("Up to date."));
       setMode(null);
       await refresh();
@@ -209,6 +256,13 @@ function Project({ snap }: { snap: Snapshot }) {
           <div className="item"><span className="grow"><b>{t("Agent instructions")}</b><small>{t("The skill and the lines in AGENTS.md")}</small></span><Button size="small" aria-expanded={mode === "update"} onClick={() => void look("update")}>{t("Repair or update")}</Button><Button size="small" aria-expanded={mode === "remove"} onClick={() => void look("remove")}>{t("Remove")}</Button></div>
           <Fold open={!!mode}>
             <div className="profile one">
+              {mode === "update" && (
+                <div className="picks" role="group" aria-label={t("AI tools")}>
+                  {REPAIR_TOOLS.map(([id, label]) => (
+                    <button key={id} type="button" className="pick" aria-pressed={!!tools[id]} onClick={() => toggleTool(id)}>{label}</button>
+                  ))}
+                </div>
+              )}
               {stop && <p className="slip bad">{fromCore(stop.message)}</p>}
               {plan && !plan.files.length && <p className="slip">{mode === "remove" ? t("Nothing to remove.") : t("Everything is in place and up to date.")}</p>}
               {plan?.files.map((f) => (

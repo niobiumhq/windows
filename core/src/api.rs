@@ -149,7 +149,16 @@ pub fn handle(app: &App, cmd: &str, args: &Value) -> Result<Value> {
             // Files the user was already editing are not committed for them.
             let dirty = Git::open(&r)?.map(|g| g.unsaved(true)).transpose()?.unwrap_or_default();
             let x = installer::install(&app.data, &r, &o, &a.s("fingerprint"))?;
-            app.approve(&r)?;
+            if was_approved {
+                // Repairing instructions must never silently approve an unreviewed change to RULES.md or other files.
+                app.change_record(&r, |rec| {
+                    for (k, v) in &x.guards {
+                        rec.guards.insert(k.clone(), v.clone());
+                    }
+                })?;
+            } else {
+                app.approve(&r)?;
+            }
             if !o.first_task.trim().is_empty() && !app.entries(&r)?.iter().any(|e| e.title == o.first_task.trim()) {
                 app.add_task(&r, &o.first_task, "", "M", "logic", false)?;
             }

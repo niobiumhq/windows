@@ -7,12 +7,12 @@ import { act, complain, refresh, set, toast, useStore } from "../lib/store";
 import { t, tn } from "../lib/i18n";
 import { agentName, ago, options, part, steps, waiting } from "../lib/text";
 import type { Entry, Snapshot } from "../lib/types";
-import { Sides, Steps, WentWrong } from "../parts/Answer";
+import { clearSteps, Sides, Steps, WentWrong } from "../parts/Answer";
 import { Inline, Markdown } from "../parts/Markdown";
 import { Picture, useProof } from "../parts/Proof";
 import { Button, CopyButton, Tick, useDialog } from "../parts/ui";
 
-type SummaryItem = { kind: "works" | "failed" | "decided" | "note"; title: string; detail?: string };
+type SummaryItem = { id?: string; kind: "works" | "failed" | "decided" | "note"; title: string; detail?: string; instead?: string };
 
 export function CheckIn({ snap }: { snap: Snapshot }) {
   const on = useStore((s) => s.checkin);
@@ -49,15 +49,18 @@ function Walkthrough({ snap }: { snap: Snapshot }) {
     setBusy(true);
     const r = await act("verdict", { id: cur.id, works: true });
     setBusy(false);
-    if (r) advance({ kind: "works", title: cur.title });
+    if (r) {
+      clearSteps(cur.id);
+      advance({ id: cur.id, kind: "works", title: cur.title });
+    }
   };
 
-  const pickDecision = async (choice: string) => {
+  const pickDecision = async (choice: string, why = "") => {
     if (!cur || busy) return;
     setBusy(true);
-    const r = await act("decide", { id: cur.id, choice });
+    const r = await act("decide", { id: cur.id, choice, why });
     setBusy(false);
-    if (r) advance({ kind: "decided", title: cur.title, detail: choice });
+    if (r) advance({ id: cur.id, kind: "decided", title: cur.title, detail: why ? `${choice} (${why})` : choice });
   };
 
   const addNote = async () => {
@@ -71,15 +74,32 @@ function Walkthrough({ snap }: { snap: Snapshot }) {
     }
   };
 
+  const activeLog = useMemo(() => {
+    const byId = new Map(snap.entries.map((e) => [e.id, e]));
+    return log.filter((item) => {
+      if (!item.id) return true;
+      const e = byId.get(item.id);
+      if (!e) return false;
+      if (item.kind === "works") return e.status === "works";
+      if (item.kind === "failed") return e.status === "failed";
+      if (item.kind === "decided") return e.status === "decided";
+      return true;
+    });
+  }, [log, snap.entries]);
+
   const handoff = useMemo(() => {
     const lines = ["Check-in summary from Niobium:", ""];
-    const failed = log.filter((x) => x.kind === "failed");
-    const decided = log.filter((x) => x.kind === "decided");
-    const notes = log.filter((x) => x.kind === "note");
-    const works = log.filter((x) => x.kind === "works");
+    const failed = activeLog.filter((x) => x.kind === "failed");
+    const decided = activeLog.filter((x) => x.kind === "decided");
+    const notes = activeLog.filter((x) => x.kind === "note");
+    const works = activeLog.filter((x) => x.kind === "works");
     if (failed.length) {
       lines.push("Didn't work (please fix first):");
-      for (const f of failed) lines.push(`- ${f.title}`);
+      for (const f of failed) {
+        const why = f.detail ? `: ${f.detail}` : "";
+        const tryInstead = f.instead ? ` (try instead: ${f.instead})` : "";
+        lines.push(`- ${f.title}${why}${tryInstead}`);
+      }
       lines.push("");
     }
     if (decided.length) {
@@ -98,7 +118,7 @@ function Walkthrough({ snap }: { snap: Snapshot }) {
     }
     lines.push("Please read niobium/STATE.md, niobium/RULES.md, any waiting notes and new decisions, then continue.");
     return lines.join("\n");
-  }, [log]);
+  }, [activeLog]);
 
   const launch = async () => {
     try {
@@ -124,16 +144,16 @@ function Walkthrough({ snap }: { snap: Snapshot }) {
             {!done && cur ? (
               <motion.div key={cur.id} className="full-body checkin" initial={{ opacity: 0, x: 32 }} animate={{ opacity: 1, x: 0 }} transition={spring.move}>
                 {cur.kind === "change" ? (
-                  <ChangeStep e={cur} failing={failing} setFailing={setFailing} onFailed={() => advance({ kind: "failed", title: cur.title })} />
+                  <ChangeStep e={cur} failing={failing} setFailing={setFailing} onFailed={(info) => advance({ id: cur.id, kind: "failed", title: cur.title, detail: info.reason, instead: info.instead })} />
                 ) : (
-                  <DecisionStep e={cur} busy={busy} onPick={(c) => void pickDecision(c)} />
+                  <DecisionStep e={cur} busy={busy} onPick={(c, why) => void pickDecision(c, why)} />
                 )}
               </motion.div>
             ) : (
               <motion.div className="checkin-done" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={spring.move}>
                 <Tick size={96} />
                 <h2 className="huge">{t("All checked in")}</h2>
-                <p className="lead soft">{log.length ? tn(log.length, "You went through {n} item. Add any final thought, then hand this message to your next agent.", "You went through {n} items. Add any final thought, then hand this message to your next agent.") : t("Nothing was waiting. You can still leave a thought for your next agent.")}</p>
+                <p className="lead soft">{activeLog.length ? tn(activeLog.length, "You went through {n} item. Add any final thought, then hand this message to your next agent.", "You went through {n} items. Add any final thought, then hand this message to your next agent.") : t("Nothing was waiting. You can still leave a thought for your next agent.")}</p>
                 <div className="checkin-note">
                   <input className="field" placeholder={t("Add a quick note for the next agent (optional)")} value={note} onChange={(e) => setNote(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void addNote()} />
                   <Button disabled={!note.trim()} onClick={() => void addNote()}>{t("Add note")}</Button>
@@ -161,7 +181,7 @@ function Walkthrough({ snap }: { snap: Snapshot }) {
   );
 }
 
-function ChangeStep({ e, failing, setFailing, onFailed }: { e: Entry; failing: boolean; setFailing: (v: boolean) => void; onFailed: () => void }) {
+function ChangeStep({ e, failing, setFailing, onFailed }: { e: Entry; failing: boolean; setFailing: (v: boolean) => void; onFailed: (info: { reason: string; instead: string }) => void }) {
   const proof = useProof(e);
   const shot = proof?.find((i) => i.kind === "image");
   return (
@@ -170,15 +190,17 @@ function ChangeStep({ e, failing, setFailing, onFailed }: { e: Entry; failing: b
         <p className="hint">{agentName(e.agent)}, {ago(e.created)}</p>
         <h2 className="huge">{e.title}</h2>
         {part.what(e) && <div className="lead soft"><Markdown text={part.what(e)} /></div>}
-        {failing ? <WentWrong e={e} back={() => setFailing(false)} sent={onFailed} /> : <Steps list={steps(part.check(e))} />}
+        {failing ? <WentWrong e={e} back={() => setFailing(false)} sent={onFailed} /> : <Steps id={e.id} list={steps(part.check(e))} />}
       </div>
       {shot && <div className="pane"><Picture url={shot.url!} alt={t("Screenshot from the agent")} /></div>}
     </div>
   );
 }
 
-function DecisionStep({ e, busy, onPick }: { e: Entry; busy: boolean; onPick: (choice: string) => void }) {
+function DecisionStep({ e, busy, onPick }: { e: Entry; busy: boolean; onPick: (choice: string, why?: string) => void }) {
   const opts = options(e);
+  const [own, setOwn] = useState("");
+  const [why, setWhy] = useState("");
   return (
     <div>
       <p className="hint">{t("{agent} asks", { agent: agentName(e.agent) })}</p>
@@ -190,10 +212,16 @@ function DecisionStep({ e, busy, onPick }: { e: Entry; busy: boolean; onPick: (c
             <h3>{o.name}</h3>
             <Sides o={o} />
             <span className="grow" />
-            <Button size="big" disabled={busy} onClick={() => onPick(o.name)}>{t("Choose this")}</Button>
+            <Button size="big" disabled={busy} onClick={() => onPick(o.name, why.trim())}>{t("Choose this")}</Button>
           </div>
         ))}
+        <div className="option own">
+          <textarea rows={3} placeholder={t("Or something else, in your own words")} aria-label={t("Your own answer")} value={own} onChange={(x) => setOwn(x.target.value)} />
+          <span className="grow" />
+          <Button size="big" tone="accent" disabled={busy || !own.trim()} onClick={() => onPick(own.trim(), why.trim())}>{t("Decide")}</Button>
+        </div>
       </div>
+      <input className="field" aria-label={t("Your reason")} placeholder={t("Optional. It helps future you, and every agent.")} value={why} onChange={(x) => setWhy(x.target.value)} />
       {part.advice(e) && <p className="hint"><b>{t("{agent} suggests", { agent: agentName(e.agent) })}:</b> <Inline text={part.advice(e)} /></p>}
     </div>
   );
