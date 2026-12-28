@@ -201,6 +201,11 @@ pub fn handle(app: &App, cmd: &str, args: &Value) -> Result<Value> {
         }
         "snapshot" => ok(app.snapshot(&a.root()?)?),
         "project_icon" => ok(icon::find(&a.root()?)),
+        "set_icon" => {
+            let file = a.s("file");
+            icon::choose(&a.root()?, (!file.is_empty()).then(|| Path::new(&file)))?;
+            ok(true)
+        }
         "revision" => ok(app.revision(&a.root()?)),
         "audit" => ok(app.audit(&a.root()?)?),
         "files" => ok(app.files(&a.root()?)?),

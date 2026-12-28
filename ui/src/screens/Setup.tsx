@@ -7,6 +7,7 @@ import { complain, openProject, refreshBoot, set, toast, useStore } from "../lib
 import { ago } from "../lib/text";
 import { cap, fromCore, msg, parts, t, tn } from "../lib/i18n";
 import type { ApiError, FilePlan, InstallOptions, InstallPlan, Inspect, Review } from "../lib/types";
+import { chooseIcon } from "../parts/ProjectIcon";
 import { Button, CopyButton, Fold, IconButton, Reading, Switch } from "../parts/ui";
 import { COMMON_RULES } from "./Memory";
 import { useResolvedDark } from "./Settings";
@@ -130,6 +131,7 @@ function OneScreenSetup({ info, reload }: { info: Inspect; reload: () => Promise
   const [more, setMore] = useState(false);
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [icon, setIcon] = useState("");
   const [plan, setPlan] = useState<InstallPlan | null>(null);
   const [stop, setStop] = useState<ApiError | null>(null);
   const put = (p: Partial<InstallOptions>) => setO((x) => ({ ...x, ...p, ...(p.rules && { removed: { ...x.removed, "niobium/RULES.md": [] } }) }));
@@ -146,6 +148,8 @@ function OneScreenSetup({ info, reload }: { info: Inspect; reload: () => Promise
     setBusy(true);
     try {
       await call("install", { path: info.root, options: o, fingerprint: plan.fingerprint });
+      // The picture is a nicety: a bad one must not undo the setup.
+      if (icon) await chooseIcon(info.root, icon).catch(complain);
       setDone(true);
     } catch (e) {
       complain(e);
@@ -165,6 +169,13 @@ function OneScreenSetup({ info, reload }: { info: Inspect; reload: () => Promise
         <div className="form">
           <label>{t("Name")}<input value={o.name} onChange={(e) => put({ name: e.target.value })} /></label>
           <label>{t("In one sentence")}<input autoFocus placeholder={t("What this project is for (optional)")} value={o.about} onChange={(e) => put({ about: e.target.value })} /></label>
+        </div>
+
+        <div className="group">
+          <div className="item">
+            <span className="grow"><b>{t("Project icon")}</b><small className={icon ? "mono" : ""}>{icon || t("Optional. Without one, Niobium looks for it in the project.")}</small></span>
+            <Button size="small" onClick={() => void call<string | null>("pick_image", { title: t("Choose a picture") }).then((file) => file && setIcon(file), complain)}>{t("Choose file")}</Button>
+          </div>
         </div>
 
         <h2 className="sub">{t("AI tools")} {onComputer.size > 0 && <span className="soft">· {tn(onComputer.size, "{n} found on this computer", "{n} found on this computer")}</span>}</h2>

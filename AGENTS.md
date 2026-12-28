@@ -31,6 +31,7 @@ One branch is one task, named in English, such as `fix/plan-row-overflow`. Agent
 5. Never merge into `main`. When `dev` is ready, say so in the chat. The human checks the work in the Niobium app (checks, decisions) and merges.
 
 ## How to work with the human
+- The human answers in the Niobium app while you work, and the app writes those answers into this folder. Never switch branches, stash or discard in the folder the app has open; work in your own `git worktree`. Add the `niobium/` files you wrote one by one, never the whole folder.
 - A question or "let's discuss" means answer and wait. Do not act.
 - Test on this computer and say what was not checked. Never test against the human's own app data.
 - Branches, commits and pull requests are in English. Niobium entries are in the language of `niobium/LANGUAGE.md`.

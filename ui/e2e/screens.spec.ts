@@ -275,9 +275,38 @@ test("a thousand entries: Home is there within a second", async ({ lab, page }) 
 
 test("the corner shows the project's own icon", async ({ lab, page }) => {
   await lab.sample();
-  const corner = page.locator(".project > button .mine");
+  const corner = page.locator(".project > button .project-icon");
   await expect(corner).toHaveText("B");
+  // A style of the same name elsewhere must not stretch it.
+  expect(await corner.boundingBox()).toMatchObject({ width: 24, height: 24 });
   lab.write("public/favicon.svg", `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><rect width="8" height="8"/></svg>`);
   await page.reload();
   await expect(corner).toHaveAttribute("src", /^data:image\/svg\+xml;base64,/);
+});
+
+test("a false alarm about a key can be put away for good", async ({ lab, page }) => {
+  await lab.sample();
+  // Put together here, so that this file is not an alarm itself.
+  lab.write("example.env", `DATABASE_URL=postgres://admin:${["Hunter2", "xyz9!Qp"].join("")}@db.local/app\n`);
+  lab.git(["add", "example.env"]);
+  lab.git(["commit", "-m", "Add an example"]);
+  await page.reload();
+  const alarm = page.getByText("A password or key is in the project's history");
+  await expect(alarm).toBeVisible();
+  await page.getByRole("button", { name: "It's not a real key" }).click();
+  await expect(alarm).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Where did we leave off?" })).toBeVisible();
+  await expect(alarm).toHaveCount(0);
+});
+
+test("a picture chosen in Settings shows in the corner", async ({ lab, page }) => {
+  await lab.sample();
+  lab.write("picked.svg", `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><circle cx="4" cy="4" r="4"/></svg>`);
+  // The test version has no file dialog, so the choice is made the way the button makes it.
+  const done = await page.request.post(`${lab.url}/api/set_icon`, { data: { path: lab.garden, file: join(lab.garden, "picked.svg") } });
+  expect(done.ok()).toBe(true);
+  await page.reload();
+  await expect(page.locator(".project > button img.project-icon")).toBeVisible();
+  expect(lab.list("niobium")).toContain("icon.svg");
 });

@@ -13,7 +13,7 @@ impl App {
             return Ok(false);
         }
         let p = fsx::safe_join(root, "niobium/LANGUAGE.md")?;
-        let _g = self.acting.lock().unwrap();
+        let _g = self.acting.lock().unwrap_or_else(|e| e.into_inner());
         let old = std::fs::read_to_string(&p).ok();
         let text = format!("{name}\n");
         let keep = match &old {
@@ -28,7 +28,7 @@ impl App {
     }
 
     pub fn add_note(&self, root: &Path, text: &str, about: &str) -> Result<Receipt> {
-        let _g = self.acting.lock().unwrap();
+        let _g = self.acting.lock().unwrap_or_else(|e| e.into_inner());
         if text.trim().is_empty() {
             return Err(Error::new("empty", "Write a thought first."));
         }
@@ -51,7 +51,7 @@ impl App {
     }
 
     pub fn add_task(&self, root: &Path, title: &str, detail: &str, size: &str, kind: &str, first: bool) -> Result<Receipt> {
-        let _g = self.acting.lock().unwrap();
+        let _g = self.acting.lock().unwrap_or_else(|e| e.into_inner());
         let title = one_line(title);
         if title.is_empty() {
             return Err(Error::new("empty", "Give the task a short name first."));
@@ -77,7 +77,7 @@ impl App {
     }
 
     pub fn edit_task(&self, root: &Path, id: &str, title: Option<&str>, size: Option<&str>, kind: Option<&str>, status: Option<&str>) -> Result<Receipt> {
-        let _g = self.acting.lock().unwrap();
+        let _g = self.acting.lock().unwrap_or_else(|e| e.into_inner());
         let (e, text) = self.need(root, id)?;
         if e.kind != Kind::Task {
             return Err(Error::new("kind", "That isn't a task."));
@@ -107,7 +107,7 @@ impl App {
     }
 
     pub fn reorder(&self, root: &Path, ids: &[String]) -> Result<Receipt> {
-        let _g = self.acting.lock().unwrap();
+        let _g = self.acting.lock().unwrap_or_else(|e| e.into_inner());
         let mut tx = Tx::new();
         for (i, id) in ids.iter().enumerate() {
             let (e, text) = self.need(root, id)?;

@@ -6,9 +6,10 @@ task: 20261228-2230-project-icon-c6rd
 agent: claude-code
 size: S
 type: ui
-status: needs-check
+status: failed
 proof:
   - niobium/proof/20261228-2235-project-icon-in-corner-q2nm/corner.png
+checked: 2026-12-28T22:54
 ---
 ## Co się zmieniło
 W lewym górnym rogu zamiast logo Niobium jest ikona otwartego projektu.

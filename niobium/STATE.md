@@ -9,10 +9,10 @@ next: 20261228-1749-try-installer-on-windows-t4in
 ## Where we are
 Aplikacja działa i ma cztery języki. Nic nie zostało jeszcze wydane, wersja to 0.1.0.
 
-Pierwsze poprawki po testach z drugą osobą są w `dev` i czekają na Twoje sprawdzenie: szukanie narzędzi AI, ikona projektu, większy obraz na dużych ekranach, odstępy.
+W `dev` czekają na Twoje sprawdzenie: odpowiedzi, które wracają po cofnięciu przez agenta, wybór ikony, przycisk o fałszywym alarmie i drobne poprawki z przeglądu.
 
 ## What is next
-Sprawdzić te poprawki, najlepiej też na telewizorze. Potem instalator na czystym Windowsie, ekran zaufania i wydanie (tylko za Twoją zgodą).
+Sprawdzić te poprawki, telewizor i instalator na czystym Windowsie. Przed wydaniem zdecydować o identyfikatorze aplikacji (zawiera dawne `natekk8`).
 
 ## Watch out
 - Zasady gałęzi i pull requestów są w `AGENTS.md`, zakazy w `niobium/RULES.md`.

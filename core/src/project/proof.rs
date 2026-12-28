@@ -3,7 +3,7 @@ use super::*;
 
 impl App {
     pub fn attach_proof(&self, root: &Path, id: &str, name: &str, bytes: &[u8]) -> Result<Receipt> {
-        let _g = self.acting.lock().unwrap();
+        let _g = self.acting.lock().unwrap_or_else(|e| e.into_inner());
         if bytes.len() > 25_000_000 {
             return Err(Error::new("large", "That file is larger than 25 MB. A smaller screenshot works better."));
         }

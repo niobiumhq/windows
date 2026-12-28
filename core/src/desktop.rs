@@ -52,9 +52,10 @@ const TOAST: &str = "[Windows.UI.Notifications.ToastNotificationManager, Windows
     [void]$text.Item(0).AppendChild($xml.CreateTextNode($env:NIOBIUM_TITLE)); \
     [void]$text.Item(1).AppendChild($xml.CreateTextNode($env:NIOBIUM_BODY)); ";
 
-/// The last line of a notification: put it on the screen.
+/// The last line of a notification: put it on the screen. Windows only shows it
+/// under the name the installer registered, the `identifier` in tauri.conf.json.
 pub const SHOW: &str = "$toast = [Windows.UI.Notifications.ToastNotification]::new($xml); \
-    [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('Niobium').Show($toast)";
+    [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('io.github.natekk8.niobium-context').Show($toast)";
 
 /// One line of ordinary text, short enough for the environment and legal in XML.
 fn one_line(text: &str) -> String {

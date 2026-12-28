@@ -264,7 +264,7 @@ function NextStage({ e, snap, pager }: { e: Entry; snap: Snapshot; pager: ReactN
   const launch = async () => {
     try {
       const text = await load();
-      await navigator.clipboard.writeText(text).catch(() => {});
+      await navigator.clipboard.writeText(text).catch(() => Promise.reject(new Error(t("Couldn't copy the request, so the tool wasn't opened. Try again."))));
       await call("launch_agent", { path: snap.root, tool: launchTool });
       setSent((n) => n + 1);
       toast(t("Copied prompt and opened {tool}.", { tool: launchTool }), "ok");
@@ -366,7 +366,7 @@ function Guard({ audit, snap }: { audit: Audit; snap: Snapshot }) {
 
   for (const g of snap.guards) add(g.path, g.what === "rules" ? t("Your red lines were changed outside the app") : t("The agent instructions in {path} were changed", { path: g.path }), t("Look at the difference and decide whether to keep it."), <Button size="small" tone="accent" onClick={() => set({ screen: "memory", memory: "rules" })}>{t("Review")}</Button>);
   for (const l of audit.leaks.slice(0, 3))
-    add(l.key, t("A password or key is in the project's history"), t("{label} ({masked}) in {file}. Replace it with a new one, because old versions keep it.", { label: t(l.label), masked: l.masked, file: l.file }), <><Button size="small" onClick={() => dismiss(l.key)}>{t("I replaced it")}</Button><CopyButton size="small" label={t("Get help")} text={() => call<string>("helper_prompt", { kind: "leak", detail: `${l.label} in ${l.file}, commit “${l.title}”` })} /></>);
+    add(l.key, t("A password or key is in the project's history"), t("{label} ({masked}) in {file}. Replace it with a new one, because old versions keep it.", { label: t(l.label), masked: l.masked, file: l.file }), <><Button size="small" onClick={() => dismiss(l.key)}>{t("I replaced it")}</Button><Button size="small" tone="quiet" onClick={() => dismiss(l.key)}>{t("It's not a real key")}</Button><CopyButton size="small" label={t("Get help")} text={() => call<string>("helper_prompt", { kind: "leak", detail: `${l.label} in ${l.file}, commit “${l.title}”` })} /></>);
   for (const c of audit.crossings.slice(0, 3))
     add(c.key, t("A red line was crossed"), <><q>{c.rule.replace(/`/g, "")}</q> {t("“{title}” changed {files}.", { title: c.title, files: c.files.slice(0, 2).join(", ") + (c.files.length > 2 ? " " + t("and {n} more", { n: c.files.length - 2 }) : "") })}</>, <><Button size="small" onClick={() => dismiss(c.key)}>{t("That's fine")}</Button>{c.id && <Button size="small" tone="accent" onClick={() => open(c.id!)}>{t("Look")}</Button>}</>);
   if (!rows.length) return null;

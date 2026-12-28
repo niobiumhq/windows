@@ -11,6 +11,7 @@ import { cap, fromCore, LANGS, msg, NAMES, resolve, t, tn } from "../lib/i18n";
 import type { ApiError, InstallOptions, InstallPlan, Profile, Snapshot } from "../lib/types";
 import { Button, Fold, Page, Segmented, Switch, useDialog } from "../parts/ui";
 import { FileCard } from "./Setup";
+import { chooseIcon, ProjectIcon } from "../parts/ProjectIcon";
 
 export function Settings({ snap }: { snap: Snapshot }) {
   const s = useStore((x) => x.settings);
@@ -197,6 +198,12 @@ function Project({ snap }: { snap: Snapshot }) {
       <h2>{t("This project")}</h2><div>
       <div className="group">
         <div className="item"><span className="grow"><b>{snap.name}</b><small className="mono read">{snap.root}</small></span><Button size="small" onClick={() => void call("reveal", { path: snap.root }).catch(complain)}>{t("Open folder")}</Button></div>
+        <div className="item">
+          <span className="project-choice" aria-hidden><ProjectIcon root={snap.root} name={snap.name} /></span>
+          <span className="grow"><b>{t("Project icon")}</b><small>{t("Shown in the corner. An SVG or PNG file, kept with the notes.")}</small></span>
+          <Button size="small" onClick={() => void call<string | null>("pick_image", { title: t("Choose a picture") }).then((file) => (file ? chooseIcon(snap.root, file) : undefined)).catch(complain)}>{t("Choose file")}</Button>
+          <Button size="small" tone="quiet" onClick={() => void chooseIcon(snap.root, "").catch(complain)}>{t("Automatic")}</Button>
+        </div>
         {!snap.git.available && <div className="item"><span className="grow"><b>{t("Start a history")}</b><small>{t("Keeps every saved version, so that undo works. Uses Git on this computer.")}</small></span><Button size="small" onClick={() => void history()}>{t("Start")}</Button></div>}
         <div className="fold">
           <div className="item"><span className="grow"><b>{t("Agent instructions")}</b><small>{t("The skill and the lines in AGENTS.md")}</small></span><Button size="small" aria-expanded={mode === "update"} onClick={() => void look("update")}>{t("Repair or update")}</Button><Button size="small" aria-expanded={mode === "remove"} onClick={() => void look("remove")}>{t("Remove")}</Button></div>

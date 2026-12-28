@@ -93,14 +93,14 @@ kbd {
   padding: 0 var(--s-2);
   border-radius: var(--r-3);
 }
-.project .mine {
+.project .project-icon, .project-choice .project-icon {
   flex: none;
   width: 24px;
   height: 24px;
   border-radius: var(--r-1);
   object-fit: contain;
 }
-.project span.mine {
+.project span.project-icon, .project-choice span.project-icon {
   display: grid;
   place-items: center;
   background: var(--fill-2);

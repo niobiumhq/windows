@@ -102,7 +102,7 @@ function Walkthrough({ snap }: { snap: Snapshot }) {
 
   const launch = async () => {
     try {
-      await navigator.clipboard.writeText(handoff).catch(() => {});
+      await navigator.clipboard.writeText(handoff).catch(() => Promise.reject(new Error(t("Couldn't copy the request, so the tool wasn't opened. Try again."))));
       await call("launch_agent", { path: snap.root, tool: launchTool });
       toast(t("Prompt copied and agent opened."), "ok");
     } catch (e) {

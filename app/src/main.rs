@@ -45,6 +45,9 @@ fn fit(app: &AppHandle) {
 #[tauri::command]
 async fn call(app: AppHandle, cmd: String, args: Value) -> Result<Value, Error> {
     tauri::async_runtime::spawn_blocking(move || match cmd.as_str() {
+        "pick_image" => {
+            Ok(json!(app.dialog().file().set_title(args["title"].as_str().unwrap_or("Choose a picture")).add_filter("SVG, PNG", &["svg", "png"]).blocking_pick_file().and_then(|p| p.into_path().ok())))
+        }
         "pick_folder" => Ok(json!(app.dialog().file().set_title(args["title"].as_str().unwrap_or("Choose your project folder")).blocking_pick_folder().and_then(|p| p.into_path().ok()))),
         "save_file" => save_file(&app, &args),
         "reveal" => {
