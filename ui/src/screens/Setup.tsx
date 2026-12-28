@@ -89,7 +89,7 @@ function PathField() {
 
 // ---------------------------------------------------------------- setting up
 
-const START: InstallOptions = { name: "", about: "", first_task: "", rules: [], claude: true, codex_antigravity: true, cursor: false, copilot: false, gemini: false, instructions: true, key_guard: false, private: false, removed: {} };
+const START: InstallOptions = { name: "", about: "", first_task: "", rules: [], claude: true, codex: true, antigravity: true, cursor: false, copilot: false, gemini: false, instructions: true, key_guard: false, private: false, removed: {} };
 
 export function Setup({ path }: { path: string }) {
   const [info, setInfo] = useState<Inspect | null>(null);
@@ -101,20 +101,31 @@ export function Setup({ path }: { path: string }) {
   return info.tracked && !info.approved ? <Trust info={info} /> : <OneScreenSetup info={info} reload={load} />;
 }
 
+/** The tools Niobium can set a project up for, and the file each one reads. */
+const TOOLS = [
+  { id: "claude", name: "Claude Code", skill: ".claude/skills" },
+  { id: "codex", name: "Codex", skill: ".agents/skills" },
+  { id: "antigravity", name: "Antigravity", skill: ".agents/skills" },
+  { id: "cursor", name: "Cursor", file: ".cursor/rules/niobium.mdc" },
+  { id: "copilot", name: "GitHub Copilot", file: ".github/copilot-instructions.md" },
+  { id: "gemini", name: "Gemini CLI", file: "GEMINI.md" },
+] as const;
+const USUAL: string[] = ["claude", "codex", "antigravity"];
+
 /** One calm screen with good defaults and auto-detected AI tools. Every added line stays visible before writing. */
 function OneScreenSetup({ info, reload }: { info: Inspect; reload: () => Promise<void> }) {
-  const detected = info.detected_tools ?? [];
-  const hasAny = detected.length > 0;
+  const inProject = info.detected_tools ?? [];
+  const onComputer = new Map((info.installed_tools ?? []).map((x) => [x.id, x]));
+  const available = (id: string) => onComputer.has(id) || inProject.includes(id);
+  const hasAny = TOOLS.some((x) => available(x.id));
+  // What can be used here comes first. The order is fixed when the screen opens.
+  const tools = [...TOOLS].sort((a, b) => Number(available(b.id)) - Number(available(a.id)));
   const [o, setO] = useState<InstallOptions>({
     ...START,
     rules: [t(COMMON_RULES[0])],
     name: info.name,
     about: info.about,
-    claude: !hasAny || detected.includes("claude"),
-    codex_antigravity: !hasAny || detected.includes("codex_antigravity"),
-    cursor: detected.includes("cursor"),
-    copilot: detected.includes("copilot"),
-    gemini: detected.includes("gemini"),
+    ...Object.fromEntries(TOOLS.map((x) => [x.id, hasAny ? available(x.id) : USUAL.includes(x.id)])),
   });
   const [more, setMore] = useState(false);
   const [done, setDone] = useState(false);
@@ -156,13 +167,14 @@ function OneScreenSetup({ info, reload }: { info: Inspect; reload: () => Promise
           <label>{t("In one sentence")}<input autoFocus placeholder={t("What this project is for (optional)")} value={o.about} onChange={(e) => put({ about: e.target.value })} /></label>
         </div>
 
-        <h2 className="sub">{t("AI tools")} {hasAny && <span className="soft">· {t("detected in this folder")}</span>}</h2>
+        <h2 className="sub">{t("AI tools")} {onComputer.size > 0 && <span className="soft">· {tn(onComputer.size, "{n} found on this computer", "{n} found on this computer")}</span>}</h2>
         <div className="group">
-          <Toggle title="Claude Code" text={adds(detected.includes("claude"), t("adds skill to {path}", { path: ".claude/skills" }))} on={o.claude} set={(claude) => put({ claude })} />
-          <Toggle title={t("Codex and Antigravity")} text={adds(detected.includes("codex_antigravity"), t("adds skill to {path}", { path: ".agents/skills" }))} on={o.codex_antigravity} set={(codex_antigravity) => put({ codex_antigravity })} />
-          <Toggle title="Cursor" text={adds(detected.includes("cursor"), t("adds {path}", { path: ".cursor/rules/niobium.mdc" }))} on={!!o.cursor} set={(cursor) => put({ cursor })} />
-          <Toggle title="GitHub Copilot" text={adds(detected.includes("copilot"), t("adds {path}", { path: ".github/copilot-instructions.md" }))} on={!!o.copilot} set={(copilot) => put({ copilot })} />
-          <Toggle title="Gemini CLI" text={adds(detected.includes("gemini"), t("adds {path}", { path: "GEMINI.md" }))} on={!!o.gemini} set={(gemini) => put({ gemini })} />
+          {tools.map((x) => {
+            const here = onComputer.get(x.id);
+            const where = here ? (here.app && here.cli ? t("Installed: app and command line") : here.app ? t("Installed: app") : t("Installed: command line")) : inProject.includes(x.id) ? t("Detected") : "";
+            const what = "skill" in x ? t("adds skill to {path}", { path: x.skill }) : t("adds {path}", { path: x.file });
+            return <Toggle key={x.id} title={x.name} text={where ? `${where} · ${what}` : cap(what)} on={!!o[x.id]} set={(v) => put({ [x.id]: v })} />;
+          })}
           <Toggle title={t("Shared AGENTS.md")} text={t("A few lines in AGENTS.md so “continue” is enough")} on={o.instructions} set={(instructions) => put({ instructions })} />
         </div>
 
@@ -189,8 +201,6 @@ function OneScreenSetup({ info, reload }: { info: Inspect; reload: () => Promise
     </main>
   );
 }
-
-const adds = (found: boolean, what: string) => (found ? `${t("Detected")} · ${what}` : cap(what));
 
 type P = { o: InstallOptions; put: (p: Partial<InstallOptions>) => void };
 const Title = ({ children, sub }: { children: ReactNode; sub: ReactNode }) => (

@@ -11,5 +11,6 @@ pub mod installer;
 pub mod project;
 pub mod secrets;
 pub mod share;
+pub mod tools;
 pub mod trust;
 pub mod undo;
