@@ -1,7 +1,7 @@
 ---
 niobium: 1
 id: 20261226-1512-support-more-ai-tools-q7hy
-title: Which AI coding tools should Niobium set up automatically?
+title: Które narzędzia AI Niobium ma konfigurować samo?
 agent: antigravity
 status: decided
 built: yes
@@ -9,26 +9,26 @@ files:
   - core/src/installer.rs
   - ui/src/screens/Setup.tsx
   - ui/src/screens/Settings.tsx
-choice: Auto-detect tools in the project, with checkboxes for the rest
+choice: Wykrywaj narzędzia w projekcie, resztę zaznaczasz
 decided_by: human
 decided: 2026-12-26
 ---
 ## Why it matters
-Right now Setup wires up Claude Code, Codex and Antigravity. If you also try Cursor, GitHub Copilot or Gemini CLI on a project, those tools may read the lines in `AGENTS.md`, but Setup adds nothing made for them.
+Konfiguracja obsługiwała Claude Code, Codex i Antigravity. Cursor, Copilot i Gemini CLI nie dostawały nic własnego.
 
 ## Options
-### Auto-detect tools in the project, with checkboxes for the rest
-Good: zero clutter in your folder — adds files only for tools you actually use, while supporting Cursor, Copilot and Gemini CLI too.
-Bad: slightly more setup code to keep tested.
-### Add Cursor, Copilot and Gemini CLI as checkboxes in Setup
-Good: works across almost every major AI coding tool from day one.
-Bad: adds a few more files and choices during Setup.
-### Stick to Claude Code, Codex and Antigravity
-Good: smallest footprint and matches the tools you already use.
-Bad: other AI tools need manual setup if you ever try them.
+### Wykrywaj narzędzia w projekcie, resztę zaznaczasz
+Good: w folderze są tylko pliki dla narzędzi, których używasz.
+Bad: trochę więcej kodu do testowania.
+### Dodaj Cursor, Copilot i Gemini CLI jako pola wyboru
+Good: działa z prawie każdym narzędziem od razu.
+Bad: więcej plików i wyborów przy konfiguracji.
+### Zostań przy trzech
+Good: najmniejszy ślad w projekcie.
+Bad: inne narzędzia trzeba ustawiać ręcznie.
 
 ## Recommendation
-Auto-detect tools in the project, with optional checkboxes in Setup and Settings for Cursor, Copilot and Gemini CLI.
+Wykrywanie plus pola wyboru.
 
 ## In plain words
-This decides whether Niobium only sets up Claude Code, Codex and Antigravity, or also teaches other AI coding tools like Cursor and Copilot how to use your project's memory.
+Czy Niobium uczy korzystania z pamięci także inne narzędzia AI.

@@ -2,6 +2,31 @@
 use super::*;
 
 impl App {
+    /// The language agents write their entries in, kept in the project so any
+    /// agent can read it. An existing file changes only when the person chose a
+    /// language themselves, so two computers never keep flipping it.
+    pub fn set_language(&self, root: &Path, name: &str, chosen: bool) -> Result<bool> {
+        if !["English", "Polski", "Deutsch", "Español"].contains(&name) {
+            return Err(Error::new("bad-request", "I don't know that request."));
+        }
+        if !root.join("niobium/STATE.md").is_file() || !self.snapshot(root)?.approved {
+            return Ok(false);
+        }
+        let p = fsx::safe_join(root, "niobium/LANGUAGE.md")?;
+        let _g = self.acting.lock().unwrap();
+        let old = std::fs::read_to_string(&p).ok();
+        let text = format!("{name}\n");
+        let keep = match &old {
+            Some(o) => !chosen || o.trim() == name,
+            None => !chosen && name == "English",
+        };
+        if keep {
+            return Ok(false);
+        }
+        fsx::write_atomic(&p, text.as_bytes())?;
+        Ok(true)
+    }
+
     pub fn add_note(&self, root: &Path, text: &str, about: &str) -> Result<Receipt> {
         let _g = self.acting.lock().unwrap();
         if text.trim().is_empty() {

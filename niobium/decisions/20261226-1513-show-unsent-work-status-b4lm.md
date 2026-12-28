@@ -1,7 +1,7 @@
 ---
 niobium: 1
 id: 20261226-1513-show-unsent-work-status-b4lm
-title: Should Niobium show when notes or agent work haven't been sent to other computers yet?
+title: Czy pokazywać, że coś nie zostało jeszcze wysłane na inne komputery?
 agent: antigravity
 status: decided
 built: yes
@@ -9,23 +9,23 @@ files:
   - core/src/git.rs
   - core/src/project.rs
   - ui/src/screens/Home.tsx
-choice: Show a plain-words status when work is only on this computer
+choice: Pokazuj prosty komunikat, gdy praca jest tylko tutaj
 decided_by: human
 decided: 2026-12-26
 ---
 ## Why it matters
-When you work across more than one computer or hand off between agents on branches, it is easy to wonder whether your latest notes are only on this machine or already on GitHub. Checking local Git state needs zero internet access.
+Przy pracy na kilku komputerach nie wiadomo, czy ostatnie notatki są tylko tutaj. Sprawdzenie tego w Gicie nie wymaga internetu.
 
 ## Options
-### Show a plain-words status when work is only on this computer
-Good: going by the last time Git fetched, a calm line like "2 notes not sent yet" or "Working on a side copy" lets you spot unsent work immediately, while keeping the app 100% offline.
-Bad: adds one extra status line on Home when there is unsent work.
-### Hide branch and sync status completely
-Good: zero Git concepts ever appear in the interface.
-Bad: hard to tell whether another computer or agent has seen your latest notes.
+### Pokazuj prosty komunikat, gdy praca jest tylko tutaj
+Good: od razu widać niewysłane rzeczy, a aplikacja zostaje offline.
+Bad: jedna linijka więcej na Starcie.
+### Ukryj stan synchronizacji
+Good: żadnych pojęć z Gita.
+Bad: nie wiadomo, czy inni widzą Twoje notatki.
 
 ## Recommendation
-Show a plain-words status only when there is unsent work or a side branch, and stay invisible when everything is in sync.
+Komunikat tylko wtedy, gdy jest coś niewysłanego.
 
 ## In plain words
-Without ever going online, Niobium can read your local Git history and tell you in plain words if some notes are still waiting on this computer.
+Aplikacja mówi, czy notatki czekają jeszcze na tym komputerze.

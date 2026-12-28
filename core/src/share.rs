@@ -192,7 +192,7 @@ pub fn start_prompt(snap: &Snapshot, id: &str) -> Result<String> {
     if !n.is_empty() {
         out.push(format!("My other notes. Ask me whether to do them as well:\n{}", n.join("\n")));
     }
-    out.push("Use the niobium-context skill. Read niobium/STATE.md and niobium/RULES.md first. When you finish, write a change entry with steps I can follow and proof, leave it as needs-check, and end the commit with its Niobium-ID.".into());
+    out.push("Use the niobium-context skill. Read niobium/STATE.md and niobium/RULES.md first. When you finish, write a change entry with steps I can follow and proof, leave it as needs-check, and end the commit with its Niobium-ID. Write entries in the language named in niobium/LANGUAGE.md, if that file exists.".into());
     guard(out.join("\n\n"), snap)
 }
 

@@ -1,23 +1,30 @@
 ---
 niobium: 1
 id: 20261227-1740-quiet-history-safe-newest-q8sn
-title: The app adds no commits for your clicks and only takes in the newest version safely
 agent: claude-code
 size: L
 type: logic
-status: needs-check
-task: 20261227-1740-stage-8-quieter-history-q8tk
+title: "Prostsza obsługa: krótszy Start, jasne słowa, mniej ozdób"
+status: works
 proof:
   - niobium/proof/20261227-1740-quiet-history-safe-newest-q8sn
+  - niobium/proof/20261227-1710-home-is-short-and-check-fits-h5mk
+  - niobium/proof/20261227-1720-words-and-keyboard-are-plain-w6kb
+  - niobium/proof/20261227-1730-less-on-every-screen-l7ss
+checked: 2026-12-28T17:32
 ---
 ## What changed
-Clicks are saved in files only; the agent's next commit carries them. The app no longer sends anything. It gets the newest version on opening, on returning to the window and with Get newest, only when nothing has to be mixed, never asking for a password, and it says when it fails.
+Start pokazuje dwa zdania i przycisk „Więcej”, karta sprawdzania mieści się na ekranie, słowa są prostsze, a trudniej coś zrobić przypadkiem. Usunięte notatki można przywrócić. Zniknęły ozdobne efekty. Aplikacja nie robi już commitów za Twoje kliknięcia i niczego nie wysyła; najnowszą wersję bierze tylko wtedy, gdy nic nie trzeba mieszać.
+
+Połączone wpisy: `20261227-1740-quiet-history-safe-newest-q8sn`, `20261227-1710-home-is-short-and-check-fits-h5mk`, `20261227-1720-words-and-keyboard-are-plain-w6kb`, `20261227-1730-less-on-every-screen-l7ss`. Pełne wersje są w historii Gita.
 
 ## How to check
-1. Tick a task: no new commit appears.\n2. In a project that follows a server, press Get newest and read the line under the headline.
+1. Zmniejsz okno. Widać oba przyciski: „Działa” i „Nie działa”.
+2. Odhacz zadanie. Nie powstaje nowy commit.
+3. Usuń decyzję, potem przywróć ją w Ustawieniach.
 
 ## Why
-You chose it on two decision cards. The old sync could leave code half-merged and hid its errors.
+Teksty i przyciski się ucinały, a stara synchronizacja potrafiła zostawić kod w połowie scalony.
 
 ## In plain words
-Your history stays about your work, and getting updates cannot break your files.\n\nUntil an agent commits, your clicks exist only on this computer.
+Spokojniejsza aplikacja, w której historia dotyczy Twojej pracy, a aktualizacja nie zepsuje plików.

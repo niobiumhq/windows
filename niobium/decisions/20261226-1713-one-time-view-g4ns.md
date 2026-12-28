@@ -1,33 +1,33 @@
 ---
 niobium: 1
 id: 20261226-1713-one-time-view-g4ns
-title: Should Go back in time and Build film become one place?
+title: Czy cofanie w czasie i film z budowy mają być w jednym miejscu?
 agent: claude
 status: decided
 built: yes
 files:
   - ui/src/screens/Travel.tsx
   - ui/src/screens/Share.tsx
-choice: One place with a Save film button
+choice: Jedno miejsce z przyciskiem zapisu filmu
 decided_by: human
 decided: 2026-12-26
 ---
 ## Why it matters
-Both replay the history of your project, in two different places.
+Jedno i drugie odtwarza historię projektu, w dwóch miejscach.
 
 ## Options
-### One place with a Save film button
-Good: one thing to find and look after.
-Bad: some reworking, and both need a fresh check.
-### Keep both
-Good: nothing changes.
-Bad: two similar features to keep working.
-### Remove Build film
-Good: less code.
-Bad: drops a version 1 feature you can share with others.
+### Jedno miejsce z przyciskiem zapisu filmu
+Good: jedna rzecz do znalezienia i utrzymania.
+Bad: trochę przeróbek i ponowne sprawdzenie.
+### Zostaw oba
+Good: nic się nie zmienia.
+Bad: dwie podobne funkcje.
+### Usuń film
+Good: mniej kodu.
+Bad: znika coś, czym można się pochwalić.
 
 ## Recommendation
-One place. Nothing is lost and the app gets simpler.
+Jedno miejsce. Nic nie ginie.
 
 ## In plain words
-Watching your project grow and saving that as a video would happen on the same screen.
+Oglądanie i zapisywanie filmu na jednym ekranie.

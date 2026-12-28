@@ -1,29 +1,29 @@
 ---
 niobium: 1
 id: 20261226-1712-shorter-setup-e5mt
-title: Should setting up a project be one screen?
+title: Czy zakładanie projektu ma być na jednym ekranie?
 agent: claude
 status: decided
 built: yes
 files:
   - ui/src/screens/Setup.tsx
-choice: One screen with good defaults
+choice: Jeden ekran z dobrymi domyślnymi
 decided_by: human
 decided: 2026-12-26
 ---
 ## Why it matters
-Setup asks several questions before you see anything. Someone trying the app for the first time may give up.
+Kilka pytań przed zobaczeniem czegokolwiek może zniechęcić.
 
 ## Options
-### One screen with good defaults
-Good: name the project, see what gets added, done. The rest can be changed later.
-Bad: red lines and the first task are easier to skip.
-### Keep the steps
-Good: each choice is explained.
-Bad: slower start.
+### Jeden ekran z dobrymi domyślnymi
+Good: nazwa, lista tego, co zostanie dodane, gotowe.
+Bad: łatwiej pominąć czerwone linie i pierwsze zadanie.
+### Zostaw kroki
+Good: każdy wybór jest wyjaśniony.
+Bad: wolniejszy start.
 
 ## Recommendation
-One screen, with red lines offered right after on Home. Every added line stays visible before it is written.
+Jeden ekran, a czerwone linie zaproponowane potem na Starcie.
 
 ## In plain words
-Fewer questions before the app becomes useful.
+Mniej pytań, zanim aplikacja się przyda.

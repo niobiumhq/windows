@@ -1,32 +1,32 @@
 ---
 niobium: 1
 id: 20261226-1715-new-versions-k3rb
-title: How should people learn about a new version?
+title: Skąd ludzie mają wiedzieć o nowej wersji?
 agent: claude
 status: decided
 built: yes
 files:
   - ui/src/screens/Settings.tsx
-choice: A button that opens the releases page
+choice: Przycisk otwierający stronę z wydaniami
 decided_by: human
 decided: 2026-12-26
 ---
 ## Why it matters
-The app never goes online, so it cannot tell anyone that a fix is out.
+Aplikacja nie łączy się z siecią, więc sama nikomu nie powie o poprawce.
 
 ## Options
-### A button that opens the releases page
-Good: the app stays offline; your browser does the visit.
-Bad: people have to remember to look.
-### Automatic updates
-Good: everyone gets fixes.
-Bad: needs you to change the red line about network access.
-### Nothing in the app
-Good: nothing to build.
-Bad: many will stay on an old version.
+### Przycisk otwierający stronę z wydaniami
+Good: aplikacja zostaje offline, a stronę otwiera przeglądarka.
+Bad: trzeba pamiętać, żeby zajrzeć.
+### Automatyczne aktualizacje
+Good: wszyscy dostają poprawki.
+Bad: wymaga dostępu do sieci.
+### Nic w aplikacji
+Good: nie ma czego budować.
+Bad: wielu zostanie na starej wersji.
 
 ## Recommendation
-The button in Settings.
+Przycisk w Ustawieniach.
 
 ## In plain words
-One click shows whether there is something newer.
+Jedno kliknięcie pokazuje, czy jest coś nowszego.

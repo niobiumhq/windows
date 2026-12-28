@@ -61,6 +61,9 @@ If the project doesn't use git, write the entries and skip the commit.
 
 ## Writing for the human
 
+If `niobium/LANGUAGE.md` exists, write every entry, title, check step, decision option and `STATE.md` in the language it names, and talk to the user in it. Keep field names, status values and section headings (`## What changed`, `Good:`, `Bad:`) in English: the app reads them.
+
+
 Use everyday words and short sentences. Say what a person sees, not which function changed. Every check step is one action and what should happen.
 
 | Instead of | Write |
