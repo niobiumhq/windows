@@ -15,7 +15,8 @@ import { Files } from "./screens/Files";
 import { Home } from "./screens/Home";
 import { Memory } from "./screens/Memory";
 import { Roadmap } from "./screens/Roadmap";
-import { Settings, ThemeLogo, useAppearance } from "./screens/Settings";
+import { Settings, useAppearance } from "./screens/Settings";
+import { ProjectIcon } from "./parts/ProjectIcon";
 import { pickProject, Setup, Welcome } from "./screens/Setup";
 import { Share as ShareScreen } from "./screens/Share";
 import { Timeline } from "./screens/Timeline";
@@ -175,7 +176,7 @@ function Projects({ snap }: { snap: Snapshot }) {
       style={{ left: 0, top: 48, width: 240, transformOrigin: "24px -8px" }}
       button={(p) => (
         <button type="button" title={snap.name} {...p}>
-          <ThemeLogo size={24} />
+          <ProjectIcon root={snap.root} name={snap.name} />
           <b className="clip grow">{snap.name}</b>
           <ChevronsUpDown size={16} strokeWidth={1.75} aria-hidden />
         </button>

@@ -7,6 +7,7 @@ pub mod entry;
 pub mod error;
 pub mod fsx;
 pub mod git;
+pub mod icon;
 pub mod installer;
 pub mod project;
 pub mod secrets;
