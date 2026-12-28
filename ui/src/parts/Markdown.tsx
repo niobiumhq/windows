@@ -4,6 +4,7 @@ import { call } from "../lib/api";
 import { lookUp } from "../lib/glossary";
 import { spring } from "../lib/motion";
 import { complain } from "../lib/store";
+import { t } from "../lib/i18n";
 
 /**
  * A small Markdown reader that only ever creates React elements. Project files
@@ -88,15 +89,15 @@ function inline(text: string, explain: boolean): ReactNode[] {
       break;
     }
     if (m.index) out.push(...words(rest.slice(0, m.index), explain, k++));
-    const t = m[0];
-    if (m[1]) out.push(<code key={`c${k++}`}>{t.slice(1, -1)}</code>);
-    else if (m[2]) out.push(<strong key={`b${k++}`}>{inline(t.slice(2, -2), explain)}</strong>);
+    const tok = m[0];
+    if (m[1]) out.push(<code key={`c${k++}`}>{tok.slice(1, -1)}</code>);
+    else if (m[2]) out.push(<strong key={`b${k++}`}>{inline(tok.slice(2, -2), explain)}</strong>);
     else if (m[3]) {
-      const [, img, label, url] = t.match(/^(!?)\[([^\]]*)\]\(([^)\s]+)/)!;
-      out.push(img ? <span key={`i${k++}`} className="faint">{label || "picture"}</span> : <Link key={`l${k++}`} url={url}>{label}</Link>);
-    } else if (m[4]) out.push(<em key={`e${k++}`}>{inline(t.slice(1, -1), explain)}</em>);
-    else out.push(<Link key={`u${k++}`} url={t}>{t}</Link>);
-    rest = rest.slice(m.index + t.length);
+      const [, img, label, url] = tok.match(/^(!?)\[([^\]]*)\]\(([^)\s]+)/)!;
+      out.push(img ? <span key={`i${k++}`} className="faint">{label || t("picture")}</span> : <Link key={`l${k++}`} url={url}>{label}</Link>);
+    } else if (m[4]) out.push(<em key={`e${k++}`}>{inline(tok.slice(1, -1), explain)}</em>);
+    else out.push(<Link key={`u${k++}`} url={tok}>{tok}</Link>);
+    rest = rest.slice(m.index + tok.length);
   }
   return out;
 }
@@ -115,7 +116,7 @@ function words(text: string, explain: boolean, base: number): ReactNode[] {
   if (!explain) return [text];
   return text.split(/([A-Za-z]{3,})/).map((w, i) => {
     const meaning = i % 2 ? lookUp(w) : undefined;
-    return meaning ? <Term key={`${base}-${i}`} word={w} meaning={meaning} /> : w;
+    return meaning ? <Term key={`${base}-${i}`} word={w} meaning={t(meaning)} /> : w;
   });
 }
 

@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { fromCore, resolve, setLang, t, tn } from "./i18n";
 import { asError, call, isDesktop } from "./api";
 import type { ApiError, Audit, Boot, Entry, Receipt, Settings, Snapshot } from "./types";
 
@@ -80,7 +81,7 @@ export function toast(text: string, tone: Toast["tone"] = "ok", more: Partial<To
 export const dropToast = (id: number) => set({ toasts: state.toasts.filter((t) => t.id !== id) });
 export function complain(e: unknown) {
   const x = asError(e);
-  toast(x.message, "bad", { details: x.details });
+  toast(fromCore(x.message), "bad", { details: x.details });
 }
 
 // -------------------------------------------------------------------- project
@@ -90,7 +91,7 @@ export async function start() {
     const boot = await call<Boot>("boot");
     const settings = { ...DEFAULTS, ...boot.settings };
     set({ boot, settings });
-    if (isDesktop) await call("shell_settings", { settings }).catch(shellFailed);
+    if (isDesktop) await call("shell_settings", { settings, words: shellWords(settings) }).catch(shellFailed);
     const last = boot.projects.find((p) => p.exists);
     // One broken project must not keep the app from starting.
     if (last) await openProject(last.root).catch(complain);
@@ -185,7 +186,7 @@ export function watch() {
         const after = state.snap?.entries.filter((e) => (e.kind === "change" && (e.status === "needs-check" || e.claimed)) || (e.kind === "decision" && e.status === "open")).length ?? 0;
         if (after > before && state.settings.notify) {
           const diff = after - before;
-          const body = diff === 1 ? "1 new item is ready for your check in Niobium." : `${diff} new items are ready for your check in Niobium.`;
+          const body = tn(diff, "{n} new item is ready for your check in Niobium.", "{n} new items are ready for your check in Niobium.");
           if (isDesktop) void call("notify", { title: state.snap?.name ?? "Niobium", body }).catch(() => {});
           else if ("Notification" in window && Notification.permission === "granted") new Notification(state.snap?.name ?? "Niobium", { body });
         }
@@ -220,7 +221,7 @@ export async function act(cmd: string, args: Record<string, unknown>, done?: str
             try {
               await call("take_back", { token: receipt.token });
               await refresh();
-              toast("Taken back.", "plain");
+              toast(t("Taken back."), "plain");
             } catch (e) {
               complain(e);
             }
@@ -240,7 +241,12 @@ export function saveSettings(p: Partial<Settings>) {
   const settings = { ...state.settings, ...p };
   set({ settings });
   call("save_settings", { settings }).catch(complain);
-  if (isDesktop) call("shell_settings", { settings }).catch(shellFailed);
+  if (isDesktop) call("shell_settings", { settings, words: shellWords(settings) }).catch(shellFailed);
+}
+
+function shellWords(s: Settings) {
+  setLang(resolve(s.language));
+  return { open: t("Open Niobium"), quit: t("Quit Niobium") };
 }
 
 /** The switch goes back when Windows refuses the shortcut. */
@@ -256,7 +262,7 @@ export const entry = (s: Snapshot | null, id: string): Entry | undefined => s?.e
 /** Removing a choice or a failed idea changes what agents do, so those ask first. */
 export function remove(e: Entry, done: string) {
   const run = () => void act("delete_entry", { id: e.id }, done);
-  const lost = e.kind === "decision" && e.status !== "open" ? "Agents will stop following this choice." : e.kind === "attempt" ? "Agents may try this failed idea again." : "";
-  if (lost) set({ ask: { title: `Remove “${e.title}”?`, text: `${lost} You can bring it back from Settings.`, yes: "Remove", run } });
+  const lost = e.kind === "decision" && e.status !== "open" ? t("Agents will stop following this choice.") : e.kind === "attempt" ? t("Agents may try this failed idea again.") : "";
+  if (lost) set({ ask: { title: t("Remove “{title}”?", { title: e.title }), text: `${lost} ${t("You can bring it back from Settings.")}`, yes: t("Remove"), run } });
   else run();
 }

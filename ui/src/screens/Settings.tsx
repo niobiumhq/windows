@@ -6,7 +6,8 @@ import { asError, call, isDesktop } from "../lib/api";
 import { spring } from "../lib/motion";
 import { STARTERS } from "../lib/planner";
 import { closeProject, complain, refresh, saveSettings, toast, useStore } from "../lib/store";
-import { ago, plural, SIZE, TYPES, typeName } from "../lib/text";
+import { ago, SIZE, TYPES, typeName } from "../lib/text";
+import { cap, fromCore, LANGS, msg, NAMES, resolve, t, tn } from "../lib/i18n";
 import type { ApiError, InstallOptions, InstallPlan, Profile, Snapshot } from "../lib/types";
 import { Button, Fold, Page, Segmented, Switch, useDialog } from "../parts/ui";
 import { FileCard } from "./Setup";
@@ -15,30 +16,31 @@ export function Settings({ snap }: { snap: Snapshot }) {
   const s = useStore((x) => x.settings);
   const boot = useStore((x) => x.boot);
   return (
-    <Page title="Settings" wide>
+    <Page title={t("Settings")} wide>
       <section className="part pref">
-        <h2>Look</h2><div>
-        <div className="looks" role="radiogroup" aria-label="Appearance">
-          {([["system", "Automatic"], ["light", "Light"], ["dark", "Dark"]] as const).map(([v, label]) => (
+        <h2>{t("Appearance")}</h2><div>
+        <div className="looks" role="radiogroup" aria-label={t("Appearance")}>
+          {([["system", msg("Automatic")], ["light", msg("Light")], ["dark", msg("Dark")]] as const).map(([v, label]) => (
             <button key={v} type="button" role="radio" aria-checked={s.theme === v} onClick={() => saveSettings({ theme: v })}>
               <span className={`tiny ${v}`} aria-hidden>{(v === "system" ? ["light", "dark"] : [v]).map((t) => <span key={t} className={t}><i /><i /><i /></span>)}</span>
-              {label}
+              {t(label)}
             </button>
           ))}
         </div>
         <div className="group">
-          <div className="item"><span className="grow"><b>Motion</b><small>Automatic does what Windows does.</small></span><Segmented label="Motion" value={s.motion} onChange={(motion) => saveSettings({ motion })} options={[{ value: "system", label: "Automatic" }, { value: "full", label: "Full" }, { value: "reduced", label: "Reduced" }]} /></div>
+          <div className="item"><span className="grow"><b>{t("Language")}</b><small>{t("Automatic follows the language of Windows.")}</small></span><select className="field tool-pick" aria-label={t("Language")} value={s.language ?? "system"} onChange={(e) => saveSettings({ language: e.target.value })}><option value="system">{t("Automatic")} ({NAMES[resolve("system")]})</option>{LANGS.map((l) => <option key={l} value={l}>{NAMES[l]}</option>)}</select></div>
+          <div className="item"><span className="grow"><b>{t("Motion")}</b><small>{t("Automatic does what Windows does.")}</small></span><Segmented label={t("Motion")} value={s.motion} onChange={(motion) => saveSettings({ motion })} options={[{ value: "system", label: t("Automatic") }, { value: "full", label: t("Full") }, { value: "reduced", label: t("Reduced") }]} /></div>
         </div></div>
       </section>
       <section className="part pref">
-        <h2>In the background</h2><div>
+        <h2>{t("In the background")}</h2><div>
         <div className="group">
-          {isDesktop && <div className="item"><span className="grow"><b>Quick thought</b><small>Press Ctrl+Alt+N anywhere to leave a note.</small></span><Switch label="Quick thought" on={s.quick} onChange={(quick) => saveSettings({ quick })} /></div>}
-          {isDesktop && <div className="item"><span className="grow"><b>Stay open in the tray</b><small>Closing the window keeps the shortcut and notifications working.</small></span><Switch label="Keep running in tray when closed" on={s.minimizeToTray} onChange={(minimizeToTray) => saveSettings({ minimizeToTray })} /></div>}
+          {isDesktop && <div className="item"><span className="grow"><b>{t("Quick thought")}</b><small>{t("Press Ctrl+Alt+N anywhere to leave a note.")}</small></span><Switch label={t("Quick thought")} on={s.quick} onChange={(quick) => saveSettings({ quick })} /></div>}
+          {isDesktop && <div className="item"><span className="grow"><b>{t("Stay open in the tray")}</b><small>{t("Closing the window keeps the shortcut and notifications working.")}</small></span><Switch label={t("Keep running in tray when closed")} on={s.minimizeToTray} onChange={(minimizeToTray) => saveSettings({ minimizeToTray })} /></div>}
           <div className="item">
-            <span className="grow"><b>Notifications</b><small>Tell me when something waits for me.</small></span>
+            <span className="grow"><b>{t("Notifications")}</b><small>{t("Tell me when something waits for me.")}</small></span>
             <Switch
-              label="Notifications"
+              label={t("Notifications")}
               on={s.notify}
               onChange={(notify) => {
                 if (notify && !isDesktop && "Notification" in window && Notification.permission === "default") void Notification.requestPermission();
@@ -49,28 +51,28 @@ export function Settings({ snap }: { snap: Snapshot }) {
         </div></div>
       </section>
       <section className="part pref">
-        <h2>Sync and tidying</h2><div>
+        <h2>{t("Sync and tidying")}</h2><div>
         <div className="group">
-          <div className="item"><span className="grow"><b>Get the newest version</b><small>Downloads what your agents and other computers sent. Niobium sends nothing.</small></span><Switch label="Get the newest version" on={s.autoSync} onChange={(autoSync) => saveSettings({ autoSync })} /></div>
+          <div className="item"><span className="grow"><b>{t("Get the newest version")}</b><small>{t("Downloads what your agents and other computers sent. Niobium sends nothing.")}</small></span><Switch label={t("Get the newest version")} on={s.autoSync} onChange={(autoSync) => saveSettings({ autoSync })} /></div>
           <div className="item">
-            <span className="grow"><b>Clean up done tasks</b><small>Delete tasks you confirmed as done, after a while.</small></span>
+            <span className="grow"><b>{t("Clean up done tasks")}</b><small>{t("Delete tasks you confirmed as done, after a while.")}</small></span>
             <Segmented
-              label="Clean up done tasks"
+              label={t("Clean up done tasks")}
               value={String(s.pruneDays)}
               onChange={(v) => saveSettings({ pruneDays: Number(v) })}
-              options={[{ value: "0", label: "Never" }, { value: "7", label: "7 days" }, { value: "14", label: "14 days" }, { value: "30", label: "30 days" }]}
+              options={[{ value: "0", label: t("Never") }, ...[7, 14, 30].map((d) => ({ value: String(d), label: tn(d, "{n} day", "{n} days") }))]}
             />
           </div>
         </div></div>
       </section>
       {isDesktop && <section className="part pref">
-        <h2>Agents</h2><div>
+        <h2>{t("Agents")}</h2><div>
         <div className="group">
           {isDesktop && (
             <div className="item">
-              <span className="grow"><b>Open my agent</b><small>Copies the request and opens this tool in the project.</small></span>
-              <select className="field tool-pick" aria-label="Agent tool to launch" value={s.launchTool} onChange={(e) => saveSettings({ launchTool: e.target.value })}>
-                <option value="">Just copy</option>
+              <span className="grow"><b>{t("Open my agent")}</b><small>{t("Copies the request and opens this tool in the project.")}</small></span>
+              <select className="field tool-pick" aria-label={t("Agent tool to launch")} value={s.launchTool} onChange={(e) => saveSettings({ launchTool: e.target.value })}>
+                <option value="">{t("Just copy")}</option>
                 <option value="Antigravity">Antigravity</option>
                 <option value="Claude Code">Claude Code</option>
                 <option value="Codex">Codex</option>
@@ -87,8 +89,8 @@ export function Settings({ snap }: { snap: Snapshot }) {
       <Removed snap={snap} />
       <footer className="about">
         <ThemeLogo size={48} />
-        <p><b>Niobium {boot?.version}</b><br />Free and open source under the MIT licence. No account, no tracking.</p>
-        <Button size="small" onClick={() => void call("open_url", { url: "https://github.com/natekk8/context/releases" }).catch(complain)}>Look for updates</Button>
+        <p><b>Niobium {boot?.version}</b><br />{t("Free and open source under the MIT licence. No account, no tracking.")}</p>
+        <Button size="small" onClick={() => void call("open_url", { url: "https://github.com/natekk8/context/releases" }).catch(complain)}>{t("Look for updates")}</Button>
       </footer>
     </Page>
   );
@@ -107,8 +109,8 @@ function Planner({ profiles }: { profiles: Profile[] }) {
   const missing = STARTERS.filter((x) => !profiles.some((p) => p.name === x.name));
   return (
     <section className="part pref">
-      <h2>Model planner</h2><div>
-      <p className="soft">Say which AI tools you use and what each is good at. Niobium learns from your real “Works” verdicts and uses your order as the tie-breaker.</p>
+      <h2>{t("Model planner")}</h2><div>
+      <p className="soft">{t("Say which AI tools you use and what each is good at. Niobium learns from your real “Works” verdicts and uses your order as the tie-breaker.")}</p>
       {profiles.length > 0 && (
         <div className="group">
           <AnimatePresence initial={false}>
@@ -116,22 +118,22 @@ function Planner({ profiles }: { profiles: Profile[] }) {
               <motion.div key={p.id} className="fold" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} transition={spring.quick}>
                 <div className="item">
                   <button type="button" className="grow" aria-expanded={open === p.id} onClick={() => setOpen(open === p.id ? null : p.id)}>
-                    <b>{[p.name || "New tool", p.model].filter(Boolean).join(", ")}</b>
-                    <small>{[p.sizes.length ? `${p.sizes.map((x, i) => (i ? SIZE[x].toLowerCase() : SIZE[x])).join(" and ")} tasks` : "Any size", p.types.length ? p.types.map(typeName).join(", ") : "any kind"].join(", ")}</small>
+                    <b>{[p.name || t("New tool"), p.model].filter(Boolean).join(", ")}</b>
+                    <small>{[p.sizes.length ? t("{sizes} tasks", { sizes: cap(p.sizes.map((x) => t(SIZE[x]).toLocaleLowerCase()).join(` ${t("and")} `)) }) : t("Any size"), p.types.length ? p.types.map(typeName).join(", ") : t("any kind")].join(", ")}</small>
                   </button>
-                  {i > 0 && <Button size="small" tone="quiet" onClick={() => save(profiles.map((x, j) => (j === i - 1 ? p : j === i ? profiles[i - 1] : x)))}>Move up</Button>}
-                  <Switch label={`Use ${p.name}`} on={p.on} onChange={(on) => put(p.id, { on })} />
+                  {i > 0 && <Button size="small" tone="quiet" onClick={() => save(profiles.map((x, j) => (j === i - 1 ? p : j === i ? profiles[i - 1] : x)))}>{t("Move up")}</Button>}
+                  <Switch label={t("Use {name}", { name: p.name })} on={p.on} onChange={(on) => put(p.id, { on })} />
                 </div>
                 <Fold open={open === p.id}>
                   <div className="profile">
-                    <input className="field" aria-label="Tool" placeholder="Tool, like Codex" value={p.name} onChange={(e) => put(p.id, { name: e.target.value })} />
-                    <input className="field" aria-label="Model" placeholder="Model (optional)" value={p.model} onChange={(e) => put(p.id, { model: e.target.value })} />
-                    <span>Good for tasks that are</span>
-                    <div className="picks">{["S", "M", "L"].map((x) => <button key={x} type="button" className="pick" aria-pressed={p.sizes.includes(x)} onClick={() => put(p.id, { sizes: flip(p.sizes, x) })}>{SIZE[x]}</button>)}</div>
-                    <span>and about</span>
+                    <input className="field" aria-label={t("Tool")} placeholder={t("Tool, like Codex")} value={p.name} onChange={(e) => put(p.id, { name: e.target.value })} />
+                    <input className="field" aria-label={t("Model")} placeholder={t("Model (optional)")} value={p.model} onChange={(e) => put(p.id, { model: e.target.value })} />
+                    <span>{t("Good for tasks that are")}</span>
+                    <div className="picks">{["S", "M", "L"].map((x) => <button key={x} type="button" className="pick" aria-pressed={p.sizes.includes(x)} onClick={() => put(p.id, { sizes: flip(p.sizes, x) })}>{t(SIZE[x])}</button>)}</div>
+                    <span>{t("and about")}</span>
                     <div className="picks">{TYPES.map((x) => <button key={x} type="button" className="pick" aria-pressed={p.types.includes(x)} onClick={() => put(p.id, { types: flip(p.types, x) })}>{typeName(x)}</button>)}</div>
-                    <input className="field all" aria-label="Note" placeholder="A note to yourself, like “included in my plan until May”" value={p.note} onChange={(e) => put(p.id, { note: e.target.value })} />
-                    <Button size="small" tone="quiet" className="red" onClick={() => save(profiles.filter((x) => x.id !== p.id))}>Remove this tool</Button>
+                    <input className="field all" aria-label={t("Note")} placeholder={t("A note to yourself, like “included in my plan until May”")} value={p.note} onChange={(e) => put(p.id, { note: e.target.value })} />
+                    <Button size="small" tone="quiet" className="red" onClick={() => save(profiles.filter((x) => x.id !== p.id))}>{t("Remove this tool")}</Button>
                   </div>
                 </Fold>
               </motion.div>
@@ -141,7 +143,7 @@ function Planner({ profiles }: { profiles: Profile[] }) {
       )}
       <div className="picks under">
         {missing.map((m) => <Button key={m.name} size="small" icon={Plus} onClick={() => add(m)}>{m.name}</Button>)}
-        <Button size="small" icon={Plus} onClick={() => add({ name: "", model: "", sizes: [], types: [], note: "", on: true })}>Something else</Button>
+        <Button size="small" icon={Plus} onClick={() => add({ name: "", model: "", sizes: [], types: [], note: "", on: true })}>{t("Something else")}</Button>
       </div></div>
     </section>
   );
@@ -172,7 +174,7 @@ function Project({ snap }: { snap: Snapshot }) {
     try {
       if (mode === "remove") await call("uninstall", { path: snap.root, fingerprint: plan.fingerprint, keep });
       else await call("install", { path: snap.root, options, fingerprint: plan.fingerprint });
-      toast(mode === "remove" ? "Removed. Your notes in niobium are still here." : "Up to date.");
+      toast(mode === "remove" ? t("Removed. Your notes in niobium are still here.") : t("Up to date."));
       setMode(null);
       await refresh();
     } catch (e) {
@@ -183,7 +185,7 @@ function Project({ snap }: { snap: Snapshot }) {
   const history = async () => {
     try {
       await call("start_history", { path: snap.root });
-      toast("This project has a history now.");
+      toast(t("This project has a history now."));
       await refresh();
     } catch (e) {
       complain(e);
@@ -191,28 +193,28 @@ function Project({ snap }: { snap: Snapshot }) {
   };
   return (
     <section className="part pref">
-      <h2>This project</h2><div>
+      <h2>{t("This project")}</h2><div>
       <div className="group">
-        <div className="item"><span className="grow"><b>{snap.name}</b><small className="mono read">{snap.root}</small></span><Button size="small" onClick={() => void call("reveal", { path: snap.root }).catch(complain)}>Open folder</Button></div>
-        {!snap.git.available && <div className="item"><span className="grow"><b>Start a history</b><small>Keeps every saved version, so that undo works. Uses Git on this computer.</small></span><Button size="small" onClick={() => void history()}>Start</Button></div>}
+        <div className="item"><span className="grow"><b>{snap.name}</b><small className="mono read">{snap.root}</small></span><Button size="small" onClick={() => void call("reveal", { path: snap.root }).catch(complain)}>{t("Open folder")}</Button></div>
+        {!snap.git.available && <div className="item"><span className="grow"><b>{t("Start a history")}</b><small>{t("Keeps every saved version, so that undo works. Uses Git on this computer.")}</small></span><Button size="small" onClick={() => void history()}>{t("Start")}</Button></div>}
         <div className="fold">
-          <div className="item"><span className="grow"><b>Agent instructions</b><small>The skill and the lines in AGENTS.md</small></span><Button size="small" aria-expanded={mode === "update"} onClick={() => void look("update")}>Repair or update</Button><Button size="small" aria-expanded={mode === "remove"} onClick={() => void look("remove")}>Remove</Button></div>
+          <div className="item"><span className="grow"><b>{t("Agent instructions")}</b><small>{t("The skill and the lines in AGENTS.md")}</small></span><Button size="small" aria-expanded={mode === "update"} onClick={() => void look("update")}>{t("Repair or update")}</Button><Button size="small" aria-expanded={mode === "remove"} onClick={() => void look("remove")}>{t("Remove")}</Button></div>
           <Fold open={!!mode}>
             <div className="profile one">
-              {stop && <p className="slip bad">{stop.message}</p>}
-              {plan && !plan.files.length && <p className="slip">{mode === "remove" ? "Nothing to remove." : "Everything is in place and up to date."}</p>}
+              {stop && <p className="slip bad">{fromCore(stop.message)}</p>}
+              {plan && !plan.files.length && <p className="slip">{mode === "remove" ? t("Nothing to remove.") : t("Everything is in place and up to date.")}</p>}
               {plan?.files.map((f) => (
                 <div key={f.path}>
                   <FileCard f={f} />
-                  {f.edited && <label className="keep"><input type="checkbox" checked={keep.includes(f.path)} onChange={(e) => setKeep(e.target.checked ? [...keep, f.path] : keep.filter((k) => k !== f.path))} />You changed this text yourself. Keep it.</label>}
+                  {f.edited && <label className="keep"><input type="checkbox" checked={keep.includes(f.path)} onChange={(e) => setKeep(e.target.checked ? [...keep, f.path] : keep.filter((k) => k !== f.path))} />{t("You changed this text yourself. Keep it.")}</label>}
                 </div>
               ))}
-              {plan?.notes.map((n) => <p key={n} className="slip">{n}</p>)}
-              {!!plan?.files.length && <div className="acts"><Button tone="accent" disabled={plan.files.length === keep.length && mode === "remove"} onClick={() => void run()}>{mode === "remove" ? `Remove from ${plural(plan.files.length - keep.length, "file")}` : `Update ${plural(plan.files.length, "file")}`}</Button><Button tone="quiet" onClick={() => setMode(null)}>Cancel</Button></div>}
+              {plan?.notes.map((n) => <p key={n} className="slip">{fromCore(n)}</p>)}
+              {!!plan?.files.length && <div className="acts"><Button tone="accent" disabled={plan.files.length === keep.length && mode === "remove"} onClick={() => void run()}>{mode === "remove" ? tn(plan.files.length - keep.length, "Remove from {n} file", "Remove from {n} files") : tn(plan.files.length, "Update {n} file", "Update {n} files")}</Button><Button tone="quiet" onClick={() => setMode(null)}>{t("Cancel")}</Button></div>}
             </div>
           </Fold>
         </div>
-        <div className="item"><span className="grow"><b>Delete the project's notes</b><small>Removes everything Niobium knows about this project. Your code is never touched.</small></span><Button size="small" tone="quiet" className="red" onClick={() => setDel(true)}>Delete…</Button></div>
+        <div className="item"><span className="grow"><b>{t("Delete the project's notes")}</b><small>{t("Removes everything Niobium knows about this project. Your code is never touched.")}</small></span><Button size="small" tone="quiet" className="red" onClick={() => setDel(true)}>{t("Delete…")}</Button></div>
       </div>
       {createPortal(<AnimatePresence>{del && <Delete snap={snap} close={() => setDel(false)} />}</AnimatePresence>, document.body)}</div>
     </section>
@@ -233,7 +235,7 @@ function Delete({ snap, close }: { snap: Snapshot; close: () => void }) {
       await call<string>("delete_data", { path: snap.root, confirm: text });
       await call("forget", { path: snap.root });
       closeProject();
-      toast(mine.length ? "The notes are deleted. A backup is on this computer, your code is unchanged, and your edited agent instructions were kept." : "The notes are deleted. A backup is on this computer, and your code is unchanged.");
+      toast(mine.length ? t("The notes are deleted. A backup is on this computer, your code is unchanged, and your edited agent instructions were kept.") : t("The notes are deleted. A backup is on this computer, and your code is unchanged."));
     } catch (e) {
       complain(e);
       setBusy(false);
@@ -242,11 +244,11 @@ function Delete({ snap, close }: { snap: Snapshot; close: () => void }) {
   return (
     <>
       <motion.div className="veil" onClick={close} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} />
-      <motion.div ref={ref} role="alertdialog" aria-modal aria-label="Delete the project's notes" tabIndex={-1} className="alert glass" initial={{ opacity: 0, scale: 0.96, x: "-50%", y: "-50%" }} animate={{ opacity: 1, scale: 1, x: "-50%", y: "-50%" }} exit={{ opacity: 0, scale: 0.96, x: "-50%", y: "-50%", transition: { duration: 0.14 } }} transition={spring.open}>
-        <h2>Delete all notes of “{snap.name}”?</h2>
-        <p className="soft">This removes {plural(snap.entries.length, "note")}, your red lines and the agent instructions. A backup stays on this computer. {snap.git.available && "Older versions remain in the project's history."}</p>
-        <label>Type “{snap.name}” to confirm<input data-autofocus className="field" value={text} onChange={(e) => setText(e.target.value)} /></label>
-        <div className="acts"><Button size="big" onClick={close}>Cancel</Button><Button size="big" tone="bad" disabled={busy || text.trim() !== snap.name.trim()} onClick={() => void run()}>Delete the notes</Button></div>
+      <motion.div ref={ref} role="alertdialog" aria-modal aria-label={t("Delete the project's notes")} tabIndex={-1} className="alert glass" initial={{ opacity: 0, scale: 0.96, x: "-50%", y: "-50%" }} animate={{ opacity: 1, scale: 1, x: "-50%", y: "-50%" }} exit={{ opacity: 0, scale: 0.96, x: "-50%", y: "-50%", transition: { duration: 0.14 } }} transition={spring.open}>
+        <h2>{t("Delete all notes of “{name}”?", { name: snap.name })}</h2>
+        <p className="soft">{tn(snap.entries.length, "This removes {n} note, your red lines and the agent instructions. A backup stays on this computer.", "This removes {n} notes, your red lines and the agent instructions. A backup stays on this computer.")} {snap.git.available && t("Older versions remain in the project's history.")}</p>
+        <label>{t("Type “{name}” to confirm", { name: snap.name })}<input data-autofocus className="field" value={text} onChange={(e) => setText(e.target.value)} /></label>
+        <div className="acts"><Button size="big" onClick={close}>{t("Cancel")}</Button><Button size="big" tone="bad" disabled={busy || text.trim() !== snap.name.trim()} onClick={() => void run()}>{t("Delete the notes")}</Button></div>
       </motion.div>
     </>
   );
@@ -299,12 +301,12 @@ function Removed({ snap }: { snap: Snapshot }) {
   if (!list.length) return null;
   return (
     <section className="part pref">
-      <h2>Recently removed</h2><div>
+      <h2>{t("Recently removed")}</h2><div>
       <div className="group">
         {list.slice(0, 20).map((r) => (
           <div key={r.key} className="item">
             <span className="grow"><b>{r.title}</b><small>{ago(r.at)}</small></span>
-            <Button size="small" onClick={() => void call("restore_removed", { path: snap.root, key: r.key }).then(async () => (toast("It's back.", "ok"), await refresh(), load()), complain)}>Bring back</Button>
+            <Button size="small" onClick={() => void call("restore_removed", { path: snap.root, key: r.key }).then(async () => (toast(t("It's back."), "ok"), await refresh(), load()), complain)}>{t("Bring back")}</Button>
           </div>
         ))}
       </div></div>

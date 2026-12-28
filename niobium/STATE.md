@@ -7,14 +7,15 @@ agent: claude-code
 next: 20261227-1750-stage-9-tidy-the-repository-t9tk
 ---
 ## Where we are
-The whole app has a new look, and it waits for your check. Places are now in a sidebar, Home puts Check, Decide and Next step side by side above a line of the whole project, and Go back in time stacks the days behind each other. The rules for the look are in `DESIGN.md`.
+The app now speaks English, Polish, German and Spanish, following the language of Windows. This is on the branch `claude/languages`, in a pull request that is not merged yet. The new look and the clean-up stages are in `main`. All of it waits for your check.
 
-The stages of the clean-up plan also wait for your check. All of it is in `main`. All tests pass on this computer. The new look was tested in a browser, not in the desktop window. The installer, 150% scaling and Narrator were not tested. Still on v0.1.0; nothing has been published.
+All tests pass on this computer. Both changes were tested in a browser, not in the desktop window. The installer, 150% scaling and Narrator were not tested. No native speaker has checked the German and Spanish. Still on v0.1.0; nothing has been published.
 
 ## What is next
-Check the changes in the app and mark what works.
+Another agent reviews and merges the pull request. Then try the app in your language and mark what works.
 
 ## Watch out
+- New text in the app needs Polish, German and Spanish in `ui/src/lib/lang/`. `npm test` fails when one is missing. Text for agents stays English.
 - Your clicks stay only on this computer until an agent commits them.
 - The browser tests need `cargo build --release -p niobium-bridge` first. It also builds their practice project.
 - The look follows `DESIGN.md`. `npm test` in `ui` fails when a colour or size is typed outside `ui/src/styles/tokens.css`.

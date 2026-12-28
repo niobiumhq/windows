@@ -6,6 +6,7 @@ Dates are year-month-day. Versions follow [semantic versioning](https://semver.o
 
 The first preview.
 
+- **Four languages**: English, Polish, German and Spanish. The app follows the language of Windows, and Settings lets you choose another. What you and your agents write stays as written.
 - **Set up** a project on one screen. Every line that gets added is shown first, and any line can be left out.
 - **Home** answers one question: where did we leave off? Check, Decide and Next step stand side by side with their numbers, and the open one is answered right there. A line below shows the whole project: what works, what waits, what was tested and then changed, and what is planned.
 - **Go back in time**: walk through the project day by day and see how it looked then. Press T, use the arrow keys, or click the line of days.

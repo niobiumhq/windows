@@ -3,7 +3,8 @@ import { ArrowLeft, ArrowRight, ChevronLeft, Film as FilmIcon } from "lucide-rea
 import { useEffect, useMemo, useRef, useState } from "react";
 import { radius, spring } from "../lib/motion";
 import { open, set, toast, useStore } from "../lib/store";
-import { agentName, dayName, daysAgo, inHistory, part, plural } from "../lib/text";
+import { locale, t, tn } from "../lib/i18n";
+import { agentName, dayName, daysAgo, inHistory, part } from "../lib/text";
 import type { Entry, Snapshot } from "../lib/types";
 import { Film } from "../parts/Film";
 import { type Cell, Track } from "../parts/Line";
@@ -18,7 +19,7 @@ export function Travel({ snap }: { snap: Snapshot }) {
   useEffect(() => {
     if (!on || !empty) return;
     set({ travel: null });
-    toast("Nothing has happened yet. The first change will show up here.", "plain");
+    toast(t("Nothing has happened yet. The first change will show up here."), "plain");
   }, [on, empty]);
   return <AnimatePresence>{on && !empty && <Days key="days" snap={snap} start={on.day} filmFirst={on.film} />}</AnimatePresence>;
 }
@@ -47,12 +48,12 @@ function Days({ snap, start, filmFirst }: { snap: Snapshot; start?: string; film
   useDialog(ref, close);
   const when = new Date(`${key}T12:00`);
   const most = Math.max(...days.map(([, l]) => l.length));
-  const cells = days.map(([d, l]): Cell => ({ key: d, shape: "bar", h: 0.25 + (0.75 * l.length) / most, say: `${dayName(l[0].created)}, ${plural(l.length, "step")}` }));
+  const cells = days.map(([d, l]): Cell => ({ key: d, shape: "bar", h: 0.25 + (0.75 * l.length) / most, say: `${dayName(l[0].created)}, ${tn(l.length, "{n} step", "{n} steps")}` }));
 
   return (
     <>
       <motion.div className="full-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={spring.quick} aria-hidden />
-      <motion.div ref={ref} className="full night" role="dialog" aria-modal aria-label="Back in time" tabIndex={-1} inert={covered} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={spring.quick}
+      <motion.div ref={ref} className="full night" role="dialog" aria-modal aria-label={t("Back in time")} tabIndex={-1} inert={covered} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={spring.quick}
         onKeyDown={(x) => {
           if (film || (x.target as HTMLElement).closest("input")) return;
           if (x.key === "ArrowLeft") (x.preventDefault(), to(here - 1));
@@ -60,28 +61,28 @@ function Days({ snap, start, filmFirst }: { snap: Snapshot; start?: string; film
         }}>
         <div className="full-in">
           <header className="topbar">
-            <Button tone="quiet" icon={ChevronLeft} onClick={close}>Back to today</Button>
+            <Button tone="quiet" icon={ChevronLeft} onClick={close}>{t("Back to today")}</Button>
             <span className="grow" />
-            <Button icon={FilmIcon} aria-pressed={film} onClick={() => setFilm(!film)}>{film ? "Back to the days" : "Make a film"}</Button>
+            <Button icon={FilmIcon} aria-pressed={film} onClick={() => setFilm(!film)}>{film ? t("Back to the days") : t("Make a film")}</Button>
           </header>
           {film ? (
-            <div className="cinema"><h2 className="sr">Your film</h2><Film snap={snap} /></div>
+            <div className="cinema"><h2 className="sr">{t("Your film")}</h2><Film snap={snap} /></div>
           ) : (
             <div className="past">
               <div className="when">
                 <h2>
-                  <span>{daysAgo(list[0].created) < 7 ? dayName(list[0].created) : when.toLocaleDateString("en", { weekday: "long" })}</span>
+                  <span>{daysAgo(list[0].created) < 7 ? dayName(list[0].created) : when.toLocaleDateString(locale(), { weekday: "long" })}</span>
                   <b aria-hidden>
                     <AnimatePresence mode="popLayout" initial={false} custom={way}>
                       <motion.i key={key} custom={way} variants={{ in: (w: number) => ({ y: calm ? 0 : w * 40, opacity: 0 }), on: { y: 0, opacity: 1 }, out: (w: number) => ({ y: calm ? 0 : w * -40, opacity: 0 }) }} initial="in" animate="on" exit="out" transition={spring.move}>{when.getDate()}</motion.i>
                     </AnimatePresence>
                   </b>
-                  <span>{when.toLocaleDateString("en", { month: "long", year: "numeric" })}<span className="sr">, {when.getDate()}</span></span>
+                  <span>{when.toLocaleDateString(locale(), { month: "long", year: "numeric" })}<span className="sr">, {when.getDate()}</span></span>
                 </h2>
-                <p className="hint" role="status">Day {here + 1} of {days.length}</p>
+                <p className="hint" role="status">{t("Day {at} of {of}", { at: here + 1, of: days.length })}</p>
                 <div className="acts">
-                  <Button icon={ArrowLeft} disabled={here <= 0} onClick={() => to(here - 1)}>Earlier day</Button>
-                  <Button icon={ArrowRight} disabled={here >= days.length - 1} onClick={() => to(here + 1)}>Later day</Button>
+                  <Button icon={ArrowLeft} disabled={here <= 0} onClick={() => to(here - 1)}>{t("Earlier day")}</Button>
+                  <Button icon={ArrowRight} disabled={here >= days.length - 1} onClick={() => to(here + 1)}>{t("Later day")}</Button>
                 </div>
               </div>
               <div className="stack">
@@ -109,7 +110,7 @@ function Days({ snap, start, filmFirst }: { snap: Snapshot; start?: string; film
                   })}
                 </AnimatePresence>
               </div>
-              <Track cells={cells} at={here} label="Days of the project" onPick={to} />
+              <Track cells={cells} at={here} label={t("Days of the project")} onPick={to} />
             </div>
           )}
         </div>
@@ -126,14 +127,14 @@ function Day({ list, before }: { list: Entry[]; before: Entry[] }) {
   const shot = useProof(pictured, "first-image")?.[0];
   return (
     <div className="then" data-pictured={!!shot || undefined}>
-      {shot && <div className="pane"><Picture url={shot.url!} alt={`How it looked: ${pictured!.title}`} />{!own && <small>Last picture, {dayName(pictured!.created)}</small>}</div>}
+      {shot && <div className="pane"><Picture url={shot.url!} alt={t("How it looked: {title}", { title: pictured!.title })} />{!own && <small>{t("Last picture, {day}", { day: dayName(pictured!.created) })}</small>}</div>}
       <div className="then-list">{[...list].reverse().map((e) => <Then key={e.id} e={e} />)}</div>
     </div>
   );
 }
 
 function Then({ e }: { e: Entry }) {
-  const line = e.kind === "decision" ? (e.fields.choice ? `You chose: ${e.fields.choice}` : part.why(e)) : e.kind === "attempt" ? part.failed(e) || part.what(e) : part.what(e);
+  const line = e.kind === "decision" ? (e.fields.choice ? t("You chose: {choice}", { choice: e.fields.choice }) : part.why(e)) : e.kind === "attempt" ? part.failed(e) || part.what(e) : part.what(e);
   return (
     <button type="button" className={`line ${e.status === "undone" ? "undone" : ""}`} data-from={`travel-${e.id}`} onClick={() => open(e.id, "travel")}>
       <span className="sign"><Mark e={e} /></span>

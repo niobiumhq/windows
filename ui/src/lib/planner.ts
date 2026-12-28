@@ -1,5 +1,6 @@
 import type { Entry, Profile } from "./types";
 import { SIZE, typeName } from "./text";
+import { t } from "./i18n";
 
 /** Starting points without any ranking. The user says what each is good for. */
 export const STARTERS: Omit<Profile, "id">[] = [
@@ -65,21 +66,21 @@ export function suggest(task: Pick<Entry, "size" | "type">, profiles: Profile[],
   const rec = recordFor(best, entries, task.type);
   const sizeFits = best.sizes.includes(size);
   const typeFits = !!task.type && best.types.includes(task.type);
-  const what = `${SIZE[size].toLowerCase()} tasks`;
+  const sizes = t(SIZE[size]).toLocaleLowerCase();
   const kind = typeName(task.type).toLowerCase();
   const baseWhy =
     sizeFits && typeFits
-      ? `You marked it as good for ${what} and for ${kind}.`
+      ? t("You marked it as good for {size} tasks and for {kind}.", { size: sizes, kind })
       : sizeFits
-        ? `You marked it as good for ${what}.`
+        ? t("You marked it as good for {size} tasks.", { size: sizes })
         : typeFits
-          ? `You marked it as good for ${kind}, though not for this size.`
-          : `None of your profiles is marked for ${what}, so this is the closest one.`;
+          ? t("You marked it as good for {kind}, though not for this size.", { kind })
+          : t("None of your profiles is marked for {size} tasks, so this is the closest one.", { size: sizes });
   const learned =
     rec.typeWorks + rec.typeFailed >= 1
-      ? ` Worked ${rec.typeWorks} of ${rec.typeWorks + rec.typeFailed} times on ${kind} here.`
+      ? ` ${t("Worked {works} of {all} times on {kind} here.", { works: rec.typeWorks, all: rec.typeWorks + rec.typeFailed, kind })}`
       : rec.works + rec.failed >= 2
-        ? ` Worked ${rec.works} of ${rec.works + rec.failed} times here.`
+        ? ` ${t("Worked {works} of {all} times here.", { works: rec.works, all: rec.works + rec.failed })}`
         : "";
   return { profile: best, why: `${baseWhy}${learned}`, others: on.filter((p) => p !== best) };
 }

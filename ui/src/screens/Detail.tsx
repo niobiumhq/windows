@@ -6,6 +6,7 @@ import { arrive, radius, spring } from "../lib/motion";
 import { act, entry as find, get, open, set, useStore, remove } from "../lib/store";
 import { agentName, ago, areaBadges, KIND, options, part, SIZE, steps, TYPES, typeName, waiting, builtText } from "../lib/text";
 import type { Entry } from "../lib/types";
+import { fromCore, msg, t } from "../lib/i18n";
 import { Sides, Steps, WentWrong } from "../parts/Answer";
 import { Markdown } from "../parts/Markdown";
 import { Proof } from "../parts/Proof";
@@ -111,14 +112,14 @@ function FullPage({ e, from, fails }: { e: Entry; from: string; fails: boolean }
     void animate(el, { opacity: 0 }, { duration: 0.1, delay: 0.24 }).then(gone);
   }, [here]);
 
-  const back = { home: "Home", timeline: "History", roadmap: "Plan", memory: "Memory", files: "Files", share: "Share", settings: "Settings" }[screen];
+  const back = t({ home: msg("Home"), timeline: msg("History"), roadmap: msg("Plan"), memory: msg("Memory"), files: msg("Files"), share: msg("Share"), settings: msg("Settings") }[screen]);
   return (
     <>
       <motion.div className="full-backdrop" initial={{ opacity: 0 }} animate={{ opacity: here ? 1 : 0 }} transition={spring.quick} aria-hidden />
       <div ref={ref} className={`full ${night ? "night" : ""}`} role="dialog" aria-modal={here || undefined} inert={!here} aria-hidden={!here || undefined} aria-label={e.title} tabIndex={-1} style={here ? undefined : { pointerEvents: "none" }}>
         <div ref={inside} className="full-in">
           <header className="topbar">
-            <Button tone="quiet" icon={ChevronLeft} aria-label="Close" title={`${night ? "Back" : `Back to ${back}`} (Esc)`} onClick={close}>{night ? "Back" : back}</Button>
+            <Button tone="quiet" icon={ChevronLeft} aria-label={t("Close")} title={`${night ? t("Back") : t("Back to {place}", { place: back })} (Esc)`} onClick={close}>{night ? t("Back") : back}</Button>
             <span className="grow" />
             <More e={e} />
           </header>
@@ -135,9 +136,9 @@ function FullPage({ e, from, fails }: { e: Entry; from: string; fails: boolean }
 
 function More({ e }: { e: Entry }) {
   return (
-    <Menu label="More" style={{ right: 0, top: 40, width: 232, transformOrigin: "100% 0" }} button={(p) => <IconButton label="More" icon={Ellipsis} {...p} />}>
-      {e.kind === "change" && !waiting(e) && e.status !== "undone" && <button type="button" onClick={() => void act("recheck", { id: e.id }, "Back on your list to check.")}>Check it again</button>}
-      <button type="button" className="bad" onClick={() => remove(e, "Removed from the notes. Your code wasn't touched.")}>Remove from the notes</button>
+    <Menu label={t("More")} style={{ right: 0, top: 40, width: 232, transformOrigin: "100% 0" }} button={(p) => <IconButton label={t("More")} icon={Ellipsis} {...p} />}>
+      {e.kind === "change" && !waiting(e) && e.status !== "undone" && <button type="button" onClick={() => void act("recheck", { id: e.id }, t("Back on your list to check."))}>{t("Check it again")}</button>}
+      <button type="button" className="bad" onClick={() => remove(e, t("Removed from the notes. Your code wasn't touched."))}>{t("Remove from the notes")}</button>
     </Menu>
   );
 }
@@ -154,17 +155,17 @@ function Head({ e, children }: { e: Entry; children?: ReactNode }) {
       <p className="state"><Mark e={e} stale={stale} /><Status entry={e} stale={stale} /></p>
       {children ?? <h2 className="huge">{e.title}</h2>}
       {e.kind === "decision" && e.status === "decided" && <p className="soft">{builtText(e, get().snap?.entries ?? [])}</p>}
-      <p className="soft">{e.kind === "note" ? `You, ${ago(e.created)}` : `${e.agent ? `${agentName(e.agent)}, ` : "Added "}${ago(e.created)}`}</p>
+      <p className="soft">{e.kind === "note" ? `${t("You")}, ${ago(e.created)}` : e.agent ? `${agentName(e.agent)}, ${ago(e.created)}` : t("Added {when}", { when: ago(e.created) })}</p>
       {areas.length > 0 && (
-        <div className="area-badges" aria-label="Areas touched">
-          {areas.map((a) => <span key={a} className="area-badge">{a}</span>)}
+        <div className="area-badges" aria-label={t("Areas touched")}>
+          {areas.map((a) => <span key={a} className="area-badge">{t(a)}</span>)}
         </div>
       )}
-      {e.problem && <p className="slip wait">{e.problem}</p>}
+      {e.problem && <p className="slip wait">{fromCore(e.problem)}</p>}
       {!!e.secrets?.length && (
         <div className="slip bad">
-          <p><b>This entry seems to contain a password or key</b> ({e.secrets[0].masked}). Hide it here, then replace it with a new one at its service, because it may remain in the project's history.</p>
-          <Button tone="bad" size="small" onClick={() => void act("hide_secret", { id: e.id }, "Hidden. Now replace the key with a new one.")}>Hide it</Button>
+          <p><b>{t("This entry seems to contain a password or key")}</b> ({e.secrets[0].masked}). {t("Hide it here, then replace it with a new one at its service, because it may remain in the project's history.")}</p>
+          <Button tone="bad" size="small" onClick={() => void act("hide_secret", { id: e.id }, t("Hidden. Now replace the key with a new one."))}>{t("Hide it")}</Button>
         </div>
       )}
     </header>
@@ -177,10 +178,10 @@ export function Explain({ e }: { e: Entry }) {
   const text = part.plain(e);
   return (
     <div className="explain">
-      <button type="button" className="link" aria-expanded={on} onClick={() => setOn(!on)}>{on ? "Hide the explanation" : "Explain in plain words"}</button>
+      <button type="button" className="link" aria-expanded={on} onClick={() => setOn(!on)}>{on ? t("Hide the explanation") : t("Explain in plain words")}</button>
       <Fold open={on}>
         <div className="told">
-          {text ? <Markdown text={text} explain /> : <><p>The agent didn't add a plain explanation. Paste this request into your agent and it will appear here.</p><CopyButton size="small" tone="" label="Copy the request" text={() => call<string>("helper_prompt", { kind: "explain", detail: e.path })} /></>}
+          {text ? <Markdown text={text} explain /> : <><p>{t("The agent didn't add a plain explanation. Paste this request into your agent and it will appear here.")}</p><CopyButton size="small" tone="" label={t("Copy the request")} text={() => call<string>("helper_prompt", { kind: "explain", detail: e.path })} /></>}
         </div>
       </Fold>
     </div>
@@ -199,7 +200,7 @@ function Change({ e, fails }: { e: Entry; fails: boolean }) {
     if (ticked) return;
     setTicked(true);
     await new Promise((r) => setTimeout(r, 480));
-    if (await act("verdict", { id: e.id, works: true }, "Great. It's part of your project now.")) close();
+    if (await act("verdict", { id: e.id, works: true }, t("Great. It's part of your project now."))) close();
     else setTicked(false);
   };
   useEffect(() => {
@@ -211,14 +212,14 @@ function Change({ e, fails }: { e: Entry; fails: boolean }) {
   return (
     <>
       <Head e={e} />
-      {e.claimed && <p className="slip wait">A file says this works, but you never confirmed it here. Try it yourself before you rely on it.</p>}
+      {e.claimed && <p className="slip wait">{t("A file says this works, but you never confirmed it here. Try it yourself before you rely on it.")}</p>}
       {later && (
         <div className="slip wait after">
           <Later />
-          <p className="grow"><b>Tested, then changed.</b> It worked when you tried it. After that, “{later.by[0]}”{later.by.length > 1 ? ` and ${later.by.length - 1} more` : ""} changed the same files.</p>
+          <p className="grow"><b>{t("Tested, then changed")}.</b> {later.by.length > 1 ? t("It worked when you tried it. After that, “{title}” and {n} more changed the same files.", { title: later.by[0], n: later.by.length - 1 }) : t("It worked when you tried it. After that, “{title}” changed the same files.", { title: later.by[0] })}</p>
           <div className="acts">
-            <Button size="small" onClick={() => void act("recheck", { id: e.id }, "Back on your list to check.")}>Check again</Button>
-            <Button size="small" tone="accent" onClick={() => void act("still_works", { id: e.id }, "Good. It counts as tested again.")}>Still works</Button>
+            <Button size="small" onClick={() => void act("recheck", { id: e.id }, t("Back on your list to check."))}>{t("Check again")}</Button>
+            <Button size="small" tone="accent" onClick={() => void act("still_works", { id: e.id }, t("Good. It counts as tested again."))}>{t("Still works")}</Button>
           </div>
         </div>
       )}
@@ -233,20 +234,20 @@ function Change({ e, fails }: { e: Entry; fails: boolean }) {
             {failing && isWaiting ? (
               <motion.div className="sect" {...arrive(0)}><WentWrong e={e} back={() => setFailing(false)} sent={() => setFailing(false)} /></motion.div>
             ) : (
-              <Sect title="How to check it" i={3}>{isWaiting ? <Steps list={list} /> : list.length ? <Markdown text={part.check(e)} /> : <p className="soft">The agent left no steps.</p>}</Sect>
+              <Sect title={t("How to check it")} i={3}>{isWaiting ? <Steps list={list} /> : list.length ? <Markdown text={part.check(e)} /> : <p className="soft">{t("The agent left no steps.")}</p>}</Sect>
             )}
           </div>
         </div>
         <aside>
-          {part.why(e) && <Sect title="Why" i={3}><Markdown text={part.why(e)} /></Sect>}
-          {task && <Sect title="Part of" i={4}><Linked e={task} /></Sect>}
-          <Sect title={e.status === "undone" ? "Changed your mind?" : "Don't want it?"} i={4}><UndoPanel entry={e} onDone={close} /></Sect>
+          {part.why(e) && <Sect title={t("Why")} i={3}><Markdown text={part.why(e)} /></Sect>}
+          {task && <Sect title={t("Part of")} i={4}><Linked e={task} /></Sect>}
+          <Sect title={e.status === "undone" ? t("Changed your mind?") : t("Don't want it?")} i={4}><UndoPanel entry={e} onDone={close} /></Sect>
         </aside>
       </div>
       {isWaiting && !failing && (
         <Bar>
-          <Button size="big" tone="quiet" onClick={() => setFailing(true)}>Doesn't work</Button>
-          <Button size="big" tone="ok" icon={Check} onClick={() => void works()}>Works</Button>
+          <Button size="big" tone="quiet" onClick={() => setFailing(true)}>{t("Doesn't work")}</Button>
+          <Button size="big" tone="ok" icon={Check} onClick={() => void works()}>{t("Works")}</Button>
         </Bar>
       )}
       <AnimatePresence>{ticked && <motion.div className="ticked" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}><Tick size={96} /></motion.div>}</AnimatePresence>
@@ -258,7 +259,7 @@ export function Linked({ e }: { e: Entry }) {
   return (
     <button type="button" className="linked" onClick={() => open(e.id)}>
       <Mark e={e} />
-      <span className="grow"><b>{e.title}</b><small>{KIND[e.kind]}, {ago(e.created)}</small></span>
+      <span className="grow"><b>{e.title}</b><small>{t(KIND[e.kind])}, {ago(e.created)}</small></span>
     </button>
   );
 }
@@ -273,7 +274,7 @@ function Decision({ e }: { e: Entry }) {
   const mine = !isOpen && e.fields.choice && !opts.some((o) => o.name === e.fields.choice);
   const decide = async () => {
     setBusy(true);
-    const r = await act("decide", { id: e.id, choice: pick === "own" ? own : pick, why }, "Decided. Every agent follows it from now on.");
+    const r = await act("decide", { id: e.id, choice: pick === "own" ? own : pick, why }, t("Decided. Every agent follows it from now on."));
     setBusy(false);
     if (r) close();
   };
@@ -282,7 +283,7 @@ function Decision({ e }: { e: Entry }) {
       <Head e={e} />
       {part.why(e) && <motion.div className="lead" {...arrive(1)}><Markdown text={part.why(e)} /></motion.div>}
       <motion.div {...arrive(1)}><Explain e={e} /></motion.div>
-      <motion.div className="versus" role={isOpen ? "radiogroup" : undefined} aria-label={isOpen ? "Your options" : undefined} {...arrive(2)}>
+      <motion.div className="versus" role={isOpen ? "radiogroup" : undefined} aria-label={isOpen ? t("Your options") : undefined} {...arrive(2)}>
         {opts.map((o) => {
           const on = pick === o.name;
           return isOpen ? (
@@ -293,7 +294,7 @@ function Decision({ e }: { e: Entry }) {
             </button>
           ) : (
             <div key={o.name} className="option" data-on={on || undefined} data-lost={(!on && !!e.fields.choice) || undefined}>
-              <span className="ring">{on && <Check size={14} strokeWidth={3} aria-label="Chosen" />}</span>
+              <span className="ring">{on && <Check size={14} strokeWidth={3} aria-label={t("Chosen")} />}</span>
               <h3>{o.name}</h3>
               <Sides o={o} />
             </div>
@@ -301,22 +302,22 @@ function Decision({ e }: { e: Entry }) {
         })}
         {isOpen && (
           <div className="option own" data-on={pick === "own" || undefined}>
-            <button type="button" role="radio" aria-checked={pick === "own"} aria-label="Something else" className="ring" onClick={() => setPick("own")}>{pick === "own" && <Check size={14} strokeWidth={3} aria-hidden />}</button>
-            <textarea rows={3} placeholder="Or something else, in your own words" aria-label="Your own answer" value={own} onFocus={() => setPick("own")} onChange={(x) => setOwn(x.target.value)} />
+            <button type="button" role="radio" aria-checked={pick === "own"} aria-label={t("Something else")} className="ring" onClick={() => setPick("own")}>{pick === "own" && <Check size={14} strokeWidth={3} aria-hidden />}</button>
+            <textarea rows={3} placeholder={t("Or something else, in your own words")} aria-label={t("Your own answer")} value={own} onFocus={() => setPick("own")} onChange={(x) => setOwn(x.target.value)} />
           </div>
         )}
-        {mine && <div className="option" data-on><span className="ring"><Check size={14} strokeWidth={3} aria-label="Chosen" /></span><h3>{e.fields.choice}</h3></div>}
+        {mine && <div className="option" data-on><span className="ring"><Check size={14} strokeWidth={3} aria-label={t("Chosen")} /></span><h3>{e.fields.choice}</h3></div>}
       </motion.div>
       <div className="cols">
         <div>
-          {part.advice(e) && <Sect title={`What ${agentName(e.agent)} suggests`} i={3}><Markdown text={part.advice(e)} /></Sect>}
-          {part.chosen(e) && <Sect title="Why this one" i={3}><Markdown text={part.chosen(e)} /></Sect>}
-          {isOpen && <Sect title="Your reason" i={4}><input className="field" aria-label="Your reason" placeholder="Optional. It helps future you, and every agent." value={why} onChange={(x) => setWhy(x.target.value)} /></Sect>}
+          {part.advice(e) && <Sect title={t("What {agent} suggests", { agent: agentName(e.agent) })} i={3}><Markdown text={part.advice(e)} /></Sect>}
+          {part.chosen(e) && <Sect title={t("Why this one")} i={3}><Markdown text={part.chosen(e)} /></Sect>}
+          {isOpen && <Sect title={t("Your reason")} i={4}><input className="field" aria-label={t("Your reason")} placeholder={t("Optional. It helps future you, and every agent.")} value={why} onChange={(x) => setWhy(x.target.value)} /></Sect>}
         </div>
-        {e.files.length > 0 && <aside><Sect title="Files it shaped" i={4}><ul className="names mono">{e.files.map((f) => <li key={f}>{f}</li>)}</ul></Sect></aside>}
+        {e.files.length > 0 && <aside><Sect title={t("Files it shaped")} i={4}><ul className="names mono">{e.files.map((f) => <li key={f}>{f}</li>)}</ul></Sect></aside>}
       </div>
       <Bar>
-        {isOpen ? <Button size="big" tone="accent" disabled={busy || !pick || (pick === "own" && !own.trim())} onClick={() => void decide()}>Decide</Button> : <Button size="big" tone="quiet" onClick={() => void act("reopen_decision", { id: e.id }, "The question is open again.")}>Think again</Button>}
+        {isOpen ? <Button size="big" tone="accent" disabled={busy || !pick || (pick === "own" && !own.trim())} onClick={() => void decide()}>{t("Decide")}</Button> : <Button size="big" tone="quiet" onClick={() => void act("reopen_decision", { id: e.id }, t("The question is open again."))}>{t("Think again")}</Button>}
       </Bar>
     </>
   );
@@ -333,30 +334,30 @@ function Task({ e }: { e: Entry }) {
     <>
       <Head e={e}>
         <h2 className="sr">{e.title}</h2>
-        <textarea rows={1} aria-label="Task name" className="huge" value={title} onChange={(x) => setTitle(x.target.value.replace(/\n/g, " "))} onBlur={save} onKeyDown={(x) => x.key === "Enter" && (x.preventDefault(), x.currentTarget.blur())} />
+        <textarea rows={1} aria-label={t("Task name")} className="huge" value={title} onChange={(x) => setTitle(x.target.value.replace(/\n/g, " "))} onBlur={save} onKeyDown={(x) => x.key === "Enter" && (x.preventDefault(), x.currentTarget.blur())} />
       </Head>
-      {e.claimed && <p className="slip wait">A file says this is done, but you never confirmed it here. Check it yourself before you rely on it.</p>}
+      {e.claimed && <p className="slip wait">{t("A file says this is done, but you never confirmed it here. Check it yourself before you rely on it.")}</p>}
       <div className="cols">
         <div>
-          {wrong && <Sect title="What went wrong last time" i={1}><div className="slip bad"><Markdown text={wrong} /></div></Sect>}
-          {part.done(e) && <Sect title="Done when" i={2}><div className="lead"><Markdown text={part.done(e)} /></div></Sect>}
-          {changes.length > 0 && <Sect title="What was built for it" i={3}>{changes.map((c) => <Linked key={c.id} e={c} />)}</Sect>}
-          {attempts.length > 0 && <Sect title="Already tried" i={4}>{attempts.map((c) => <Linked key={c.id} e={c} />)}</Sect>}
+          {wrong && <Sect title={t("What went wrong last time")} i={1}><div className="slip bad"><Markdown text={wrong} /></div></Sect>}
+          {part.done(e) && <Sect title={t("Done when")} i={2}><div className="lead"><Markdown text={part.done(e)} /></div></Sect>}
+          {changes.length > 0 && <Sect title={t("What was built for it")} i={3}>{changes.map((c) => <Linked key={c.id} e={c} />)}</Sect>}
+          {attempts.length > 0 && <Sect title={t("Already tried")} i={4}>{attempts.map((c) => <Linked key={c.id} e={c} />)}</Sect>}
         </div>
         <aside>
-          <Sect title="How big is it?" i={2}><Segmented label="Size" value={(e.size || "M") as "S" | "M" | "L"} onChange={(size) => void act("edit_task", { id: e.id, size })} options={(["S", "M", "L"] as const).map((s) => ({ value: s, label: SIZE[s] }))} /></Sect>
-          <Sect title="What kind of work?" i={3}><Kinds value={e.type} onChange={(type) => void act("edit_task", { id: e.id, type })} /></Sect>
-          {e.status === "todo" && <Sect title="Who could do it?" i={4}><SuggestionLine task={e} full /></Sect>}
+          <Sect title={t("How big is it?")} i={2}><Segmented label={t("Size")} value={(e.size || "M") as "S" | "M" | "L"} onChange={(size) => void act("edit_task", { id: e.id, size })} options={(["S", "M", "L"] as const).map((s) => ({ value: s, label: t(SIZE[s]) }))} /></Sect>
+          <Sect title={t("What kind of work?")} i={3}><Kinds value={e.type} onChange={(type) => void act("edit_task", { id: e.id, type })} /></Sect>
+          {e.status === "todo" && <Sect title={t("Who could do it?")} i={4}><SuggestionLine task={e} full /></Sect>}
         </aside>
       </div>
       <Bar>
         {e.status !== "done" || e.claimed ? (
           <>
-            <Button size="big" tone="quiet" onClick={() => void act("edit_task", { id: e.id, status: "done" }, "Marked as done.").then((r) => r && close())}>It's done</Button>
-            <CopyButton size="big" label="Copy start prompt" text={() => call<string>("start_prompt", { path: snap.root, id: e.id })} />
+            <Button size="big" tone="quiet" onClick={() => void act("edit_task", { id: e.id, status: "done" }, t("Marked as done.")).then((r) => r && close())}>{t("It's done")}</Button>
+            <CopyButton size="big" label={t("Copy start prompt")} text={() => call<string>("start_prompt", { path: snap.root, id: e.id })} />
           </>
         ) : (
-          <Button size="big" tone="quiet" onClick={() => void act("edit_task", { id: e.id, status: "todo" }, "Back in the plan.")}>Not done after all</Button>
+          <Button size="big" tone="quiet" onClick={() => void act("edit_task", { id: e.id, status: "todo" }, t("Back in the plan."))}>{t("Not done after all")}</Button>
         )}
       </Bar>
     </>
@@ -364,7 +365,7 @@ function Task({ e }: { e: Entry }) {
 }
 
 export function Kinds({ value, onChange }: { value: string; onChange: (t: string) => void }) {
-  return <div className="picks" role="group" aria-label="Kind of work">{TYPES.map((t) => <button key={t} type="button" className="pick" aria-pressed={value === t} onClick={() => onChange(t)}>{typeName(t)}</button>)}</div>;
+  return <div className="picks" role="group" aria-label={t("Kind of work")}>{TYPES.map((x) => <button key={x} type="button" className="pick" aria-pressed={value === x} onClick={() => onChange(x)}>{typeName(x)}</button>)}</div>;
 }
 
 function Plain({ e }: { e: Entry }) {
@@ -375,10 +376,10 @@ function Plain({ e }: { e: Entry }) {
       <Head e={e} />
       <div className="cols">
         <div>
-          {shown.map((s, i) => (s.title ? <Sect key={i} title={s.title} i={i + 1}><Markdown text={s.body} explain={e.kind === "attempt"} /></Sect> : s.body.trim() !== e.title && <motion.div key={i} className="lead" {...arrive(1)}><Markdown text={s.body} /></motion.div>))}
+          {shown.map((s, i) => (s.title ? <Sect key={i} title={t(s.title)} i={i + 1}><Markdown text={s.body} explain={e.kind === "attempt"} /></Sect> : s.body.trim() !== e.title && <motion.div key={i} className="lead" {...arrive(1)}><Markdown text={s.body} /></motion.div>))}
           {part.plain(e) && <motion.div {...arrive(4)}><Explain e={e} /></motion.div>}
         </div>
-        {answer && <aside><Sect title={e.kind === "note" ? "Answered by" : "Came from"} i={3}><Linked e={answer} /></Sect></aside>}
+        {answer && <aside><Sect title={e.kind === "note" ? t("Answered by") : t("Came from")} i={3}><Linked e={answer} /></Sect></aside>}
       </div>
     </>
   );

@@ -57,6 +57,8 @@ Pushes to a branch are checked on Linux. Add `[ci windows]` to a commit message 
 
 Write for somebody who has never used Git. Say what happened and what they can do next. Avoid technical terms in the interface, or explain them in `ui/src/lib/glossary.ts`.
 
+The interface speaks English, Polish, German and Spanish. Write the English text in the code, pass it through `t()` or `tn()` from `ui/src/lib/i18n.ts`, and add the three translations in `ui/src/lib/lang/`. Sentences the core writes are translated in `lang/core.ts`. `npm test` fails when a translation is missing. Text meant for agents stays English.
+
 [DESIGN.md](DESIGN.md) is the contract for how the app looks. Colours, sizes and distances come from `ui/src/styles/tokens.css`, and `npm test` fails when one is typed anywhere else.
 
 Motion shows where something came from and where it went. Everything must also work with reduced motion, with the keyboard, and in light and dark.

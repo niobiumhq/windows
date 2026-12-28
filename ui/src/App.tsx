@@ -3,6 +3,7 @@ import { ChevronsUpDown, Clock, FileText, History, House, Library, ListTodo, Sea
 import { useEffect, useState } from "react";
 import { call } from "./lib/api";
 import { radius, spring } from "./lib/motion";
+import { fromCore, msg, resolve, setLang, t } from "./lib/i18n";
 import { complain, go, openProject, type Screen, set, start, useStore, watch, get, getNewest } from "./lib/store";
 import { inHistory, waiting } from "./lib/text";
 import type { Snapshot } from "./lib/types";
@@ -21,18 +22,20 @@ import { Timeline } from "./screens/Timeline";
 import { Travel } from "./screens/Travel";
 
 const NAV: { id: Screen; label: string; icon: LucideIcon }[] = [
-  { id: "home", label: "Home", icon: House },
-  { id: "roadmap", label: "Plan", icon: ListTodo },
-  { id: "timeline", label: "History", icon: Clock },
-  { id: "memory", label: "Memory", icon: Library },
-  { id: "files", label: "Files", icon: FileText },
-  { id: "share", label: "Share", icon: Share },
+  { id: "home", label: msg("Home"), icon: House },
+  { id: "roadmap", label: msg("Plan"), icon: ListTodo },
+  { id: "timeline", label: msg("History"), icon: Clock },
+  { id: "memory", label: msg("Memory"), icon: Library },
+  { id: "files", label: msg("Files"), icon: FileText },
+  { id: "share", label: msg("Share"), icon: Share },
 ];
 
 export function App() {
   const reduced = useAppearance();
   const { boot, setup, snap, fatal } = useStore((s) => s);
   const [started, setStarted] = useState(false);
+  const lang = useStore((s) => resolve(s.settings.language));
+  setLang(lang); // Before anything below draws a word.
   useEffect(() => {
     void start().finally(() => setStarted(true));
     return watch();
@@ -47,16 +50,16 @@ export function App() {
     if (started) void call("ready", { ms: Math.round(performance.now()) }).catch(() => {});
   }, [started]);
   return (
-    <MotionConfig reducedMotion={reduced ? "always" : "never"} transition={spring.move}>
+    <MotionConfig key={lang} reducedMotion={reduced ? "always" : "never"} transition={spring.move}>
       {fatal ? (
         <main className="alone center">
           <div className="flow">
-            <h1 className="title">Niobium can't start</h1>
-            <p className="lead">{fatal.message}</p>
-            <div className="acts"><Button size="big" tone="accent" onClick={() => (set({ fatal: null }), void start())}>Try again</Button></div>
+            <h1 className="title">{t("Niobium can't start")}</h1>
+            <p className="lead">{fromCore(fatal.message)}</p>
+            <div className="acts"><Button size="big" tone="accent" onClick={() => (set({ fatal: null }), void start())}>{t("Try again")}</Button></div>
           </div>
         </main>
-      ) : !boot || !started ? <Reading>Opening your project</Reading> : setup ? (
+      ) : !boot || !started ? <Reading>{t("Opening your project")}</Reading> : setup ? (
         <Setup key={setup} path={setup} />
       ) : snap ? (
         <Shell key={snap.root} snap={snap} />
@@ -113,19 +116,19 @@ function Shell({ snap }: { snap: Snapshot }) {
         <div className="aura" data-mood={crossed ? "red" : todo ? undefined : "calm"} aria-hidden />
         <div className="rail">
           <Projects snap={snap} />
-          <nav aria-label="Main">
+          <nav aria-label={t("Main")}>
             {NAV.map(({ id, label, icon }) => (
-              <Place key={id} label={label} icon={icon} on={screen === id} onClick={() => go(id)}>
+              <Place key={id} label={t(label)} icon={icon} on={screen === id} onClick={() => go(id)}>
                 {id === "home" && todo > 0 && <motion.b key={todo} className="count" initial={{ scale: 0.4 }} animate={{ scale: 1 }} transition={spring.pop} aria-hidden>{todo}</motion.b>}
               </Place>
             ))}
           </nav>
           <span className="grow" />
-          <nav aria-label="Tools">
-            <Place label="Find" icon={Search} keys="Ctrl K" onClick={() => set({ palette: true })} />
-            <Place label="Write a thought" icon={SquarePen} keys="N" onClick={() => set({ thought: true })} />
-            {snap.entries.some(inHistory) && <Place label="Go back in time" icon={History} keys="T" onClick={() => set({ travel: {} })} />}
-            <Place label="Settings" icon={Settings2} on={screen === "settings"} onClick={() => go("settings")} />
+          <nav aria-label={t("Tools")}>
+            <Place label={t("Find")} icon={Search} keys="Ctrl K" onClick={() => set({ palette: true })} />
+            <Place label={t("Write a thought")} icon={SquarePen} keys="N" onClick={() => set({ thought: true })} />
+            {snap.entries.some(inHistory) && <Place label={t("Go back in time")} icon={History} keys="T" onClick={() => set({ travel: {} })} />}
+            <Place label={t("Settings")} icon={Settings2} on={screen === "settings"} onClick={() => go("settings")} />
           </nav>
         </div>
         <main>
@@ -168,7 +171,7 @@ function Projects({ snap }: { snap: Snapshot }) {
   return (
     <Menu
       className="project"
-      label="Projects"
+      label={t("Projects")}
       style={{ left: 0, top: 48, width: 240, transformOrigin: "24px -8px" }}
       button={(p) => (
         <button type="button" title={snap.name} {...p}>
@@ -180,8 +183,8 @@ function Projects({ snap }: { snap: Snapshot }) {
     >
       {others.map((p) => <button key={p.root} type="button" onClick={() => void openProject(p.root).catch(complain)}><span className="clip">{p.name}</span></button>)}
       {others.length > 0 && <hr />}
-      <button type="button" onClick={() => void pickProject()}>Open a project…</button>
-      <button type="button" onClick={() => set({ snap: null, screen: "home" })}>All projects</button>
+      <button type="button" onClick={() => void pickProject()}>{t("Open a project…")}</button>
+      <button type="button" onClick={() => set({ snap: null, screen: "home" })}>{t("All projects")}</button>
     </Menu>
   );
 }

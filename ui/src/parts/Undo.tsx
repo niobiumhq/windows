@@ -4,11 +4,11 @@ import { useCallback, useEffect, useState } from "react";
 import { asError, call } from "../lib/api";
 import { spring } from "../lib/motion";
 import { complain, get, refresh, toast, useStore } from "../lib/store";
-import { plural } from "../lib/text";
+import { fromCore, msg, t, tn } from "../lib/i18n";
 import type { Entry, UndoPlan } from "../lib/types";
 import { Button, CopyButton } from "./ui";
 
-const EFFECT = { back: "goes back to how it was", gone: "is removed", returns: "comes back" };
+const EFFECT = { back: msg("goes back to how it was"), gone: msg("is removed"), returns: msg("comes back") };
 
 /** Preview first, then one button. Never a surprise. */
 export function UndoPanel({ entry, onDone }: { entry: Entry; onDone?: () => void }) {
@@ -56,53 +56,53 @@ export function UndoPanel({ entry, onDone }: { entry: Entry; onDone?: () => void
         {!open ? (
           <motion.div key="ask" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
             <Button size="small" icon={redo ? RotateCcw : Undo2} onClick={() => setOpen(true)}>
-              {redo ? "Bring it back" : "Undo this change"}
+              {redo ? t("Bring it back") : t("Undo this change")}
             </Button>
           </motion.div>
         ) : (
           <motion.div key="plan" className={`slip ${b ? "wait" : ""}`} initial={{ opacity: 0, scale: 0.97, y: -6 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.98 }} transition={spring.move}>
             {!plan ? (
-              <p className="soft">Looking at what would change…</p>
+              <p className="soft">{t("Looking at what would change…")}</p>
             ) : b ? (
               <div className="plan">
                 <div>
-                  <h4>{redo ? "This can't be brought back right now" : "This can't be undone right now"}</h4>
-                  <p>{b.message}</p>
+                  <h4>{redo ? t("This can't be brought back right now") : t("This can't be undone right now")}</h4>
+                  <p>{fromCore(b.message)}</p>
                 </div>
                 {!!b.details?.length && <Files names={b.details} />}
                 <div className="acts">
                   {b.code === "unsaved" && (
-                    <Button size="small" tone="accent" disabled={busy} onClick={() => void run("save_work", { title: "Save current work" }, "Your current work is saved.")}>
-                      Save the current work first
+                    <Button size="small" tone="accent" disabled={busy} onClick={() => void run("save_work", { title: t("Save current work") }, t("Your current work is saved."))}>
+                      {t("Save the current work first")}
                     </Button>
                   )}
                   {["overlap", "merge", "lfs", "submodule"].includes(b.code) && (
-                    <CopyButton size="small" label="Copy a request for your agent" text={() => call<string>("helper_prompt", { kind: "conflict", detail: `“${entry.title}” (${entry.id})` })} />
+                    <CopyButton size="small" label={t("Copy a request for your agent")} text={() => call<string>("helper_prompt", { kind: "conflict", detail: `“${entry.title}” (${entry.id})` })} />
                   )}
-                  {b.code === "busy" && <Button size="small" onClick={() => void load()}>Try again</Button>}
-                  <Button size="small" tone="quiet" onClick={() => setOpen(false)}>Close</Button>
+                  {b.code === "busy" && <Button size="small" onClick={() => void load()}>{t("Try again")}</Button>}
+                  <Button size="small" tone="quiet" onClick={() => setOpen(false)}>{t("Close")}</Button>
                 </div>
               </div>
             ) : (
               <div className="plan">
                 <div>
-                  <h4>{redo ? `${plural(plan.files.length, "file")} will change` : `${plural(plan.files.length, "file")} will go back to how ${plan.files.length === 1 ? "it was" : "they were"} before`}</h4>
-                  <p className="soft">Everything newer stays. This is saved as a new step, so you can turn it around again.</p>
+                  <h4>{redo ? tn(plan.files.length, "{n} file will change", "{n} files will change") : tn(plan.files.length, "{n} file will go back to how it was before", "{n} files will go back to how they were before")}</h4>
+                  <p className="soft">{t("Everything newer stays. This is saved as a new step, so you can turn it around again.")}</p>
                 </div>
                 <ul className="names">
                   {plan.files.slice(0, 6).map((f) => (
                     <li key={f.path}>
                       <span className="mono">{f.path}</span>
-                      <span>{redo && f.effect === "back" ? "gets this change again" : EFFECT[f.effect]}</span>
+                      <span>{redo && f.effect === "back" ? t("gets this change again") : t(EFFECT[f.effect])}</span>
                     </li>
                   ))}
-                  {plan.files.length > 6 && <li>and {plan.files.length - 6} more</li>}
+                  {plan.files.length > 6 && <li>{t("and {n} more", { n: plan.files.length - 6 })}</li>}
                 </ul>
                 <div className="acts">
-                  <Button size="small" tone="accent" data-autofocus disabled={busy} onClick={() => void run("undo", { id: entry.id, redo }, redo ? "It's back. Please check it again." : "Undone. The project is as it was before this change.")}>
-                    {busy ? "One moment…" : redo ? "Bring it back" : "Undo this change"}
+                  <Button size="small" tone="accent" data-autofocus disabled={busy} onClick={() => void run("undo", { id: entry.id, redo }, redo ? t("It's back. Please check it again.") : t("Undone. The project is as it was before this change."))}>
+                    {busy ? t("One moment…") : redo ? t("Bring it back") : t("Undo this change")}
                   </Button>
-                  <Button size="small" tone="quiet" onClick={() => setOpen(false)}>Keep it</Button>
+                  <Button size="small" tone="quiet" onClick={() => setOpen(false)}>{t("Keep it")}</Button>
                 </div>
               </div>
             )}
@@ -117,7 +117,7 @@ function Files({ names }: { names: string[] }) {
   return (
     <ul className="names mono">
       {names.slice(0, 5).map((d) => <li key={d}>{d}</li>)}
-      {names.length > 5 && <li>and {names.length - 5} more</li>}
+      {names.length > 5 && <li>{t("and {n} more", { n: names.length - 5 })}</li>}
     </ul>
   );
 }

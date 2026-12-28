@@ -8,6 +8,7 @@ import { act, get } from "../lib/store";
 import { waiting } from "../lib/text";
 import type { Entry } from "../lib/types";
 import { IconButton, useDialog } from "./ui";
+import { t } from "../lib/i18n";
 
 export type ProofItem = { file: string; kind: "image" | "text" | "other"; url?: string; text?: string };
 const cache = new Map<string, Promise<ProofItem>>();
@@ -79,7 +80,7 @@ export function Proof({ entry, editable }: { entry: Entry; editable?: boolean })
     setBusy(true);
     for (const f of files) {
       const name = f.name && f.name !== "image.png" ? f.name : "screenshot.png";
-      await act("attach_proof", { id: entry.id, name, data: await fileToBase64(f) }, "Proof added.");
+      await act("attach_proof", { id: entry.id, name, data: await fileToBase64(f) }, t("Proof added."));
     }
     setBusy(false);
   };
@@ -96,7 +97,7 @@ export function Proof({ entry, editable }: { entry: Entry; editable?: boolean })
   return (
     <section
       className="proof"
-      aria-label="Proof"
+      aria-label={t("Proof")}
       data-over={over || undefined}
       onDragOver={(e) => editable && (e.preventDefault(), setOver(true))}
       onDragLeave={() => setOver(false)}
@@ -107,23 +108,23 @@ export function Proof({ entry, editable }: { entry: Entry; editable?: boolean })
         void add([...e.dataTransfer.files]);
       }}
     >
-      {hero && <button type="button" className="hero" aria-label={`Enlarge ${nice(hero.file)}`} onClick={() => setZoom(hero)}><Picture url={hero.url!} alt={nice(hero.file)} id={`shot-${hero.file}`} /></button>}
+      {hero && <button type="button" className="hero" aria-label={t("Enlarge {name}", { name: nice(hero.file) })} onClick={() => setZoom(hero)}><Picture url={hero.url!} alt={nice(hero.file)} id={`shot-${hero.file}`} /></button>}
       {more.length > 0 && (
         <div className="shots">
-          {more.map((i) => <button key={i.file} type="button" aria-label={`Enlarge ${nice(i.file)}`} onClick={() => setZoom(i)}><Picture url={i.url!} alt={nice(i.file)} id={`shot-${i.file}`} /></button>)}
+          {more.map((i) => <button key={i.file} type="button" aria-label={t("Enlarge {name}", { name: nice(i.file) })} onClick={() => setZoom(i)}><Picture url={i.url!} alt={nice(i.file)} id={`shot-${i.file}`} /></button>)}
         </div>
       )}
-      {texts.map((t) => (
-        <figure key={t.file}>
-          <pre className="log mono" tabIndex={0}>{t.text?.trim()}</pre>
-          <figcaption>{nice(t.file)}, as the agent recorded it</figcaption>
+      {texts.map((x) => (
+        <figure key={x.file}>
+          <pre className="log mono" tabIndex={0}>{x.text?.trim()}</pre>
+          <figcaption>{t("{name}, as the agent recorded it", { name: nice(x.file) })}</figcaption>
         </figure>
       ))}
       {editable && (
         <p className="add">
-          {items && !items.length && (waiting(entry) ? "The agent attached no proof, so look closely when you try this. " : "No proof was attached. ")}
+          {items && !items.length && (waiting(entry) ? t("The agent attached no proof, so look closely when you try this.") : t("No proof was attached."))}{" "}
           <input ref={input} type="file" hidden multiple accept=".png,.jpg,.jpeg,.webp,.txt,.log" onChange={(e) => (e.target.files && void add([...e.target.files]), (e.target.value = ""))} />
-          <button type="button" className="link" disabled={busy} onClick={() => input.current?.click()}>{busy ? "Adding…" : "Add a screenshot"}</button>, or paste it here.
+          <button type="button" className="link" disabled={busy} onClick={() => input.current?.click()}>{busy ? t("Adding…") : t("Add a screenshot")}</button>{t(", or paste it here.")}
         </p>
       )}
       {createPortal(<AnimatePresence>{zoom && <Lightbox item={zoom} close={() => setZoom(null)} />}</AnimatePresence>, document.body)}
@@ -138,7 +139,7 @@ function Lightbox({ item, close }: { item: ProofItem; close: () => void }) {
     <motion.div ref={ref} role="dialog" aria-modal aria-label={nice(item.file)} tabIndex={-1} className="lightbox night" onClick={close}>
       <motion.i initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={spring.quick} />
       <motion.img layoutId={`shot-${item.file}`} src={item.url} alt={nice(item.file)} transition={spring.open} />
-      <IconButton label="Close" icon={X} onClick={close} />
+      <IconButton label={t("Close")} icon={X} onClick={close} />
     </motion.div>
   );
 }

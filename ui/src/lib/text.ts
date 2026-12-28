@@ -1,4 +1,5 @@
 import type { Entry, Snapshot } from "./types";
+import { cap, locale, msg, t, tn } from "./i18n";
 
 const AGENTS: Record<string, string> = {
   "claude-code": "Claude Code",
@@ -11,14 +12,12 @@ const AGENTS: Record<string, string> = {
   cursor: "Cursor",
   copilot: "Copilot",
 };
-export const agentName = (a: string) => AGENTS[a.trim().toLowerCase()] ?? (a.trim() || "An agent");
+export const agentName = (a: string) => AGENTS[a.trim().toLowerCase()] ?? (a.trim() || t("An agent"));
 
-export const SIZE: Record<string, string> = { S: "Small", M: "Medium", L: "Large" };
+export const SIZE: Record<string, string> = { S: msg("Small"), M: msg("Medium"), L: msg("Large") };
 export const TYPES = ["ui", "logic", "data", "text", "setup", "research"];
-const TYPE: Record<string, string> = { ui: "Look and feel", logic: "Logic", data: "Data", text: "Text", setup: "Setup", research: "Research" };
-export const typeName = (t: string) => TYPE[t] ?? (t ? t[0].toUpperCase() + t.slice(1) : "");
-
-export const plural = (n: number, one: string, many = one + "s") => `${n} ${n === 1 ? one : many}`;
+const TYPE: Record<string, string> = { ui: msg("Look and feel"), logic: msg("Logic"), data: msg("Data"), text: msg("Text"), setup: msg("Setup"), research: msg("Research") };
+export const typeName = (x: string) => (TYPE[x] ? t(TYPE[x]) : x ? x[0].toUpperCase() + x.slice(1) : "");
 
 const parse = (s: string) => new Date(s.length === 16 ? s + ":00" : s);
 const midnight = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
@@ -28,22 +27,22 @@ export function ago(s: string, now = new Date()): string {
   const d = parse(s);
   if (Number.isNaN(d.getTime())) return "";
   const min = Math.round((now.getTime() - d.getTime()) / 6e4);
-  if (min < 1) return "just now";
-  if (min < 60) return `${plural(min, "minute")} ago`;
+  if (min < 1) return t("just now");
+  if (min < 60) return tn(min, "{n} minute ago", "{n} minutes ago");
   const days = daysAgo(s, now);
-  if (days <= 0) return `${plural(Math.max(1, Math.round(min / 60)), "hour")} ago`;
-  if (days === 1) return "yesterday";
-  if (days < 7) return `${days} days ago`;
-  return d.toLocaleDateString("en", { month: "short", day: "numeric", ...(d.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }) });
+  if (days <= 0) return tn(Math.max(1, Math.round(min / 60)), "{n} hour ago", "{n} hours ago");
+  if (days === 1) return t("yesterday");
+  if (days < 7) return tn(days, "{n} day ago", "{n} days ago");
+  return d.toLocaleDateString(locale(), { month: "short", day: "numeric", ...(d.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }) });
 }
 
 export function dayName(s: string, now = new Date()): string {
   const days = daysAgo(s, now);
-  if (days <= 0) return "Today";
-  if (days === 1) return "Yesterday";
+  if (days <= 0) return t("Today");
+  if (days === 1) return t("Yesterday");
   const d = parse(s);
-  if (days < 7) return d.toLocaleDateString("en", { weekday: "long" });
-  return d.toLocaleDateString("en", { month: "long", day: "numeric", ...(d.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }) });
+  if (days < 7) return cap(d.toLocaleDateString(locale(), { weekday: "long" }));
+  return d.toLocaleDateString(locale(), { month: "long", day: "numeric", ...(d.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }) });
 }
 
 /** The first name that has something to say wins, not the first section. */
@@ -125,22 +124,22 @@ export function nextTask(s: Snapshot): Entry | undefined {
 }
 
 export const STATUS: Record<string, string> = {
-  "needs-check": "Needs check",
-  works: "Works",
-  failed: "Didn't work",
-  undone: "Undone",
-  todo: "Planned",
-  doing: "In progress",
-  done: "Done",
-  open: "Needs your decision",
-  decided: "Decided",
-  replaced: "Replaced",
-  new: "Not read yet",
-  seen: "Read",
-  handled: "Handled",
+  "needs-check": msg("Needs check"),
+  works: msg("Works"),
+  failed: msg("Didn't work"),
+  undone: msg("Undone"),
+  todo: msg("Planned"),
+  doing: msg("In progress"),
+  done: msg("Done"),
+  open: msg("Needs your decision"),
+  decided: msg("Decided"),
+  replaced: msg("Replaced"),
+  new: msg("Not read yet"),
+  seen: msg("Read"),
+  handled: msg("Handled"),
 };
-export const statusText = (e: Entry) => (e.claimed ? "Claimed, not confirmed by you" : (STATUS[e.status] ?? e.status));
-export const KIND: Record<string, string> = { change: "Change", task: "Task", decision: "Decision", attempt: "Tried", note: "Thought" };
+export const statusText = (e: Entry) => (e.claimed ? t("Claimed, not confirmed by you") : STATUS[e.status] ? t(STATUS[e.status]) : e.status);
+export const KIND: Record<string, string> = { change: msg("Change"), task: msg("Task"), decision: msg("Decision"), attempt: msg("Tried"), note: msg("Thought") };
 
 
 /** Maps raw file paths to up to 3 calm plain-words area badges for Change pages. */
@@ -154,14 +153,14 @@ export function areaBadges(files: string[]): string[] {
   };
   for (const raw of files) {
     const f = raw.replace(/\\/g, "/").toLowerCase();
-    if (f.endsWith(".css") || f.includes("styles") || f.includes("theme") || f.includes("icon")) add("Look & layout");
-    else if (f.includes("screens/") || f.includes("pages/") || f.includes("views/")) add("Screens");
-    else if (f.includes("parts/") || f.includes("components/")) add("Components");
-    else if (f.includes("test") || f.includes("spec")) add("Tests");
-    else if (f.startsWith("app/") || f.includes("tauri")) add("Desktop app");
-    else if (f.startsWith("core/") || f.includes("lib/") || f.includes("api")) add("Core logic");
-    else if (f.startsWith("skill/") || f.includes("agents")) add("Agent skill");
-    else if (f.startsWith("niobium/")) add("Project memory");
+    if (f.endsWith(".css") || f.includes("styles") || f.includes("theme") || f.includes("icon")) add(msg("Look & layout"));
+    else if (f.includes("screens/") || f.includes("pages/") || f.includes("views/")) add(msg("Screens"));
+    else if (f.includes("parts/") || f.includes("components/")) add(msg("Components"));
+    else if (f.includes("test") || f.includes("spec")) add(msg("Tests"));
+    else if (f.startsWith("app/") || f.includes("tauri")) add(msg("Desktop app"));
+    else if (f.startsWith("core/") || f.includes("lib/") || f.includes("api")) add(msg("Core logic"));
+    else if (f.startsWith("skill/") || f.includes("agents")) add(msg("Agent skill"));
+    else if (f.startsWith("niobium/")) add(msg("Project memory"));
   }
   return out;
 }
@@ -169,9 +168,9 @@ export function areaBadges(files: string[]): string[] {
 /** Whether a choice the human made has reached the app, as far as the notes say. */
 export function builtText(e: Entry, entries: Entry[]) {
   if (e.kind !== "decision" || e.status !== "decided") return "";
-  if (e.fields.built === "dropped") return "Dropped";
+  if (e.fields.built === "dropped") return t("Dropped");
   const made = entries.filter((c) => c.kind === "change" && c.fields.decision === e.id);
-  if (made.some((c) => c.status === "works" && !c.claimed)) return "Built and working";
-  if (made.length || e.fields.built === "yes") return "Built, not checked by you";
-  return "Waiting to be built";
+  if (made.some((c) => c.status === "works" && !c.claimed)) return t("Built and working");
+  if (made.length || e.fields.built === "yes") return t("Built, not checked by you");
+  return t("Waiting to be built");
 }

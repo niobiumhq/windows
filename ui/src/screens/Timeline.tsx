@@ -3,7 +3,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { call } from "../lib/api";
 import { spring } from "../lib/motion";
 import { act, open, refresh, useStore } from "../lib/store";
-import { agentName, dayName, daysAgo, inHistory, part, plural } from "../lib/text";
+import { locale, t, tn } from "../lib/i18n";
+import { agentName, dayName, daysAgo, inHistory, part } from "../lib/text";
 import type { Audit, Entry, Snapshot } from "../lib/types";
 import { Inline } from "../parts/Markdown";
 import { useProof } from "../parts/Proof";
@@ -49,12 +50,12 @@ export function Timeline({ snap }: { snap: Snapshot }) {
   }, [count, all.length]);
 
   return (
-    <Page title="History" actions={<Segmented label="Show" value={filter} onChange={(f) => (setFilter(f), setCount(PAGE))} options={[{ value: "all", label: "All" }, { value: "change", label: "Changes" }, { value: "decision", label: "Decisions" }, { value: "attempt", label: "Tried" }]} />}>
+    <Page title={t("History")} actions={<Segmented label={t("Show")} value={filter} onChange={(f) => (setFilter(f), setCount(PAGE))} options={[{ value: "all", label: t("All") }, { value: "change", label: t("Changes") }, { value: "decision", label: t("Decisions") }, { value: "attempt", label: t("Tried") }]} />}>
       {audit && <HistoryNotes audit={audit} snap={snap} />}
-      {!all.length && <Empty title="Nothing here yet">Changes, decisions and failed ideas appear as soon as an agent writes them down.</Empty>}
+      {!all.length && <Empty title={t("Nothing here yet")}>{t("Changes, decisions and failed ideas appear as soon as an agent writes them down.")}</Empty>}
       {days.map(([day, list]) => (
         <section className="day" key={day}>
-          <h2><b>{dayName(list[0].created)}</b><span>{new Date(`${day}T12:00`).toLocaleDateString("en", daysAgo(list[0].created) < 7 ? { month: "long", day: "numeric" } : { weekday: "long" })}</span></h2>
+          <h2><b>{dayName(list[0].created)}</b><span>{new Date(`${day}T12:00`).toLocaleDateString(locale(), daysAgo(list[0].created) < 7 ? { month: "long", day: "numeric" } : { weekday: "long" })}</span></h2>
           <div>
             <AnimatePresence initial={false}>
               {list.map((e) => (
@@ -91,7 +92,7 @@ function Row({ e, focused, stale }: { e: Entry; focused?: boolean; stale: boolea
       <span className="grow">
         <b>{e.title}</b>
         <span className="soft clip"><Inline text={line(e).split("\n")[0]} /></span>
-        <small>{!quiet && <Status entry={e} stale={stale} />}{[e.agent && agentName(e.agent), new Date(e.created).toLocaleTimeString("en", { hour: "numeric", minute: "2-digit" })].filter(Boolean).join(", ")}</small>
+        <small>{!quiet && <Status entry={e} stale={stale} />}{[e.agent && agentName(e.agent), new Date(e.created).toLocaleTimeString(locale(), { hour: "numeric", minute: "2-digit" })].filter(Boolean).join(", ")}</small>
       </span>
       {shot && <motion.img src={shot.url} alt="" initial={{ opacity: 0 }} animate={{ opacity: 1 }} />}
     </button>
@@ -107,17 +108,17 @@ function HistoryNotes({ audit, snap }: { audit: Audit; snap: Snapshot }) {
     <div className="notes">
       {audit.stale.length > 0 && (
         <section>
-          <h2>Tested, then changed</h2>
+          <h2>{t("Tested, then changed")}</h2>
           <ul>
             {audit.stale.map((s) => {
               const e = snap.entries.find((x) => x.id === s.id);
               return e && (
                 <li key={s.id}>
                   <Later />
-                  <span className="grow"><b>Does “{e.title}” still work?</b><span className="soft">You tested it, but “{s.by[0]}”{s.by.length > 1 ? ` and ${s.by.length - 1} more` : ""} changed the same files later.</span></span>
+                  <span className="grow"><b>{t("Does “{title}” still work?", { title: e.title })}</b><span className="soft">{s.by.length > 1 ? t("You tested it, but “{title}” and {n} more changed the same files later.", { title: s.by[0], n: s.by.length - 1 }) : t("You tested it, but “{title}” changed the same files later.", { title: s.by[0] })}</span></span>
                   <span className="acts">
-                    <Button size="small" onClick={() => void act("recheck", { id: e.id }, "Back on your list to check.")}>Check again</Button>
-                    <Button size="small" tone="accent" onClick={() => void act("still_works", { id: e.id }, "Good. It counts as tested again.")}>Still works</Button>
+                    <Button size="small" onClick={() => void act("recheck", { id: e.id }, t("Back on your list to check."))}>{t("Check again")}</Button>
+                    <Button size="small" tone="accent" onClick={() => void act("still_works", { id: e.id }, t("Good. It counts as tested again."))}>{t("Still works")}</Button>
                   </span>
                 </li>
               );
@@ -127,13 +128,13 @@ function HistoryNotes({ audit, snap }: { audit: Audit; snap: Snapshot }) {
       )}
       {m.length > 0 && (
         <section>
-          <h2>Without notes</h2>
+          <h2>{t("Without notes")}</h2>
           <ul>
             <li>
-              <span className="grow"><b>{plural(m.length, "change has", "changes have")} no notes</b><span className="soft">“{m[0].title}”{m.length > 1 ? ` and ${m.length - 1} more` : ""}. An agent may have skipped the skill.</span></span>
+              <span className="grow"><b>{tn(m.length, "{n} change has no notes", "{n} changes have no notes")}</b><span className="soft">“{m[0].title}”{m.length > 1 ? " " + t("and {n} more", { n: m.length - 1 }) : ""}. {t("An agent may have skipped the skill.")}</span></span>
               <span className="acts">
-                <Button size="small" onClick={async () => { for (const x of m) await call("dismiss", { path: snap.root, key: x.hash }); await refresh(); }}>It was me</Button>
-                <CopyButton size="small" label="Ask for notes" text={() => call<string>("helper_prompt", { kind: "missing", detail: list })} />
+                <Button size="small" onClick={async () => { for (const x of m) await call("dismiss", { path: snap.root, key: x.hash }); await refresh(); }}>{t("It was me")}</Button>
+                <CopyButton size="small" label={t("Ask for notes")} text={() => call<string>("helper_prompt", { kind: "missing", detail: list })} />
               </span>
             </li>
           </ul>

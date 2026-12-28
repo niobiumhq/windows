@@ -4,6 +4,7 @@ import { type CSSProperties, type ReactNode, type RefObject, useEffect, useId, u
 import { copyText } from "../lib/api";
 import { radius, spring } from "../lib/motion";
 import { statusText } from "../lib/text";
+import { t } from "../lib/i18n";
 import type { Entry } from "../lib/types";
 
 type Tone = "accent" | "ok" | "bad" | "quiet" | "";
@@ -30,16 +31,16 @@ export function IconButton({ label, icon: Icon, size = 16, className = "", ...p 
 type Text = string | (() => Promise<string>);
 export function useCopy(text: Text, onDone?: () => void) {
   const [done, setDone] = useState(false);
-  const t = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => () => clearTimeout(t.current), []);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
   const copy = async () => {
     const v = typeof text === "string" ? text : await text().catch(() => "");
     if (!v) return;
     await copyText(v);
     setDone(true);
     onDone?.();
-    clearTimeout(t.current);
-    t.current = setTimeout(() => setDone(false), 2200);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setDone(false), 2200);
   };
   return [done, copy] as const;
 }
@@ -53,10 +54,10 @@ export function CopyButton({ text, label, tone = "accent", size = "", className 
       <AnimatePresence initial={false}>
         <motion.span key={String(done)} className="copy-face" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={spring.quick}>
           {done ? <Check size={16} strokeWidth={1.75} aria-hidden /> : <Copy size={16} strokeWidth={1.75} aria-hidden />}
-          {done ? "Copied" : label}
+          {done ? t("Copied") : label}
         </motion.span>
       </AnimatePresence>
-      <span className="sr" role="status">{done ? "Copied" : ""}</span>
+      <span className="sr" role="status">{done ? t("Copied") : ""}</span>
     </Button>
   );
 }
@@ -147,7 +148,7 @@ export function Mark({ e, size = 20, stale }: { e: Entry; size?: number; stale?:
 
 export function Status({ entry: e, stale }: { entry: Entry; stale?: boolean }) {
   const tone = e.claimed || stale ? "stale" : e.status === "needs-check" || e.status === "open" ? "turn" : e.status === "works" || e.status === "done" ? "ok" : e.status === "failed" ? "bad" : e.status === "doing" ? "ink" : "off";
-  return <span className={`status ${tone}`}>{stale && !e.claimed ? "Tested, then changed" : statusText(e)}</span>;
+  return <span className={`status ${tone}`}>{stale && !e.claimed ? t("Tested, then changed") : statusText(e)}</span>;
 }
 
 export function Empty({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
@@ -271,8 +272,8 @@ export function Page({ title, sub, actions, wide, children }: { title: string; s
 export function Moves({ onUp, onDown, first, last, name }: { onUp: () => void; onDown: () => void; first: boolean; last: boolean; name: string }) {
   return (
     <>
-      <button type="button" className="sr" disabled={first} onClick={onUp}>Move “{name}” up</button>
-      <button type="button" className="sr" disabled={last} onClick={onDown}>Move “{name}” down</button>
+      <button type="button" className="sr" disabled={first} onClick={onUp}>{t("Move “{name}” up", { name })}</button>
+      <button type="button" className="sr" disabled={last} onClick={onDown}>{t("Move “{name}” down", { name })}</button>
     </>
   );
 }

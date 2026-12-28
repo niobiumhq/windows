@@ -1,6 +1,7 @@
 import { type KeyboardEvent, type PointerEvent, type ReactNode, useMemo, useRef, useState } from "react";
 import { open, set, useStore } from "../lib/store";
-import { dayName, inHistory, plan, plural, statusText } from "../lib/text";
+import { t, tn } from "../lib/i18n";
+import { dayName, inHistory, plan, statusText } from "../lib/text";
 import type { Entry, Snapshot } from "../lib/types";
 import { Mark } from "./ui";
 
@@ -88,10 +89,10 @@ export function ProjectLine({ snap }: { snap: Snapshot }) {
     const cells: Cell[] = [
       ...packs.map((l): Cell => {
         const e = l[0];
-        if (l.length > 1) return { key: e.id, shape: "bar", tone: l.every((x) => toneOf(x, stale) === "ok") ? "ok" : undefined, h: Math.max(...l.map((x) => HEIGHT[x.size] ?? 0.5)), say: `${l.length} steps, ${dayName(e.created)}` };
+        if (l.length > 1) return { key: e.id, shape: "bar", tone: l.every((x) => toneOf(x, stale) === "ok") ? "ok" : undefined, h: Math.max(...l.map((x) => HEIGHT[x.size] ?? 0.5)), say: `${tn(l.length, "{n} step", "{n} steps")}, ${dayName(e.created)}` };
         return { key: e.id, shape: e.kind === "decision" ? "turn" : fell(e) ? "drop" : "bar", tone: toneOf(e, stale), h: HEIGHT[e.size] ?? 0.5, say: `${e.title}, ${statusText(e)}, ${dayName(e.created)}`, from: `line-${e.id}` };
       }),
-      { key: "now", shape: "now", say: "Now" },
+      { key: "now", shape: "now", say: t("Now") },
       ...soon.map((t): Cell => ({ key: t.id, shape: "ahead", say: `${t.title}, ${statusText(t)}`, from: `line-${t.id}` })),
     ];
     return { cells, what, past, ahead };
@@ -103,13 +104,13 @@ export function ProjectLine({ snap }: { snap: Snapshot }) {
   const l = near === null ? null : what[near];
   let say: ReactNode = null;
   if (l?.length === 1) say = <><Mark e={l[0]} size={16} /><b className="clip">{l[0].title}</b><span className="hint">{statusText(l[0])}{inHistory(l[0]) && `, ${dayName(l[0].created)}`}</span></>;
-  else if (l) say = <><b>{l.length} steps</b><span className="hint">{dayName(l[0].created)}</span></>;
+  else if (l) say = <><b>{tn(l.length, "{n} step", "{n} steps")}</b><span className="hint">{dayName(l[0].created)}</span></>;
   return (
-    <section className="thread" aria-label="The whole project">
-      <p className="thread-say" aria-hidden>{say ?? <span className="hint">{past.length ? `${plural(past.length, "step")} ${began === "Today" ? "today" : `since ${began}`}` : "The first step is still ahead"}</span>}</p>
+    <section className="thread" aria-label={t("The whole project")}>
+      <p className="thread-say" aria-hidden>{say ?? <span className="hint">{past.length ? (began === t("Today") ? tn(past.length, "{n} step today", "{n} steps today") : tn(past.length, "{n} step since {day}", "{n} steps since {day}", { day: began! })) : t("The first step is still ahead")}</span>}</p>
       <Track
         cells={cells}
-        label="Steps of the project. Arrow keys walk, Enter opens"
+        label={t("Steps of the project. Arrow keys walk, Enter opens")}
         onHover={setNear}
         onPick={(i) => {
           const x = what[i];
@@ -117,7 +118,7 @@ export function ProjectLine({ snap }: { snap: Snapshot }) {
           else if (x) set({ travel: { day: x[0].created.slice(0, 10) } });
         }}
       />
-      <p className="thread-ends" aria-hidden><span>{now > 0.2 && began}</span><span style={{ left: `${now * 100}%` }}>Now</span><span>{now < 0.8 && ahead.length > 0 && `${ahead.length} planned`}</span></p>
+      <p className="thread-ends" aria-hidden><span>{now > 0.2 && began}</span><span style={{ left: `${now * 100}%` }}>{t("Now")}</span><span>{now < 0.8 && ahead.length > 0 && t("{n} planned", { n: ahead.length })}</span></p>
     </section>
   );
 }

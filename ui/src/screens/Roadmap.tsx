@@ -5,6 +5,7 @@ import { call } from "../lib/api";
 import { radius, spring } from "../lib/motion";
 import { act, get, open, toast, useStore } from "../lib/store";
 import { suggest } from "../lib/planner";
+import { fromCore, t as tr } from "../lib/i18n";
 import { agentName, ago, part, plan, SIZE, typeName, waiting } from "../lib/text";
 import type { Entry, Snapshot } from "../lib/types";
 import { Button, Fold, IconButton, Mark, Moves, Page, Segmented, Status, useCopy, useKeys, letGo } from "../parts/ui";
@@ -28,7 +29,7 @@ export function Roadmap({ snap }: { snap: Snapshot }) {
     k: () => free() && visible.length && (letGo(), setKb((i) => Math.max(0, i < 0 ? 0 : i - 1))),
     ArrowUp: () => free() && visible.length && (letGo(), setKb((i) => Math.max(0, i < 0 ? 0 : i - 1))),
     Enter: () => free() && focusedId && open(focusedId, "plan"),
-    Delete: () => free() && focusedId && void act("delete_entry", { id: focusedId }, "Removed from the plan."),
+    Delete: () => free() && focusedId && void act("delete_entry", { id: focusedId }, tr("Removed from the plan.")),
   });
   const save = (ids: string[]) => ids.join() !== live && void act("reorder", { ids });
   const shift = (i: number, d: number) => {
@@ -40,15 +41,15 @@ export function Roadmap({ snap }: { snap: Snapshot }) {
   const total = now.length + p.todo.length + p.done.length;
 
   return (
-    <Page title="Plan" actions={total > 0 && <p className="tally" aria-label={`${p.done.length} of ${total} done`}><em><b>{p.done.length}</b> of {total} done</em><span aria-hidden>{[...p.done, ...now, ...p.todo].slice(0, 60).map((t, i) => <motion.i key={t.id} className={t.status} initial={{ scaleY: 0 }} animate={{ scaleY: 1 }} transition={{ ...spring.move, delay: Math.min(i, 20) * 0.012 }} />)}</span></p>}>
+    <Page title={tr("Plan")} actions={total > 0 && <p className="tally" aria-label={tr("{done} of {total} done", { done: p.done.length, total })}><em><b>{p.done.length}</b> / {total} {tr("done")}</em><span aria-hidden>{[...p.done, ...now, ...p.todo].slice(0, 60).map((t, i) => <motion.i key={t.id} className={t.status} initial={{ scaleY: 0 }} animate={{ scaleY: 1 }} transition={{ ...spring.move, delay: Math.min(i, 20) * 0.012 }} />)}</span></p>}>
       {now.length > 0 && (
         <section className="part">
-          <h2>Now</h2>
+          <h2>{tr("Now")}</h2>
           {now.map((t) => <Row key={t.id} t={t} focused={t.id === focusedId} />)}
         </section>
       )}
       <section className="part">
-        <h2>Next</h2>
+        <h2>{tr("Next")}</h2>
         {order.length > 0 && (
           <Reorder.Group axis="y" values={order} onReorder={setOrder} as="ul">
             <AnimatePresence initial={false}>
@@ -63,9 +64,9 @@ export function Roadmap({ snap }: { snap: Snapshot }) {
       </section>
       {p.done.length > 0 && (
         <section className="part">
-          <h2>Done</h2>
+          <h2>{tr("Done")}</h2>
           {p.done.slice(0, all ? 500 : 5).map((t) => <Row key={t.id} t={t} focused={t.id === focusedId} />)}
-          {p.done.length > 5 && !all && <button type="button" className="link" onClick={() => setAll(true)}>Show all {p.done.length}</button>}
+          {p.done.length > 5 && !all && <button type="button" className="link" onClick={() => setAll(true)}>{tr("Show all {n}", { n: p.done.length })}</button>}
         </section>
       )}
     </Page>
@@ -84,12 +85,12 @@ function Add({ none }: { none: boolean }) {
     <div className="adder" data-on={!!title.trim() || undefined}>
       <div>
         <Plus size={20} strokeWidth={1.75} aria-hidden />
-        <input placeholder={none ? "What should happen next?" : "Add to the plan"} aria-label="New task" value={title} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void add()} />
-        {title.trim() && <motion.span initial={{ opacity: 0, scale: 0.7 }} animate={{ opacity: 1, scale: 1 }} transition={spring.pop}><Button tone="accent" onClick={() => void add()}>Add</Button></motion.span>}
+        <input placeholder={none ? tr("What should happen next?") : tr("Add to the plan")} aria-label={tr("New task")} value={title} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void add()} />
+        {title.trim() && <motion.span initial={{ opacity: 0, scale: 0.7 }} animate={{ opacity: 1, scale: 1 }} transition={spring.pop}><Button tone="accent" onClick={() => void add()}>{tr("Add")}</Button></motion.span>}
       </div>
       <Fold open={!!title.trim()}>
         <div className="how">
-          <Segmented label="Size" value={size} onChange={setSize} options={(["S", "M", "L"] as const).map((s) => ({ value: s, label: SIZE[s] }))} />
+          <Segmented label={tr("Size")} value={size} onChange={setSize} options={(["S", "M", "L"] as const).map((s) => ({ value: s, label: tr(SIZE[s]) }))} />
           <Kinds value={type} onChange={setType} />
         </div>
       </Fold>
@@ -107,10 +108,10 @@ function Ring({ t }: { t: Entry }) {
     const check = t.status === "needs-check" && get().snap?.entries.find((c) => c.kind === "change" && c.task === t.id && waiting(c));
     if (check) return open(check.id, "plan");
     setOn(!on);
-    setTimeout(() => void act("edit_task", { id: t.id, status: done ? "todo" : "done" }, done ? "Back in the plan." : "Marked as done.").then((r) => r || setOn(done)), 220);
+    setTimeout(() => void act("edit_task", { id: t.id, status: done ? "todo" : "done" }, done ? tr("Back in the plan.") : tr("Marked as done.")).then((r) => r || setOn(done)), 220);
   };
   return (
-    <button type="button" className="tick" role="checkbox" aria-checked={on} aria-label={`Done: ${t.title}`} onClick={flip}>
+    <button type="button" className="tick" role="checkbox" aria-checked={on} aria-label={tr("Done: {title}", { title: t.title })} onClick={flip}>
       <AnimatePresence initial={false}>{on && <motion.span initial={{ scale: 0.2 }} animate={{ scale: 1 }} exit={{ scale: 0.2, opacity: 0 }} transition={spring.pop}><Check size={12} strokeWidth={3} aria-hidden /></motion.span>}</AnimatePresence>
     </button>
   );
@@ -124,7 +125,7 @@ function Info({ t }: { t: Entry }) {
     <span className="grow">
       <b>{t.title}</b>
       <small>
-        {t.status === "doing" ? `${agentName(t.agent)} is working on it` : t.status === "done" && !t.claimed ? `Finished${t.agent ? ` by ${agentName(t.agent)}` : ""}, ${ago(t.created)}` : [part.wrong(t) && t.status === "todo" && "Second try", SIZE[t.size || "M"], typeName(t.type), s && s.profile.name].filter(Boolean).join(", ")}
+        {t.status === "doing" ? tr("{agent} is working on it", { agent: agentName(t.agent) }) : t.status === "done" && !t.claimed ? `${t.agent ? tr("Finished by {agent}", { agent: agentName(t.agent) }) : tr("Finished")}, ${ago(t.created)}` : [part.wrong(t) && t.status === "todo" && tr("Second try"), tr(SIZE[t.size || "M"]), typeName(t.type), s && s.profile.name].filter(Boolean).join(", ")}
       </small>
     </span>
   );
@@ -135,21 +136,21 @@ function Row({ t, focused }: { t: Entry; focused?: boolean }) {
     <div className={`task ${focused ? "kb-focus" : ""}`}>
       {t.status === "done" || t.status === "needs-check" ? <Ring t={t} /> : <Mark e={t} size={20} />}
       <button type="button" className="line" data-from={`plan-${t.id}`} onClick={() => open(t.id, "plan")}><Info t={t} />{(t.status !== "done" || t.claimed) && <Status entry={t} />}</button>
-      <IconButton label={`Delete “${t.title}”`} title="Delete task" icon={Trash2} className="row-del" onClick={() => void act("delete_entry", { id: t.id }, "Removed from the plan.")} />
+      <IconButton label={tr("Delete “{title}”", { title: t.title })} title={tr("Delete task")} icon={Trash2} className="row-del" onClick={() => void act("delete_entry", { id: t.id }, tr("Removed from the plan."))} />
     </div>
   );
 }
 
 function Drag({ t, focused, root, onDrop, shift, first, last }: { t: Entry; focused?: boolean; root: string; onDrop: () => void; shift: (d: number) => void; first: boolean; last: boolean }) {
   const controls = useDragControls();
-  const [copied, copy] = useCopy(() => call<string>("start_prompt", { path: root, id: t.id }).catch((x) => (toast(x.message, "bad"), "")), () => toast("Start prompt copied. Paste it into your agent.", "plain"));
+  const [copied, copy] = useCopy(() => call<string>("start_prompt", { path: root, id: t.id }).catch((x) => (toast(fromCore(x.message), "bad"), "")), () => toast(tr("Start prompt copied. Paste it into your agent."), "plain"));
   return (
     <Reorder.Item value={t.id} dragListener={false} dragControls={controls} onDragEnd={onDrop} className={`task task-row ${focused ? "kb-focus" : ""}`} style={{ borderRadius: radius[3] }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} whileDrag={{ scale: 1.01, boxShadow: "var(--float)", backgroundColor: "var(--level-3)", zIndex: 3 }} transition={spring.move}>
       <Ring t={t} />
       <button type="button" className="line" data-from={`plan-${t.id}`} onClick={() => open(t.id, "plan")}><Info t={t} /></button>
-      <IconButton label={`Copy the start prompt for “${t.title}”`} title="Copy start prompt" icon={copied ? Check : Copy} className={first ? "stay" : ""} onClick={() => void copy()} />
-      <IconButton label={`Delete “${t.title}”`} title="Delete task" icon={Trash2} className="row-del" onClick={() => void act("delete_entry", { id: t.id }, "Removed from the plan.")} />
-      <span className="grip" title="Drag to change the order" onPointerDown={(e) => controls.start(e)}><GripVertical size={16} strokeWidth={1.75} aria-hidden /></span>
+      <IconButton label={tr("Copy the start prompt for “{title}”", { title: t.title })} title={tr("Copy start prompt")} icon={copied ? Check : Copy} className={first ? "stay" : ""} onClick={() => void copy()} />
+      <IconButton label={tr("Delete “{title}”", { title: t.title })} title={tr("Delete task")} icon={Trash2} className="row-del" onClick={() => void act("delete_entry", { id: t.id }, tr("Removed from the plan."))} />
+      <span className="grip" title={tr("Drag to change the order")} onPointerDown={(e) => controls.start(e)}><GripVertical size={16} strokeWidth={1.75} aria-hidden /></span>
       <Moves first={first} last={last} onUp={() => shift(-1)} onDown={() => shift(1)} name={t.title} />
     </Reorder.Item>
   );

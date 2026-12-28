@@ -46,6 +46,8 @@ Everything is plain Markdown inside your project. There is no account, no server
 
 ![A build film draws every change as a crystal on a growing branch](docs/images/film.webp)
 
+The app speaks English, Polish, German and Spanish. It follows the language of Windows, and you can choose another in Settings. Notes and the instructions for agents stay as they are written.
+
 ## Works with
 
 Claude Code, Codex and Antigravity share one skill, and other agents that read `AGENTS.md` find the same instructions there. Setup leaves the files you already have as they are and only adds a marked block, which you can remove at any time.
