@@ -1,6 +1,7 @@
 ---
 niobium: 1
 id: 20261228-2240-big-screens-and-margins-h3bn
+created: 2026-12-28T22:35
 title: Czytelne na telewizorze i różnych rozdzielczościach, lepsze odstępy
 status: needs-check
 size: M

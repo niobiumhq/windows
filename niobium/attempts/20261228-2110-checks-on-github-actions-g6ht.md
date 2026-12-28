@@ -1,6 +1,7 @@
 ---
 niobium: 1
 id: 20261228-2110-checks-on-github-actions-g6ht
+created: 2026-12-28T21:00
 title: Pełne testy na GitHub Actions
 agent: claude-code
 ---

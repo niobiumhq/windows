@@ -1,6 +1,7 @@
 ---
 niobium: 1
 id: 20261228-2345-choose-icon-and-honest-copy-t8wq
+created: 2026-12-28T23:07
 title: Własna ikona projektu i uczciwy komunikat o kopiowaniu
 task: 20261228-2340-choose-icon-k3mf
 agent: claude-code

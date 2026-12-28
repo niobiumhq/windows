@@ -1,6 +1,7 @@
 ---
 niobium: 1
 id: 20261229-0010-answers-survive-agents-w4hn
+created: 2026-12-28T23:11
 title: Twoje odpowiedzi wracają, gdy agent je cofnie
 task: 20261229-0005-answers-survive-agents-p7dc
 agent: claude-code

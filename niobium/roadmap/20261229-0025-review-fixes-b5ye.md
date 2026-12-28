@@ -1,6 +1,7 @@
 ---
 niobium: 1
 id: 20261229-0025-review-fixes-b5ye
+created: 2026-12-28T23:13
 title: Poprawki z przeglądu drugiego agenta
 status: done
 size: S

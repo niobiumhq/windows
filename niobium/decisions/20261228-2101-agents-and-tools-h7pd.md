@@ -1,6 +1,7 @@
 ---
 niobium: 1
 id: 20261228-2101-agents-and-tools-h7pd
+created: 2026-12-28T21:00
 title: Jak Niobium współpracuje z agentami?
 status: decided
 choice: Otwiera narzędzie jednym kliknięciem, a decyzje są dla agenta czekającą pracą

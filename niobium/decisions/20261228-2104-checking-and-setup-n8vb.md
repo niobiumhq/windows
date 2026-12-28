@@ -1,6 +1,7 @@
 ---
 niobium: 1
 id: 20261228-2104-checking-and-setup-n8vb
+created: 2026-12-28T21:00
 title: Jak wygląda sprawdzanie i zakładanie projektu?
 status: decided
 choice: Przegląd krok po kroku i konfiguracja na jednym ekranie

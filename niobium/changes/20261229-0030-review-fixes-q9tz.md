@@ -1,6 +1,7 @@
 ---
 niobium: 1
 id: 20261229-0030-review-fixes-q9tz
+created: 2026-12-28T23:13
 title: Drobne poprawki z przeglądu
 task: 20261229-0025-review-fixes-b5ye
 agent: claude-code
