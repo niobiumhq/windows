@@ -1,21 +1,20 @@
 import { LayoutGroup, motion, MotionConfig } from "motion/react";
-import { ChevronDown, Clock, FileText, House, Library, ListTodo, Search, Settings2, Share, SquarePen, type LucideIcon } from "lucide-react";
+import { ChevronsUpDown, Clock, FileText, History, House, Library, ListTodo, Search, Settings2, Share, SquarePen, type LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { call } from "./lib/api";
-import { bendGlass } from "./lib/glass";
-import { spring } from "./lib/motion";
+import { radius, spring } from "./lib/motion";
 import { complain, go, openProject, type Screen, set, start, useStore, watch, get, getNewest } from "./lib/store";
-import { waiting } from "./lib/text";
+import { inHistory, waiting } from "./lib/text";
 import type { Snapshot } from "./lib/types";
 import { Composer, Confirm, Finder, Island } from "./parts/Overlays";
-import { IconButton, Menu } from "./parts/ui";
+import { Button, Menu, Reading } from "./parts/ui";
 import { CheckIn } from "./screens/CheckIn";
 import { Detail } from "./screens/Detail";
 import { Files } from "./screens/Files";
 import { Home } from "./screens/Home";
 import { Memory } from "./screens/Memory";
 import { Roadmap } from "./screens/Roadmap";
-import { Settings, useAppearance } from "./screens/Settings";
+import { Settings, ThemeLogo, useAppearance } from "./screens/Settings";
 import { pickProject, Setup, Welcome } from "./screens/Setup";
 import { Share as ShareScreen } from "./screens/Share";
 import { Timeline } from "./screens/Timeline";
@@ -38,10 +37,9 @@ export function App() {
     void start().finally(() => setStarted(true));
     return watch();
   }, []);
-  useEffect(bendGlass, []);
   useEffect(() => {
     // A project that is closed takes its past with it.
-    if (!snap) set({ travel: false });
+    if (!snap) set({ travel: null });
   }, [!snap]);
   // The desktop window is hidden until the first screen exists. A hidden window
   // draws no frames, so this must not wait for one.
@@ -51,8 +49,14 @@ export function App() {
   return (
     <MotionConfig reducedMotion={reduced ? "always" : "never"} transition={spring.move}>
       {fatal ? (
-        <main className="alone"><div className="flow"><h1 className="title">Niobium can't start</h1><p className="lead">{fatal.message}</p></div></main>
-      ) : !boot || !started ? null : setup ? (
+        <main className="alone center">
+          <div className="flow">
+            <h1 className="title">Niobium can't start</h1>
+            <p className="lead">{fatal.message}</p>
+            <div className="acts"><Button size="big" tone="accent" onClick={() => (set({ fatal: null }), void start())}>Try again</Button></div>
+          </div>
+        </main>
+      ) : !boot || !started ? <Reading>Opening your project</Reading> : setup ? (
         <Setup key={setup} path={setup} />
       ) : snap ? (
         <Shell key={snap.root} snap={snap} />
@@ -66,8 +70,9 @@ export function App() {
 
 function Shell({ snap }: { snap: Snapshot }) {
   const screen = useStore((s) => s.screen);
-  const detail = useStore((s) => !!s.detail || s.travel || s.checkin);
-  const modal = useStore((s) => !!s.detail || s.palette || s.thought || s.travel || s.checkin);
+  const detail = useStore((s) => !!s.detail || !!s.travel || s.checkin);
+  const modal = useStore((s) => !!s.detail || s.palette || s.thought || !!s.travel || s.checkin);
+  const crossed = useStore((s) => !!s.audit?.crossings.length || !!s.audit?.leaks.length) || snap.guards.length > 0;
   const todo = snap.entries.filter((e) => waiting(e) || (e.kind === "decision" && e.status === "open")).length;
 
   useEffect(() => {
@@ -86,7 +91,7 @@ function Shell({ snap }: { snap: Snapshot }) {
         set({ thought: true });
       } else if (e.key === "t" && !mod && !e.altKey && !typing && !document.querySelector("[aria-modal]")) {
         e.preventDefault();
-        set({ travel: true });
+        set({ travel: {} });
       }
     };
     window.addEventListener("keydown", key);
@@ -105,23 +110,26 @@ function Shell({ snap }: { snap: Snapshot }) {
   return (
     <LayoutGroup>
       <div className="app" inert={modal} data-behind={detail || undefined}>
-        <nav className="tabs glass" aria-label="Main">
-          {NAV.map(({ id, label, icon: Icon }) => (
-            <button key={id} type="button" aria-label={label} aria-current={screen === id ? "page" : undefined} onClick={() => go(id)}>
-              {screen === id && <motion.i className="thumb" layoutId="tab" transition={spring.move} style={{ borderRadius: 99 }} />}
-              <Icon size={21} strokeWidth={1.9} aria-hidden />
-              <span>{label}</span>
-              {id === "home" && todo > 0 && <motion.b key={todo} className="count" initial={{ scale: 0.4 }} animate={{ scale: 1 }} transition={spring.pop} aria-hidden>{todo}</motion.b>}
-            </button>
-          ))}
-        </nav>
-        <nav className="tools glass" aria-label="Tools">
-          <IconButton label="Find" title="Find (Ctrl+K)" icon={Search} onClick={() => set({ palette: true })} />
-          <IconButton label="Write a thought" title="Write a thought for the next agent (N)" icon={SquarePen} onClick={() => set({ thought: true })} />
-          <IconButton label="Settings" title="Settings (Ctrl+,)" icon={Settings2} aria-current={screen === "settings" ? "page" : undefined} onClick={() => go("settings")} />
-        </nav>
+        <div className="aura" data-mood={crossed ? "red" : todo ? undefined : "calm"} aria-hidden />
+        <div className="rail">
+          <Projects snap={snap} />
+          <nav aria-label="Main">
+            {NAV.map(({ id, label, icon }) => (
+              <Place key={id} label={label} icon={icon} on={screen === id} onClick={() => go(id)}>
+                {id === "home" && todo > 0 && <motion.b key={todo} className="count" initial={{ scale: 0.4 }} animate={{ scale: 1 }} transition={spring.pop} aria-hidden>{todo}</motion.b>}
+              </Place>
+            ))}
+          </nav>
+          <span className="grow" />
+          <nav aria-label="Tools">
+            <Place label="Find" icon={Search} keys="Ctrl K" onClick={() => set({ palette: true })} />
+            <Place label="Write a thought" icon={SquarePen} keys="N" onClick={() => set({ thought: true })} />
+            {snap.entries.some(inHistory) && <Place label="Go back in time" icon={History} keys="T" onClick={() => set({ travel: {} })} />}
+            <Place label="Settings" icon={Settings2} on={screen === "settings"} onClick={() => go("settings")} />
+          </nav>
+        </div>
         <main>
-          <motion.div key={screen} className="screen" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.12 }}>
+          <motion.div key={screen} className="screen" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={spring.quick}>
             {screen === "home" && <Home snap={snap} />}
             {screen === "timeline" && <Timeline snap={snap} />}
             {screen === "roadmap" && <Roadmap snap={snap} />}
@@ -131,8 +139,6 @@ function Shell({ snap }: { snap: Snapshot }) {
             {screen === "settings" && <Settings snap={snap} />}
           </motion.div>
         </main>
-        <div className="edge" aria-hidden />
-        <Projects snap={snap} />
       </div>
       <Travel snap={snap} />
       <CheckIn snap={snap} />
@@ -144,18 +150,31 @@ function Shell({ snap }: { snap: Snapshot }) {
   );
 }
 
+function Place({ label, icon: Icon, on, keys, onClick, children }: { label: string; icon: LucideIcon; on?: boolean; keys?: string; onClick: () => void; children?: React.ReactNode }) {
+  return (
+    <button type="button" className="place" aria-label={label} title={keys ? `${label} (${keys.replace(" ", "+")})` : label} aria-current={on ? "page" : undefined} onClick={onClick}>
+      {on && <motion.i className="thumb" layoutId="place" transition={spring.quick} style={{ borderRadius: radius[2] }} />}
+      <Icon size={16} strokeWidth={1.75} aria-hidden />
+      <span className="grow clip">{label}</span>
+      {keys && <kbd aria-hidden>{keys}</kbd>}
+      {children}
+    </button>
+  );
+}
+
 function Projects({ snap }: { snap: Snapshot }) {
   const known = useStore((s) => s.boot?.projects ?? []);
   const others = known.filter((p) => p.exists && p.root !== snap.root).slice(0, 6);
   return (
     <Menu
-      className="project glass"
+      className="project"
       label="Projects"
-      style={{ left: 0, top: 48, width: 240, transformOrigin: "40px -20px" }}
+      style={{ left: 0, top: 48, width: 240, transformOrigin: "24px -8px" }}
       button={(p) => (
         <button type="button" title={snap.name} {...p}>
-          <b className="clip">{snap.name}</b>
-          <ChevronDown size={15} strokeWidth={2.4} aria-hidden />
+          <ThemeLogo size={24} />
+          <b className="clip grow">{snap.name}</b>
+          <ChevronsUpDown size={16} strokeWidth={1.75} aria-hidden />
         </button>
       )}
     >

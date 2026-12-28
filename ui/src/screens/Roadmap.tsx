@@ -2,7 +2,7 @@ import { AnimatePresence, motion, Reorder, useDragControls } from "motion/react"
 import { Check, Copy, GripVertical, Plus, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { call } from "../lib/api";
-import { spring } from "../lib/motion";
+import { radius, spring } from "../lib/motion";
 import { act, get, open, toast, useStore } from "../lib/store";
 import { suggest } from "../lib/planner";
 import { agentName, ago, part, plan, SIZE, typeName, waiting } from "../lib/text";
@@ -40,7 +40,7 @@ export function Roadmap({ snap }: { snap: Snapshot }) {
   const total = now.length + p.todo.length + p.done.length;
 
   return (
-    <Page title="Plan" actions={total > 0 && <p className="tally" aria-label={`${p.done.length} of ${total} done`}><em><b>{p.done.length}</b> of {total} done</em><span aria-hidden>{[...p.done, ...now, ...p.todo].slice(0, 60).map((t, i) => <motion.i key={t.id} className={t.status} initial={{ scaleY: 0 }} animate={{ scaleY: 1 }} transition={{ ...spring.pop, delay: i * 0.02 }} />)}</span></p>}>
+    <Page title="Plan" actions={total > 0 && <p className="tally" aria-label={`${p.done.length} of ${total} done`}><em><b>{p.done.length}</b> of {total} done</em><span aria-hidden>{[...p.done, ...now, ...p.todo].slice(0, 60).map((t, i) => <motion.i key={t.id} className={t.status} initial={{ scaleY: 0 }} animate={{ scaleY: 1 }} transition={{ ...spring.move, delay: Math.min(i, 20) * 0.012 }} />)}</span></p>}>
       {now.length > 0 && (
         <section className="part">
           <h2>Now</h2>
@@ -83,7 +83,7 @@ function Add({ none }: { none: boolean }) {
   return (
     <div className="adder" data-on={!!title.trim() || undefined}>
       <div>
-        <Plus size={20} strokeWidth={2} aria-hidden />
+        <Plus size={20} strokeWidth={1.75} aria-hidden />
         <input placeholder={none ? "What should happen next?" : "Add to the plan"} aria-label="New task" value={title} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void add()} />
         {title.trim() && <motion.span initial={{ opacity: 0, scale: 0.7 }} animate={{ opacity: 1, scale: 1 }} transition={spring.pop}><Button tone="accent" onClick={() => void add()}>Add</Button></motion.span>}
       </div>
@@ -111,7 +111,7 @@ function Ring({ t }: { t: Entry }) {
   };
   return (
     <button type="button" className="tick" role="checkbox" aria-checked={on} aria-label={`Done: ${t.title}`} onClick={flip}>
-      <AnimatePresence initial={false}>{on && <motion.span initial={{ scale: 0.2 }} animate={{ scale: 1 }} exit={{ scale: 0.2, opacity: 0 }} transition={spring.pop}><Check size={14} strokeWidth={3.4} aria-hidden /></motion.span>}</AnimatePresence>
+      <AnimatePresence initial={false}>{on && <motion.span initial={{ scale: 0.2 }} animate={{ scale: 1 }} exit={{ scale: 0.2, opacity: 0 }} transition={spring.pop}><Check size={12} strokeWidth={3} aria-hidden /></motion.span>}</AnimatePresence>
     </button>
   );
 }
@@ -133,9 +133,9 @@ function Info({ t }: { t: Entry }) {
 function Row({ t, focused }: { t: Entry; focused?: boolean }) {
   return (
     <div className={`task ${focused ? "kb-focus" : ""}`}>
-      {t.status === "done" || t.status === "needs-check" ? <Ring t={t} /> : <Mark e={t} size={24} />}
+      {t.status === "done" || t.status === "needs-check" ? <Ring t={t} /> : <Mark e={t} size={20} />}
       <button type="button" className="line" data-from={`plan-${t.id}`} onClick={() => open(t.id, "plan")}><Info t={t} />{(t.status !== "done" || t.claimed) && <Status entry={t} />}</button>
-      <IconButton label={`Delete “${t.title}”`} title="Delete task" icon={Trash2} size={16} className="row-del" onClick={() => void act("delete_entry", { id: t.id }, "Removed from the plan.")} />
+      <IconButton label={`Delete “${t.title}”`} title="Delete task" icon={Trash2} className="row-del" onClick={() => void act("delete_entry", { id: t.id }, "Removed from the plan.")} />
     </div>
   );
 }
@@ -144,12 +144,12 @@ function Drag({ t, focused, root, onDrop, shift, first, last }: { t: Entry; focu
   const controls = useDragControls();
   const [copied, copy] = useCopy(() => call<string>("start_prompt", { path: root, id: t.id }).catch((x) => (toast(x.message, "bad"), "")), () => toast("Start prompt copied. Paste it into your agent.", "plain"));
   return (
-    <Reorder.Item value={t.id} dragListener={false} dragControls={controls} onDragEnd={onDrop} className={`task task-row ${focused ? "kb-focus" : ""}`} style={{ borderRadius: 14 }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} whileDrag={{ scale: 1.02, boxShadow: "0 18px 40px -12px rgba(0,0,0,.32)", backgroundColor: "var(--card)", zIndex: 3 }} transition={spring.move}>
+    <Reorder.Item value={t.id} dragListener={false} dragControls={controls} onDragEnd={onDrop} className={`task task-row ${focused ? "kb-focus" : ""}`} style={{ borderRadius: radius[3] }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} whileDrag={{ scale: 1.01, boxShadow: "var(--float)", backgroundColor: "var(--level-3)", zIndex: 3 }} transition={spring.move}>
       <Ring t={t} />
       <button type="button" className="line" data-from={`plan-${t.id}`} onClick={() => open(t.id, "plan")}><Info t={t} /></button>
-      <IconButton label={`Copy the start prompt for “${t.title}”`} title="Copy start prompt" icon={copied ? Check : Copy} size={17} className={first ? "stay" : ""} onClick={() => void copy()} />
-      <IconButton label={`Delete “${t.title}”`} title="Delete task" icon={Trash2} size={16} className="row-del" onClick={() => void act("delete_entry", { id: t.id }, "Removed from the plan.")} />
-      <span className="grip" title="Drag to change the order" onPointerDown={(e) => controls.start(e)}><GripVertical size={17} aria-hidden /></span>
+      <IconButton label={`Copy the start prompt for “${t.title}”`} title="Copy start prompt" icon={copied ? Check : Copy} className={first ? "stay" : ""} onClick={() => void copy()} />
+      <IconButton label={`Delete “${t.title}”`} title="Delete task" icon={Trash2} className="row-del" onClick={() => void act("delete_entry", { id: t.id }, "Removed from the plan.")} />
+      <span className="grip" title="Drag to change the order" onPointerDown={(e) => controls.start(e)}><GripVertical size={16} strokeWidth={1.75} aria-hidden /></span>
       <Moves first={first} last={last} onUp={() => shift(-1)} onDown={() => shift(1)} name={t.title} />
     </Reorder.Item>
   );

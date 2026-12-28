@@ -35,7 +35,7 @@ export function PastedPreview({ image, clear }: { image: PastedImage | null; cle
   return (
     <div className="pasted">
       <img src={image.preview} alt="Pasted screenshot preview" />
-      <IconButton label="Remove screenshot" title="Remove screenshot" icon={X} size={14} onClick={clear} />
+      <IconButton label="Remove screenshot" title="Remove screenshot" icon={X} onClick={clear} />
     </div>
   );
 }
@@ -51,7 +51,7 @@ export function Steps({ list }: { list: string[] }) {
         return (
           <li key={i}>
             <button type="button" role="checkbox" aria-checked={on} onClick={() => setDone(on ? done.filter((x) => x !== i) : [...done, i])}>
-              <span className="n">{on ? <motion.span initial={{ scale: 0.3 }} animate={{ scale: 1 }} transition={spring.pop}><Check size={14} strokeWidth={3.2} aria-hidden /></motion.span> : i + 1}</span>
+              <span className="n">{on ? <motion.span initial={{ scale: 0.3 }} animate={{ scale: 1 }} transition={spring.pop}><Check size={12} strokeWidth={3} aria-hidden /></motion.span> : i + 1}</span>
               <span className="md"><Inline text={s} /></span>
             </button>
           </li>
@@ -110,8 +110,8 @@ export function WentWrong({ e, back, sent }: { e: Entry; back: () => void; sent:
 export function Sides({ o }: { o: Option }) {
   return (
     <span className="sides">
-      {o.good.map((g) => <span key={g} className="good"><Plus size={15} strokeWidth={2.6} aria-label="Good:" /><span><Inline text={g} /></span></span>)}
-      {o.bad.map((g) => <span key={g} className="con"><Minus size={15} strokeWidth={2.6} aria-label="Bad:" /><span><Inline text={g} /></span></span>)}
+      {o.good.map((g) => <span key={g} className="good"><Plus size={16} strokeWidth={1.75} aria-label="Good:" /><span><Inline text={g} /></span></span>)}
+      {o.bad.map((g) => <span key={g} className="con"><Minus size={16} strokeWidth={1.75} aria-label="Bad:" /><span><Inline text={g} /></span></span>)}
       {o.text && o.text !== o.name && <span><span /><span><Inline text={o.text} /></span></span>}
     </span>
   );

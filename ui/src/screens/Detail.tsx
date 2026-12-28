@@ -2,7 +2,7 @@ import { animate, AnimatePresence, motion, usePresence, useReducedMotionConfig }
 import { Check, ChevronLeft, Ellipsis } from "lucide-react";
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { call } from "../lib/api";
-import { arrive, spring } from "../lib/motion";
+import { arrive, radius, spring } from "../lib/motion";
 import { act, entry as find, get, open, set, useStore, remove } from "../lib/store";
 import { agentName, ago, areaBadges, KIND, options, part, SIZE, steps, TYPES, typeName, waiting, builtText } from "../lib/text";
 import type { Entry } from "../lib/types";
@@ -11,7 +11,7 @@ import { Markdown } from "../parts/Markdown";
 import { Proof } from "../parts/Proof";
 import { SuggestionLine } from "../parts/Suggestion";
 import { UndoPanel } from "../parts/Undo";
-import { Button, CopyButton, Fold, IconButton, Mark, Menu, Segmented, Status, Tick, useDialog, useKeys } from "../parts/ui";
+import { Button, CopyButton, Fold, IconButton, Later, Mark, Menu, Segmented, Status, Tick, useDialog, useKeys } from "../parts/ui";
 
 const close = () => set({ detail: null });
 
@@ -31,7 +31,7 @@ export function Detail() {
   return <AnimatePresence>{detail && e && <FullPage key={turn.current} e={e} from={detail.from} fails={detail.intent === "fails"} />}</AnimatePresence>;
 }
 
-const RADIUS: Record<string, number> = { home: 28 };
+const RADIUS: Record<string, number> = { home: radius[5], line: radius[1] };
 
 /**
  * The page grows out of the thing that was clicked and goes back into it, so
@@ -40,6 +40,7 @@ const RADIUS: Record<string, number> = { home: 28 };
 function FullPage({ e, from, fails }: { e: Entry; from: string; fails: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const inside = useRef<HTMLDivElement>(null);
+  const night = from === "travel";
   const first = useRef(e.id);
   const [here, gone] = usePresence();
   const calm = useReducedMotionConfig();
@@ -87,7 +88,7 @@ function FullPage({ e, from, fails }: { e: Entry; from: string; fails: boolean }
     if (!src) return null;
     const r = rest(src);
     if (r.top + r.height < 0 || r.top > innerHeight) return null;
-    return `inset(${[r.top, innerWidth - r.left - r.width, innerHeight - r.top - r.height, r.left].map((v) => `${v.toFixed(1)}px`).join(" ")} round ${RADIUS[from] ?? 14}px)`;
+    return `inset(${[r.top, innerWidth - r.left - r.width, innerHeight - r.top - r.height, r.left].map((v) => `${v.toFixed(1)}px`).join(" ")} round ${RADIUS[from] ?? radius[3]}px)`;
   };
   useLayoutEffect(() => {
     const el = ref.current!;
@@ -114,14 +115,18 @@ function FullPage({ e, from, fails }: { e: Entry; from: string; fails: boolean }
   return (
     <>
       <motion.div className="full-backdrop" initial={{ opacity: 0 }} animate={{ opacity: here ? 1 : 0 }} transition={spring.quick} aria-hidden />
-      <div ref={ref} className="full" role="dialog" aria-modal={here || undefined} inert={!here} aria-hidden={!here || undefined} aria-label={e.title} tabIndex={-1} style={here ? undefined : { pointerEvents: "none" }}>
+      <div ref={ref} className={`full ${night ? "night" : ""}`} role="dialog" aria-modal={here || undefined} inert={!here} aria-hidden={!here || undefined} aria-label={e.title} tabIndex={-1} style={here ? undefined : { pointerEvents: "none" }}>
         <div ref={inside} className="full-in">
+          <header className="topbar">
+            <Button tone="quiet" icon={ChevronLeft} aria-label="Close" title={`${night ? "Back" : `Back to ${back}`} (Esc)`} onClick={close}>{night ? "Back" : back}</Button>
+            <span className="grow" />
+            <More e={e} />
+          </header>
           <div key={e.id} className="full-page">
-            {e.kind === "change" ? <Change e={e} fails={fails} /> : e.kind === "decision" ? <Decision e={e} /> : e.kind === "task" ? <Task e={e} /> : <Plain e={e} />}
+            <div className="full-body">
+              {e.kind === "change" ? <Change e={e} fails={fails} /> : e.kind === "decision" ? <Decision e={e} /> : e.kind === "task" ? <Task e={e} /> : <Plain e={e} />}
+            </div>
           </div>
-          <div className="edge" aria-hidden />
-          <motion.button type="button" className="back glass" aria-label="Close" title={`${from === "travel" ? "Back" : `Back to ${back}`} (Esc)`} whileTap={{ scale: 0.95 }} transition={spring.press} onClick={close}><ChevronLeft size={19} strokeWidth={2.4} aria-hidden />{from === "travel" ? "Back" : back}</motion.button>
-          <More e={e} />
         </div>
       </div>
     </>
@@ -130,7 +135,7 @@ function FullPage({ e, from, fails }: { e: Entry; from: string; fails: boolean }
 
 function More({ e }: { e: Entry }) {
   return (
-    <Menu className="more glass" label="More" style={{ right: 0, top: 46, width: 230, transformOrigin: "calc(100% - 20px) -20px" }} button={(p) => <IconButton label="More" icon={Ellipsis} {...p} />}>
+    <Menu label="More" style={{ right: 0, top: 40, width: 232, transformOrigin: "100% 0" }} button={(p) => <IconButton label="More" icon={Ellipsis} {...p} />}>
       {e.kind === "change" && !waiting(e) && e.status !== "undone" && <button type="button" onClick={() => void act("recheck", { id: e.id }, "Back on your list to check.")}>Check it again</button>}
       <button type="button" className="bad" onClick={() => remove(e, "Removed from the notes. Your code wasn't touched.")}>Remove from the notes</button>
     </Menu>
@@ -142,10 +147,11 @@ const Sect = ({ title, children, i = 0 }: { title: string; children: ReactNode; 
 );
 
 function Head({ e, children }: { e: Entry; children?: ReactNode }) {
+  const stale = useStore((s) => !!s.audit?.stale.some((x) => x.id === e.id));
   const areas = e.kind === "change" ? areaBadges(e.files) : [];
   return (
     <header className="full-head">
-      <p className="state"><Mark e={e} /><Status entry={e} /></p>
+      <p className="state"><Mark e={e} stale={stale} /><Status entry={e} stale={stale} /></p>
       {children ?? <h2 className="huge">{e.title}</h2>}
       {e.kind === "decision" && e.status === "decided" && <p className="soft">{builtText(e, get().snap?.entries ?? [])}</p>}
       <p className="soft">{e.kind === "note" ? `You, ${ago(e.created)}` : `${e.agent ? `${agentName(e.agent)}, ` : "Added "}${ago(e.created)}`}</p>
@@ -181,7 +187,7 @@ export function Explain({ e }: { e: Entry }) {
   );
 }
 
-const Bar = ({ children }: { children: ReactNode }) => <motion.div className="dock glass" initial={{ opacity: 0, y: 50, x: "-50%" }} animate={{ opacity: 1, y: 0, x: "-50%" }} transition={{ ...spring.move, delay: 0.12 }}>{children}</motion.div>;
+const Bar = ({ children }: { children: ReactNode }) => <motion.div className="dock glass" initial={{ opacity: 0, y: 48, x: "-50%" }} animate={{ opacity: 1, y: 0, x: "-50%" }} transition={{ ...spring.move, delay: 0.12 }}>{children}</motion.div>;
 
 function Change({ e, fails }: { e: Entry; fails: boolean }) {
   const [failing, setFailing] = useState(fails);
@@ -192,7 +198,7 @@ function Change({ e, fails }: { e: Entry; fails: boolean }) {
   const works = async () => {
     if (ticked) return;
     setTicked(true);
-    await new Promise((r) => setTimeout(r, 600));
+    await new Promise((r) => setTimeout(r, 480));
     if (await act("verdict", { id: e.id, works: true }, "Great. It's part of your project now.")) close();
     else setTicked(false);
   };
@@ -201,10 +207,21 @@ function Change({ e, fails }: { e: Entry; fails: boolean }) {
   }, [failing]);
   useKeys(isWaiting && !failing ? { w: () => document.querySelector<HTMLButtonElement>(".dock .btn.ok")?.focus(), d: () => setFailing(true) } : {});
   const task = find(get().snap, e.task);
+  const later = useStore((s) => s.audit?.stale.find((x) => x.id === e.id));
   return (
     <>
       <Head e={e} />
       {e.claimed && <p className="slip wait">A file says this works, but you never confirmed it here. Try it yourself before you rely on it.</p>}
+      {later && (
+        <div className="slip wait after">
+          <Later />
+          <p className="grow"><b>Tested, then changed.</b> It worked when you tried it. After that, “{later.by[0]}”{later.by.length > 1 ? ` and ${later.by.length - 1} more` : ""} changed the same files.</p>
+          <div className="acts">
+            <Button size="small" onClick={() => void act("recheck", { id: e.id }, "Back on your list to check.")}>Check again</Button>
+            <Button size="small" tone="accent" onClick={() => void act("still_works", { id: e.id }, "Good. It counts as tested again.")}>Still works</Button>
+          </div>
+        </div>
+      )}
       <div className="what">
         {part.what(e) && <motion.div className="lead" {...arrive(1)}><Markdown text={part.what(e)} /></motion.div>}
         <motion.div {...arrive(1)}><Explain e={e} /></motion.div>
@@ -223,7 +240,7 @@ function Change({ e, fails }: { e: Entry; fails: boolean }) {
         <aside>
           {part.why(e) && <Sect title="Why" i={3}><Markdown text={part.why(e)} /></Sect>}
           {task && <Sect title="Part of" i={4}><Linked e={task} /></Sect>}
-          <Sect title={e.status === "undone" ? "Changed your mind?" : "Don't want it?"} i={5}><UndoPanel entry={e} onDone={close} /></Sect>
+          <Sect title={e.status === "undone" ? "Changed your mind?" : "Don't want it?"} i={4}><UndoPanel entry={e} onDone={close} /></Sect>
         </aside>
       </div>
       {isWaiting && !failing && (
@@ -232,7 +249,7 @@ function Change({ e, fails }: { e: Entry; fails: boolean }) {
           <Button size="big" tone="ok" icon={Check} onClick={() => void works()}>Works</Button>
         </Bar>
       )}
-      <AnimatePresence>{ticked && <motion.div className="ticked" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}><Tick size={120} /></motion.div>}</AnimatePresence>
+      <AnimatePresence>{ticked && <motion.div className="ticked" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}><Tick size={96} /></motion.div>}</AnimatePresence>
     </>
   );
 }
@@ -270,13 +287,13 @@ function Decision({ e }: { e: Entry }) {
           const on = pick === o.name;
           return isOpen ? (
             <button key={o.name} type="button" role="radio" aria-checked={on} className="option" data-on={on || undefined} onClick={() => setPick(o.name)}>
-              <span className="ring">{on && <motion.span initial={{ scale: 0.3 }} animate={{ scale: 1 }} transition={spring.pop}><Check size={14} strokeWidth={3.4} aria-hidden /></motion.span>}</span>
+              <span className="ring">{on && <motion.span initial={{ scale: 0.3 }} animate={{ scale: 1 }} transition={spring.pop}><Check size={14} strokeWidth={3} aria-hidden /></motion.span>}</span>
               <h3>{o.name}</h3>
               <Sides o={o} />
             </button>
           ) : (
             <div key={o.name} className="option" data-on={on || undefined} data-lost={(!on && !!e.fields.choice) || undefined}>
-              <span className="ring">{on && <Check size={14} strokeWidth={3.4} aria-label="Chosen" />}</span>
+              <span className="ring">{on && <Check size={14} strokeWidth={3} aria-label="Chosen" />}</span>
               <h3>{o.name}</h3>
               <Sides o={o} />
             </div>
@@ -284,11 +301,11 @@ function Decision({ e }: { e: Entry }) {
         })}
         {isOpen && (
           <div className="option own" data-on={pick === "own" || undefined}>
-            <button type="button" role="radio" aria-checked={pick === "own"} aria-label="Something else" className="ring" onClick={() => setPick("own")}>{pick === "own" && <Check size={14} strokeWidth={3.4} aria-hidden />}</button>
+            <button type="button" role="radio" aria-checked={pick === "own"} aria-label="Something else" className="ring" onClick={() => setPick("own")}>{pick === "own" && <Check size={14} strokeWidth={3} aria-hidden />}</button>
             <textarea rows={3} placeholder="Or something else, in your own words" aria-label="Your own answer" value={own} onFocus={() => setPick("own")} onChange={(x) => setOwn(x.target.value)} />
           </div>
         )}
-        {mine && <div className="option" data-on><span className="ring"><Check size={14} strokeWidth={3.4} aria-label="Chosen" /></span><h3>{e.fields.choice}</h3></div>}
+        {mine && <div className="option" data-on><span className="ring"><Check size={14} strokeWidth={3} aria-label="Chosen" /></span><h3>{e.fields.choice}</h3></div>}
       </motion.div>
       <div className="cols">
         <div>

@@ -2,7 +2,7 @@ import { AnimatePresence, type HTMLMotionProps, motion } from "motion/react";
 import { Check, Copy, type LucideIcon } from "lucide-react";
 import { type CSSProperties, type ReactNode, type RefObject, useEffect, useId, useRef, useState } from "react";
 import { copyText } from "../lib/api";
-import { spring } from "../lib/motion";
+import { radius, spring } from "../lib/motion";
 import { statusText } from "../lib/text";
 import type { Entry } from "../lib/types";
 
@@ -12,17 +12,17 @@ type BtnProps = Omit<HTMLMotionProps<"button">, "children"> & { tone?: Tone; siz
 
 export function Button({ tone = "", size = "", icon: Icon, className = "", children, ...p }: BtnProps) {
   return (
-    <motion.button type="button" whileTap={p.disabled ? undefined : { scale: 0.96 }} transition={spring.press} className={`btn ${tone} ${size} ${className}`} {...p}>
-      {Icon && <Icon size={size === "small" ? 14 : 16} strokeWidth={2.3} aria-hidden />}
+    <motion.button type="button" whileTap={p.disabled ? undefined : { scale: 0.97 }} transition={spring.press} className={`btn ${tone} ${size} ${className}`} {...p}>
+      {Icon && <Icon size={16} strokeWidth={1.75} aria-hidden />}
       {children}
     </motion.button>
   );
 }
 
-export function IconButton({ label, icon: Icon, size = 18, className = "", ...p }: { label: string; icon: LucideIcon; size?: number } & HTMLMotionProps<"button">) {
+export function IconButton({ label, icon: Icon, size = 16, className = "", ...p }: { label: string; icon: LucideIcon; size?: number } & HTMLMotionProps<"button">) {
   return (
-    <motion.button type="button" aria-label={label} title={label} whileTap={{ scale: 0.88 }} transition={spring.press} className={`icon-btn ${className}`} {...p}>
-      <Icon size={size} strokeWidth={2} aria-hidden />
+    <motion.button type="button" aria-label={label} title={label} whileTap={{ scale: 0.92 }} transition={spring.press} className={`icon-btn ${className}`} {...p}>
+      <Icon size={size} strokeWidth={1.75} aria-hidden />
     </motion.button>
   );
 }
@@ -49,10 +49,10 @@ export function CopyButton({ text, label, tone = "accent", size = "", className 
   const [done, copy] = useCopy(text, onDone);
   return (
     <Button tone={tone} size={size} className={`copy ${className}`} onClick={() => void copy()}>
-      <span className="copy-size" aria-hidden><Copy size={15} />{label}</span>
+      <span className="copy-size" aria-hidden><Copy size={16} />{label}</span>
       <AnimatePresence initial={false}>
-        <motion.span key={String(done)} className="copy-face" initial={{ opacity: 0, y: 12, filter: "blur(3px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} exit={{ opacity: 0, y: -12, filter: "blur(3px)" }} transition={spring.quick}>
-          {done ? <Check size={16} strokeWidth={2.8} aria-hidden /> : <Copy size={15} strokeWidth={2.2} aria-hidden />}
+        <motion.span key={String(done)} className="copy-face" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={spring.quick}>
+          {done ? <Check size={16} strokeWidth={1.75} aria-hidden /> : <Copy size={16} strokeWidth={1.75} aria-hidden />}
           {done ? "Copied" : label}
         </motion.span>
       </AnimatePresence>
@@ -83,7 +83,7 @@ export function Segmented<T extends string>({ value, onChange, options, label }:
     >
       {options.map((o) => (
         <button key={o.value} type="button" role="radio" aria-label={o.label} aria-checked={o.value === value} tabIndex={o.value === value ? 0 : -1} onClick={() => onChange(o.value)}>
-          {o.value === value && <motion.i className="thumb" layoutId={id} transition={spring.quick} style={{ borderRadius: 99 }} />}
+          {o.value === value && <motion.i className="thumb" layoutId={id} transition={spring.quick} style={{ borderRadius: radius[2] }} />}
           <span>{o.label}{!!o.count && <small>{o.count}</small>}</span>
         </button>
       ))}
@@ -94,7 +94,7 @@ export function Segmented<T extends string>({ value, onChange, options, label }:
 export function Switch({ on, onChange, label, disabled }: { on: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean }) {
   return (
     <button type="button" role="switch" aria-checked={on} aria-label={label} disabled={disabled} className="switch" onClick={() => onChange(!on)}>
-      <i style={{ transform: `translateX(${on ? 18 : 0}px)` }} />
+      <i />
     </button>
   );
 }
@@ -113,15 +113,19 @@ export function Tick({ size = 72 }: { size?: number }) {
  * One small family of signs instead of a row of icons. The shape says what it
  * is, the fill says how far it got.
  */
-export function Mark({ e, size = 20 }: { e: Entry; size?: number }) {
-  const s = { fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" } as const;
+export function Mark({ e, size = 20, stale }: { e: Entry; size?: number; stale?: boolean }) {
+  const s = { fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round", strokeLinejoin: "round" } as const;
   let tone = "off";
   let body: ReactNode;
   if (e.kind === "decision") {
-    tone = e.status === "open" ? "accent" : "ink";
+    tone = e.status === "open" ? "turn" : "ink";
     body = e.status === "open" ? <rect x="4.6" y="4.6" width="10.8" height="10.8" rx="2.6" transform="rotate(45 10 10)" {...s} /> : <rect x="4.4" y="4.4" width="11.2" height="11.2" rx="2.8" transform="rotate(45 10 10)" fill="currentColor" />;
   } else if (e.kind === "note") {
     body = <path d="M10 3.4c4 0 7 2.6 7 6s-3 6-7 6c-.8 0-1.6-.1-2.3-.3L4.4 16.6l.7-2.9C3.8 12.6 3 11.1 3 9.4c0-3.4 3-6 7-6z" {...s} />;
+  } else if (stale) {
+    // Tested, then changed: the tick is still there, but its circle is open.
+    tone = "stale";
+    body = <><path d="M16.6 7.2A7.2 7.2 0 1 1 12.8 3.4" {...s} /><path d="M7 10.2l2.2 2.2 4-4.6" {...s} /><circle cx="15.6" cy="4.4" r="2" fill="currentColor" /></>;
   } else if ((e.status === "works" || e.status === "done") && !e.claimed) {
     tone = "ok";
     body = <><circle cx="10" cy="10" r="8" fill="currentColor" /><path d="M6.7 10.3l2.3 2.3 4.3-4.9" {...s} stroke="var(--bg)" strokeWidth={2} /></>;
@@ -132,29 +136,33 @@ export function Mark({ e, size = 20 }: { e: Entry; size?: number }) {
   } else if (e.status === "todo") {
     body = <circle cx="10" cy="10" r="7.2" {...s} />;
   } else if (e.status === "doing") {
-    tone = "accent";
+    tone = "ink";
     body = <><circle cx="10" cy="10" r="7.2" {...s} /><path d="M10 5.6a4.4 4.4 0 0 1 0 8.8z" fill="currentColor" /></>;
   } else {
-    tone = "wait";
+    tone = e.claimed ? "stale" : "turn";
     body = <><circle cx="10" cy="10" r="7.2" {...s} strokeDasharray={e.claimed ? "3 3" : undefined} /><circle cx="10" cy="10" r="3" fill="currentColor" /></>;
   }
   return <svg className={`mark ${tone}`} width={size} height={size} viewBox="0 0 20 20" aria-hidden>{body}</svg>;
 }
 
-export function Status({ entry: e }: { entry: Entry }) {
-  const tone = e.claimed || e.status === "needs-check" ? "wait" : e.status === "works" || e.status === "done" ? "ok" : e.status === "failed" ? "bad" : e.status === "open" || e.status === "doing" ? "accent" : "off";
-  return <span className={`status ${tone}`}>{statusText(e)}</span>;
+export function Status({ entry: e, stale }: { entry: Entry; stale?: boolean }) {
+  const tone = e.claimed || stale ? "stale" : e.status === "needs-check" || e.status === "open" ? "turn" : e.status === "works" || e.status === "done" ? "ok" : e.status === "failed" ? "bad" : e.status === "doing" ? "ink" : "off";
+  return <span className={`status ${tone}`}>{stale && !e.claimed ? "Tested, then changed" : statusText(e)}</span>;
 }
 
 export function Empty({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
   return (
     <div className="empty">
+      <svg width="120" height="16" viewBox="0 0 120 16" aria-hidden><path d="M0 8h52M68 8h52" stroke="currentColor" strokeDasharray="2 4" opacity=".6" /><circle cx="60" cy="8" r="5" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>
       <h2>{title}</h2>
       <p>{children}</p>
       {action}
     </div>
   );
 }
+
+/** Shown only when reading takes longer than a moment. */
+export const Reading = ({ children }: { children: ReactNode }) => <div className="reading" aria-busy><i aria-hidden /><span>{children}</span></div>;
 
 /** Opens in place and pushes what follows, so nothing jumps. */
 export function Fold({ open, children }: { open: boolean; children: ReactNode }) {
@@ -184,7 +192,7 @@ export function Menu({ button, children, style, label, className = "" }: { butto
       {button({ "aria-expanded": on, "aria-haspopup": "menu", onClick: () => setOn(!on) })}
       <AnimatePresence>
         {on && (
-          <motion.div className="pop glass" role="group" aria-label={label} style={style} initial={{ opacity: 0, scale: 0.7 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.12 } }} transition={spring.move} onClick={() => setOn(false)}>
+          <motion.div className="pop glass" role="group" aria-label={label} style={style} initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.1 } }} transition={spring.quick} onClick={() => setOn(false)}>
             {children}
           </motion.div>
         )}
@@ -242,7 +250,7 @@ export function useDialog(ref: RefObject<HTMLElement | null>, close: () => void)
   }, [ref]);
 }
 
-/** A scrolling screen. Content runs under the floating bar. */
+/** A scrolling screen with its title. */
 export function Page({ title, sub, actions, wide, children }: { title: string; sub?: ReactNode; actions?: ReactNode; wide?: boolean; children: ReactNode }) {
   return (
     <div className="page" tabIndex={-1}>
@@ -290,3 +298,20 @@ export function useKeys(keys: Record<string, () => void>) {
     return () => window.removeEventListener("keydown", on);
   }, []);
 }
+
+/** A thin red line with a stroke through it. */
+export const Crossed = ({ size = 32 }: { size?: number }) => (
+  <svg className="crossed" width={size} height={size} viewBox="0 0 32 32" fill="none" strokeWidth="2" strokeLinecap="round" aria-hidden>
+    <motion.path d="M2 16h28" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.4, ease: [0.3, 0, 0.1, 1] }} />
+    <motion.path className="over" d="M11 26L21 6" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.2, delay: 0.32 }} />
+  </svg>
+);
+
+/** You tested it, and then something changed: a green dot, a line, an amber one. */
+export const Later = () => (
+  <svg className="later" width="48" height="16" viewBox="0 0 48 16" fill="none" aria-hidden>
+    <path d="M12 8h24" stroke="var(--line-2)" strokeWidth="2" />
+    <circle cx="8" cy="8" r="5" fill="var(--ok)" />
+    <circle cx="40" cy="8" r="5" fill="var(--bg)" stroke="var(--stale)" strokeWidth="2" />
+  </svg>
+);

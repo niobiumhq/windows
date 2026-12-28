@@ -1,0 +1,281 @@
+.app {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: var(--rail) minmax(0, 1fr);
+  background: var(--bg);
+  overflow: hidden;
+  transition: transform 0.28s var(--out), opacity 0.28s var(--out);
+}
+.app[data-behind] {
+  transform: scale(0.985);
+  opacity: 0.7;
+}
+.app > main {
+  position: relative;
+  min-width: 0;
+  height: 100vh;
+}
+.screen {
+  height: 100%;
+}
+
+/* ----------------------------------------------------------------- sidebar */
+.rail {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+  height: 100vh;
+  padding: var(--s-3);
+  border-right: 1px solid var(--line);
+}
+.rail nav {
+  display: grid;
+  gap: 4px;
+}
+.place {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  width: 100%;
+  height: 36px;
+  padding: 0 var(--s-3);
+  border-radius: var(--r-2);
+  font-weight: 500;
+  color: var(--ink-2);
+  transition: background 0.12s;
+}
+.place:hover {
+  background: var(--fill);
+  color: var(--ink);
+}
+.place[aria-current] {
+  color: var(--ink);
+}
+.place > * {
+  position: relative;
+}
+.place > .thumb {
+  position: absolute;
+}
+.place[aria-current] svg {
+  color: var(--accent);
+}
+.place:active svg {
+  scale: 0.9;
+}
+kbd {
+  font: 500 var(--t-1) var(--sans);
+  color: var(--ink-3);
+}
+.count {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 4px;
+  margin-right: -4px;
+  border-radius: var(--r-full);
+  background: var(--accent);
+  color: var(--on-accent);
+  font: 600 var(--t-1) var(--sans);
+  line-height: 20px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.project > button {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  width: 100%;
+  height: 44px;
+  padding: 0 var(--s-2);
+  border-radius: var(--r-3);
+}
+.project > button:is(:hover, [aria-expanded="true"]) {
+  background: var(--fill);
+}
+.project > button > svg {
+  color: var(--ink-3);
+}
+@media (max-width: 1040px) {
+  .rail {
+    padding: var(--s-3) var(--s-2);
+  }
+  .place {
+    justify-content: center;
+    width: 48px;
+    padding: 0;
+  }
+  .place :is(.clip, kbd), .project > button > :is(b, svg) {
+    display: none;
+  }
+  .project > button {
+    justify-content: center;
+  }
+  .place .count {
+    position: absolute;
+    top: 0;
+    right: 4px;
+    min-width: 16px;
+    height: 16px;
+    line-height: 16px;
+    margin: 0;
+  }
+}
+@media (max-height: 520px) {
+  .rail {
+    gap: 4px;
+    padding-block: var(--s-1);
+    overflow: hidden auto;
+    scrollbar-width: none;
+  }
+  /* The menu has to leave the scrolling sidebar. */
+  .rail:has([aria-expanded="true"]) {
+    overflow: visible;
+  }
+  .rail nav {
+    gap: 0;
+  }
+  .place {
+    height: 32px;
+  }
+}
+
+/* ------------------------------------------------------------------- pages */
+.page {
+  height: 100%;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-2) transparent;
+}
+.inner {
+  max-width: calc(880px + 2 * var(--gutter));
+  margin: 0 auto;
+  padding: var(--s-7) var(--gutter) var(--s-9);
+}
+.inner.wide {
+  max-width: calc(var(--stage) + 2 * var(--gutter));
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s-4) var(--s-6);
+  margin-bottom: var(--s-6);
+}
+.head > div:first-child:not(:last-child) {
+  flex: 1;
+  min-width: 232px;
+}
+.head p:not(.tally) {
+  max-width: 60ch;
+  margin-top: var(--s-1);
+  color: var(--ink-2);
+}
+.part {
+  margin-top: var(--s-7);
+}
+.head + .part {
+  margin-top: 0;
+}
+.part > h2 {
+  margin-bottom: var(--s-2);
+}
+
+/* A page that opens over everything. */
+.full {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: var(--bg);
+  color: var(--ink);
+  overflow: hidden;
+}
+.full-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 19;
+  background: var(--veil);
+  pointer-events: none;
+}
+.full-in {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: 56px minmax(0, 1fr);
+}
+.topbar {
+  position: relative;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: 0 var(--s-4);
+  border-bottom: 1px solid var(--line);
+}
+.full-page {
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-2) transparent;
+}
+.full-body {
+  max-width: calc(1040px + 2 * var(--gutter));
+  margin: 0 auto;
+  padding: var(--s-7) var(--gutter) 136px;
+}
+.dock {
+  position: absolute;
+  left: 50%;
+  bottom: 24px;
+  z-index: 6;
+  display: flex;
+  gap: var(--s-2);
+  padding: 8px;
+  border-radius: var(--r-5);
+}
+.ticked {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  display: grid;
+  place-items: center;
+  border-radius: inherit;
+  background: color-mix(in oklch, var(--level-1) 72%, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+/* In a low window the tick stays where it can be seen. */
+.ticked > * {
+  position: sticky;
+  top: 24px;
+  bottom: 24px;
+}
+
+/* ---------------------------------------------------------- alone, no shell */
+.alone {
+  position: relative;
+  height: 100%;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+}
+.alone.center {
+  display: grid;
+  place-items: center;
+  text-align: center;
+}
+.flow {
+  width: min(640px, 100vw);
+  padding: var(--s-7) var(--s-5);
+}
+.center .lead, .finished .lead {
+  max-width: 34em;
+  margin: var(--s-3) auto var(--s-6);
+  color: var(--ink-2);
+  text-wrap: balance;
+}
+.center .acts, .finished .acts {
+  justify-content: center;
+}

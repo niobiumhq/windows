@@ -1,0 +1,322 @@
+/* ---------------------------------------------------------------- settings */
+/* The name of a section on the left, what can be changed on the right. */
+.pref {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 720px);
+  gap: var(--s-3) var(--s-7);
+  max-width: 1040px;
+  padding-top: var(--s-6);
+  border-top: 1px solid var(--line);
+  margin-top: var(--s-6);
+}
+.head + .pref {
+  padding-top: 0;
+  border: 0;
+}
+.pref > div {
+  display: grid;
+  gap: var(--s-4);
+  min-width: 0;
+}
+.looks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-5);
+}
+.looks button {
+  display: grid;
+  gap: var(--s-2);
+  justify-items: center;
+  border-radius: var(--r-3);
+  font: 500 var(--t-2) var(--sans);
+  color: var(--ink-2);
+}
+.looks [aria-checked="true"] {
+  color: var(--ink);
+}
+.tiny {
+  position: relative;
+  display: flex;
+  width: 120px;
+  height: 76px;
+  border-radius: var(--r-3);
+  box-shadow: 0 0 0 1px var(--line-2);
+  overflow: hidden;
+}
+[aria-checked="true"] > .tiny {
+  box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent);
+}
+.tiny > span {
+  position: relative;
+  flex: 1;
+  background: var(--paper);
+  overflow: hidden;
+}
+.tiny i {
+  position: absolute;
+  border-radius: var(--r-1);
+  background: var(--card);
+}
+.tiny i:nth-child(1) {
+  inset: 0 auto 0 0;
+  width: 20px;
+  border-radius: 0;
+}
+.tiny i:nth-child(2) {
+  left: 28px;
+  top: 28px;
+  width: 80px;
+  height: 64px;
+}
+.tiny i:nth-child(3) {
+  left: 28px;
+  top: 12px;
+  width: 32px;
+  height: 4px;
+  background: var(--text);
+}
+.profile {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s-3);
+  align-items: center;
+  padding: 0 var(--s-4) var(--s-4);
+}
+.profile > :is(span, .picks, .all) {
+  grid-column: 1 / -1;
+}
+.profile > span {
+  color: var(--ink-2);
+}
+.profile > .picks {
+  margin-top: calc(-1 * var(--s-2));
+}
+.profile .btn.red {
+  justify-self: start;
+}
+.profile.one {
+  grid-template-columns: minmax(0, 1fr);
+}
+.profile .file {
+  background: var(--fill);
+}
+.keep {
+  display: flex;
+  gap: var(--s-2);
+  margin: var(--s-2) var(--s-1);
+  font: 400 var(--t-2) var(--sans);
+}
+.keep input {
+  accent-color: var(--accent);
+}
+.tool-pick {
+  width: auto;
+  min-width: 152px;
+  min-height: 36px;
+  padding: 0 var(--s-3);
+  border-radius: var(--r-2);
+}
+.about {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-4);
+  max-width: 1040px;
+  margin-top: var(--s-7);
+  padding-top: var(--s-5);
+  border-top: 1px solid var(--line);
+  color: var(--ink-2);
+}
+.about p {
+  flex: 1;
+  min-width: 232px;
+}
+.about b {
+  color: var(--ink);
+}
+
+/* ------------------------------------------------------- welcome and setup */
+.brand {
+  position: relative;
+  display: grid;
+  place-items: center;
+  margin-bottom: var(--s-6);
+}
+/* The light behind the sign moves against the pointer. */
+.brand > i {
+  position: absolute;
+  width: 480px;
+  max-width: 100vw;
+  height: 320px;
+  background: radial-gradient(closest-side, color-mix(in oklch, var(--accent) 28%, transparent), transparent);
+  translate: calc(var(--h, 0) * -24px) calc(var(--v, 0) * -16px);
+  pointer-events: none;
+}
+.center .part {
+  text-align: left;
+}
+.center .task .icon-btn {
+  opacity: 1;
+}
+.center .task .line:disabled {
+  opacity: 0.5;
+}
+.center .task + .task::after {
+  left: 0;
+}
+.dev {
+  margin-top: var(--s-5);
+}
+.steps-flow {
+  margin: 0 auto;
+  padding: var(--s-8) var(--s-5) 136px;
+}
+.setup-one, .setup-extra {
+  display: grid;
+  gap: var(--s-5);
+}
+.setup-extra {
+  padding-top: var(--s-4);
+}
+.ask .lead {
+  margin-top: var(--s-3);
+  color: var(--ink-2);
+}
+.form label {
+  display: block;
+  padding-top: var(--s-3);
+  border-bottom: 1px solid var(--line-2);
+  font: 500 var(--t-2) var(--sans);
+  color: var(--ink-3);
+}
+.form label:focus-within {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.form input {
+  display: block;
+  width: 100%;
+  height: 48px;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--ink);
+  font: 400 var(--t-5) var(--sans);
+  letter-spacing: -0.016em;
+  cursor: text;
+}
+.entry input {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  border: 0;
+  outline: 0;
+  background: none;
+  cursor: text;
+}
+.setup-one .sub {
+  margin-bottom: calc(-1 * var(--s-3));
+}
+.files {
+  display: grid;
+  gap: var(--s-3);
+}
+.file .item > small {
+  flex: none;
+}
+.file .unfold {
+  color: var(--ink-3);
+}
+.file .lines {
+  border-top: 1px solid var(--line);
+}
+.lines .off {
+  opacity: 0.5;
+  text-decoration: line-through;
+}
+.cut {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  flex: none;
+  border-radius: var(--r-1);
+  color: var(--ink-3);
+}
+.cut:not([data-no]) {
+  background: var(--fill);
+}
+.cut:not([data-no]):hover {
+  background: var(--fill-2);
+  color: var(--ink);
+}
+.steps-flow > .hint {
+  margin-top: var(--s-4);
+}
+.steps-flow .ask + .files {
+  margin-top: var(--s-5);
+}
+.setup-one .ask + .files {
+  margin-top: 0;
+}
+.assist {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  width: min(480px, calc(100vw - 32px));
+  padding: 8px;
+  translate: -50% 0;
+  border-radius: var(--r-5);
+}
+.finished {
+  padding-top: 8vh;
+  text-align: center;
+}
+
+/* ------------------------------------------ the small window for a thought */
+.quick {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: var(--s-4) var(--s-5) var(--s-3);
+  background: var(--level-1);
+}
+.quick h1 {
+  font: 500 var(--t-2) var(--sans);
+  color: var(--ink-3);
+}
+.quick textarea {
+  flex: 1;
+  padding: var(--s-2) 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  resize: none;
+  font: 400 var(--t-5) var(--sans);
+  letter-spacing: -0.016em;
+  cursor: text;
+}
+.quick footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font: 400 var(--t-2) var(--sans);
+  color: var(--ink-3);
+}
+
+@media (max-width: 1040px) {
+  .pref {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 720px) {
+  .item {
+    flex-wrap: wrap;
+  }
+  .item > .grow {
+    min-width: 200px;
+  }
+}

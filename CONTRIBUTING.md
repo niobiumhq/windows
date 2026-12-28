@@ -57,6 +57,8 @@ Pushes to a branch are checked on Linux. Add `[ci windows]` to a commit message 
 
 Write for somebody who has never used Git. Say what happened and what they can do next. Avoid technical terms in the interface, or explain them in `ui/src/lib/glossary.ts`.
 
+[DESIGN.md](DESIGN.md) is the contract for how the app looks. Colours, sizes and distances come from `ui/src/styles/tokens.css`, and `npm test` fails when one is typed anywhere else.
+
 Motion shows where something came from and where it went. Everything must also work with reduced motion, with the keyboard, and in light and dark.
 
 This project uses Niobium on itself, so agents that work on it find their instructions in `AGENTS.md`.

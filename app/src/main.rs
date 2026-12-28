@@ -112,9 +112,10 @@ fn shell_settings(app: &AppHandle, s: &Value) -> Result<Value, Error> {
         Some("dark") => Some(Theme::Dark),
         _ => None,
     };
+    // The same as --bg in ui/src/styles/tokens.css, so the window never flashes.
     let bg = match theme {
-        Some(Theme::Dark) => Some(Color(17, 17, 20, 255)),
-        Some(Theme::Light) => Some(Color(245, 245, 247, 255)),
+        Some(Theme::Dark) => Some(Color(12, 15, 18, 255)),
+        Some(Theme::Light) => Some(Color(245, 246, 247, 255)),
         _ => None,
     };
     for w in app.webview_windows().values() {

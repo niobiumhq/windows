@@ -6,7 +6,7 @@ import { arrive, spring } from "../lib/motion";
 import { complain, openProject, refreshBoot, set, toast, useStore } from "../lib/store";
 import { ago, plural } from "../lib/text";
 import type { ApiError, FilePlan, InstallOptions, InstallPlan, Inspect, Review } from "../lib/types";
-import { Button, CopyButton, Fold, IconButton, Switch } from "../parts/ui";
+import { Button, CopyButton, Fold, IconButton, Reading, Switch } from "../parts/ui";
 import { COMMON_RULES } from "./Memory";
 import { useResolvedDark } from "./Settings";
 
@@ -34,8 +34,8 @@ export function Sign({ size = 200, done }: { size?: number; done?: boolean }) {
     return () => window.removeEventListener("pointermove", on);
   }, [calm]);
   return (
-    <span className="sign" ref={ref} aria-hidden>
-      <motion.i initial={{ opacity: done || calm ? 0.35 : 0, scale: done || calm ? 1 : 0.7 }} animate={{ opacity: 0.35, scale: 1 }} transition={spring.move} />
+    <span className="brand" ref={ref} aria-hidden>
+      <motion.i initial={{ opacity: done || calm ? 1 : 0, scale: done || calm ? 1 : 0.7 }} animate={{ opacity: 1, scale: 1 }} transition={spring.move} />
       <motion.img
         src={isDark ? "/icon.svg" : "/icon-light.svg"}
         alt=""
@@ -53,11 +53,11 @@ export function Sign({ size = 200, done }: { size?: number; done?: boolean }) {
 export function Welcome() {
   const boot = useStore((s) => s.boot);
   const known = boot?.projects ?? [];
-  const wait = (i: number) => (known.length ? arrive(i) : { ...arrive(i), transition: { ...spring.move, delay: 0.7 + i * 0.06 } });
+  const wait = (i: number) => (known.length ? arrive(i) : { ...arrive(i), transition: { ...spring.move, delay: 0.24 + i * 0.06 } });
   return (
     <main className="alone center">
       <div className="flow">
-        <Sign size={known.length ? 96 : 168} done={known.length > 0} />
+        <Sign size={known.length ? 80 : 128} done={known.length > 0} />
         <motion.h1 className="huge" {...wait(0)}>Your project remembers</motion.h1>
         <motion.p className="lead" {...wait(1)}>What changed, why, and what comes next. Kept inside your project, so any AI agent can pick up where the last one stopped.</motion.p>
         <motion.div className="acts" {...wait(2)}>
@@ -70,7 +70,7 @@ export function Welcome() {
             {known.slice(0, 6).map((p) => (
               <div key={p.root} className="task">
                 <button type="button" className="line" disabled={!p.exists} onClick={() => void openProject(p.root).catch(complain)}><span className="grow"><b>{p.name}</b><small>{p.exists ? `Opened ${ago(p.opened)}` : "This folder has moved or was deleted"}</small></span></button>
-                <IconButton label={`Remove ${p.name} from this list`} icon={X} size={15} onClick={() => void call("forget", { path: p.root }).then(refreshBoot, complain)} />
+                <IconButton label={`Remove ${p.name} from this list`} icon={X} onClick={() => void call("forget", { path: p.root }).then(refreshBoot, complain)} />
               </div>
             ))}
           </motion.section>
@@ -96,7 +96,7 @@ export function Setup({ path }: { path: string }) {
   const load = useCallback(() => call<Inspect>("inspect", { path }).then(setInfo, (e) => setStop(asError(e))), [path]);
   useEffect(() => void load(), [load]);
   if (stop) return <main className="alone center"><div className="flow"><h1 className="title">This folder can't be opened</h1><p className="lead">{stop.message}</p><div className="acts"><Button size="big" onClick={() => set({ setup: null })}>Back</Button></div></div></main>;
-  if (!info) return null;
+  if (!info) return <Reading>Looking at the folder</Reading>;
   return info.tracked && !info.approved ? <Trust info={info} /> : <OneScreenSetup info={info} reload={load} />;
 }
 
@@ -205,7 +205,7 @@ function Rules({ o, put }: P) {
           const on = o.rules.includes(r);
           return (
             <button key={r} type="button" role="checkbox" aria-checked={on} className="item" onClick={() => put({ rules: on ? o.rules.filter((x) => x !== r) : [...o.rules, r] })}>
-              <span className="tick red">{on && <motion.span initial={{ scale: 0.2 }} animate={{ scale: 1 }} transition={spring.pop}><Check size={14} strokeWidth={3.4} aria-hidden /></motion.span>}</span>
+              <span className="tick red">{on && <motion.span initial={{ scale: 0.2 }} animate={{ scale: 1 }} transition={spring.pop}><Check size={12} strokeWidth={3} aria-hidden /></motion.span>}</span>
               <span className="grow">{r}</span>
             </button>
           );
@@ -269,14 +269,14 @@ export function FileCard({ f, cut, start, there }: { f: FilePlan; cut?: (i: numb
       <button type="button" className="item" aria-expanded={on} onClick={() => setOn(!on)}>
         <span className="grow"><b className="mono">{f.path}</b><small>{f.why}</small></span>
         <small>{there ? plural(kept, "line") : WHERE[f.action]}{cut && f.action !== "delete" ? `, ${plural(kept, "line")}` : ""}</small>
-        <motion.span className="turn" animate={{ rotate: on ? 90 : 0 }} transition={spring.quick}><ChevronRight size={17} aria-hidden /></motion.span>
+        <motion.span className="unfold" animate={{ rotate: on ? 90 : 0 }} transition={spring.quick}><ChevronRight size={16} strokeWidth={1.75} aria-hidden /></motion.span>
       </button>
       <Fold open={on}>
         <ul className="lines mono">
           {f.lines.map((l, i) => (
             <li key={i} className={cut && !l.kept ? "off" : ""}>
               {cut && (l.removable ? (
-                <button type="button" className="cut" aria-label={l.kept ? `Leave out line ${i + 1}` : `Add line ${i + 1} back`} title={l.kept ? "Leave this line out" : "Add it back"} onClick={() => cut(i)}>{l.kept ? <Minus size={13} aria-hidden /> : <Undo2 size={13} aria-hidden />}</button>
+                <button type="button" className="cut" aria-label={l.kept ? `Leave out line ${i + 1}` : `Add line ${i + 1} back`} title={l.kept ? "Leave this line out" : "Add it back"} onClick={() => cut(i)}>{l.kept ? <Minus size={12} aria-hidden /> : <Undo2 size={12} aria-hidden />}</button>
               ) : <span className="cut" data-no />)}
               <span>{l.text || " "}</span>
             </li>
@@ -311,7 +311,7 @@ function Preview({ o, put, plan, stop }: P & { plan: InstallPlan | null; stop: A
 function Finished({ root }: { root: string }) {
   return (
     <div className="finished">
-      <Sign size={150} />
+      <Sign size={128} />
       <motion.h1 className="huge" {...arrive(5)}>Your project has a memory</motion.h1>
       <motion.p className="lead" {...arrive(6)}>Paste this first request into your agent. It looks around and describes the project in plain words. After that, “continue” is enough.</motion.p>
       <motion.div className="acts" {...arrive(7)}>
@@ -327,7 +327,7 @@ function Finished({ root }: { root: string }) {
 function Trust({ info }: { info: Inspect }) {
   const [r, setR] = useState<Review | null>(null);
   useEffect(() => void call<Review>("review", { path: info.root }).then(setR, complain), [info]);
-  if (!r) return null;
+  if (!r) return <Reading>Reading its instructions</Reading>;
   const parts: [string, string][] = [...(r.rules.trim() ? [["niobium/RULES.md", r.rules] as [string, string]] : []), ...r.instructions];
   return (
     <main className="alone">

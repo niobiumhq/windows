@@ -3,7 +3,7 @@ import { X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { call, fileToBase64 } from "../lib/api";
-import { spring } from "../lib/motion";
+import { radius, spring } from "../lib/motion";
 import { act, get } from "../lib/store";
 import { waiting } from "../lib/text";
 import type { Entry } from "../lib/types";
@@ -61,7 +61,7 @@ export function Picture({ url, alt, id }: { url: string; alt: string; id?: strin
   return (
     <span className="picture">
       <span className="hazebox" aria-hidden><img className="haze" src={url} alt="" decoding="sync" /></span>
-      <span className="float"><motion.img className="shot" layoutId={id} src={url} alt={alt} decoding="sync" transition={spring.open} style={{ borderRadius: 12 }} /></span>
+      <span className="float"><motion.img className="shot" layoutId={id} src={url} alt={alt} decoding="sync" transition={spring.open} style={{ borderRadius: radius[3] }} /></span>
     </span>
   );
 }
@@ -135,7 +135,8 @@ function Lightbox({ item, close }: { item: ProofItem; close: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   useDialog(ref, close);
   return (
-    <motion.div ref={ref} role="dialog" aria-modal aria-label={nice(item.file)} tabIndex={-1} className="lightbox" onClick={close} initial={{ backgroundColor: "rgba(0,0,0,0)" }} animate={{ backgroundColor: "rgba(0,0,0,0.88)" }} exit={{ backgroundColor: "rgba(0,0,0,0)" }}>
+    <motion.div ref={ref} role="dialog" aria-modal aria-label={nice(item.file)} tabIndex={-1} className="lightbox night" onClick={close}>
+      <motion.i initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={spring.quick} />
       <motion.img layoutId={`shot-${item.file}`} src={item.url} alt={nice(item.file)} transition={spring.open} />
       <IconButton label="Close" icon={X} onClick={close} />
     </motion.div>

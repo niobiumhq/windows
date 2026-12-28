@@ -147,7 +147,7 @@ function Term({ word, meaning }: { word: string; meaning: string }) {
             id={id}
             role="tooltip"
             className="pop"
-            style={{ left: -12, top: "calc(100% + 8px)", width: 270, padding: "11px 14px", fontSize: 14, lineHeight: 1.45, transformOrigin: "30px 0" }}
+            style={{ left: -16, top: "calc(100% + 8px)", transformOrigin: "32px 0" }}
             initial={{ opacity: 0, scale: 0.92, y: -4 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96 }}

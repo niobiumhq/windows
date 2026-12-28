@@ -7,8 +7,8 @@ Dates are year-month-day. Versions follow [semantic versioning](https://semver.o
 The first preview.
 
 - **Set up** a project on one screen. Every line that gets added is shown first, and any line can be left out.
-- **Home** answers one question: where did we leave off? What to check, decide or do next sits in the middle, and you answer it right there. A line below shows the whole project, one bar for each change.
-- **Go back in time**: fly through the project step by step and see each picture as it was on that day. Press T, use the wheel, or click a bar on the line.
+- **Home** answers one question: where did we leave off? Check, Decide and Next step stand side by side with their numbers, and the open one is answered right there. A line below shows the whole project: what works, what waits, what was tested and then changed, and what is planned.
+- **Go back in time**: walk through the project day by day and see how it looked then. Press T, use the arrow keys, or click the line of days.
 - **Check it**: agents write how to test a change. You answer Works or Doesn't work, and the next agent reads your reason.
 - **Proof**: screenshots and test output next to each change.
 - **Explain me**: every change in plain words, with short explanations of technical terms.
@@ -18,4 +18,5 @@ The first preview.
 - **Why is it like this?** Pick a file and see the decisions and changes that shaped it.
 - **Model planner** with your own profiles and a reason for every suggestion.
 - **Project passport** and **build film** to share. Both are checked for passwords and keys first.
+- **One look**, dark first and light too, from a narrow split screen to a large monitor. Its rules are in [DESIGN.md](DESIGN.md).
 - One skill for Claude Code, Codex and Antigravity.

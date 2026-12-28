@@ -2,12 +2,12 @@ import { motion } from "motion/react";
 import { ChevronRight, FileText, Folder, FolderOpen, Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { call } from "../lib/api";
-import { arrive, spring } from "../lib/motion";
+import { arrive, radius, spring } from "../lib/motion";
 import { complain, entry, open, useStore } from "../lib/store";
 import { part, plural } from "../lib/text";
 import type { Entry, FileStory, Snapshot } from "../lib/types";
 import { Inline } from "../parts/Markdown";
-import { Empty, Mark, Page, Status } from "../parts/ui";
+import { Empty, Mark, Page, Reading, Status } from "../parts/ui";
 
 let last = "";
 
@@ -114,9 +114,9 @@ export function Files({ snap }: { snap: Snapshot }) {
         const expanded = searching || !!openDirs[n.path];
         return (
           <div key={n.path} className="tree-branch">
-            <button type="button" className="tree-dir" aria-expanded={expanded} style={{ paddingLeft: 10 + depth * 14 }} onClick={() => toggleDir(n.path)}>
-              <motion.span className="tree-chev" animate={{ rotate: expanded ? 90 : 0 }} transition={spring.quick}><ChevronRight size={13} aria-hidden /></motion.span>
-              {expanded ? <FolderOpen size={15} className="tree-ico" aria-hidden /> : <Folder size={15} className="tree-ico" aria-hidden />}
+            <button type="button" className="tree-dir" aria-expanded={expanded} style={{ paddingLeft: 8 + depth * 16 }} onClick={() => toggleDir(n.path)}>
+              <motion.span className="tree-chev" animate={{ rotate: expanded ? 90 : 0 }} transition={spring.quick}><ChevronRight size={12} strokeWidth={1.75} aria-hidden /></motion.span>
+              {expanded ? <FolderOpen size={16} strokeWidth={1.75} className="tree-ico" aria-hidden /> : <Folder size={16} strokeWidth={1.75} className="tree-ico" aria-hidden />}
               <span className="clip grow">{n.name}</span>
               {n.notes > 0 && <small aria-label={plural(n.notes, "note")}>{n.notes}</small>}
             </button>
@@ -125,9 +125,9 @@ export function Files({ snap }: { snap: Snapshot }) {
         );
       }
       return (
-        <button key={n.path} type="button" className="tree-file" aria-current={n.path === file ? "true" : undefined} title={n.path} style={{ paddingLeft: 26 + depth * 14 }} onClick={() => setFile(n.path)}>
-          {n.path === file && <motion.i className="thumb" layoutId="file" transition={spring.quick} style={{ borderRadius: 10 }} />}
-          <FileText size={14} className="tree-ico" aria-hidden />
+        <button key={n.path} type="button" className="tree-file" aria-current={n.path === file ? "true" : undefined} title={n.path} style={{ paddingLeft: 28 + depth * 16 }} onClick={() => setFile(n.path)}>
+          {n.path === file && <motion.i className="thumb" layoutId="file" transition={spring.quick} style={{ borderRadius: radius[2] }} />}
+          <FileText size={16} strokeWidth={1.75} className="tree-ico" aria-hidden />
           <span className="clip grow">{n.name}</span>
           {n.notes > 0 && <small aria-label={plural(n.notes, "note")}>{n.notes}</small>}
         </button>
@@ -139,7 +139,7 @@ export function Files({ snap }: { snap: Snapshot }) {
   return (
     <div className="split">
       <div className="browse">
-        <label><Search size={16} aria-hidden /><input placeholder="Find a file" aria-label="Find a file" value={q} onChange={(e) => setQ(e.target.value)} /></label>
+        <label><Search size={16} strokeWidth={1.75} aria-hidden /><input placeholder="Find a file" aria-label="Find a file" value={q} onChange={(e) => setQ(e.target.value)} /></label>
         <button type="button" className="link" aria-pressed={every} onClick={() => setEvery(!every)}>{every ? "Only files with notes" : "Show all files"}</button>
         <nav aria-label="Files" className="tree">
           {renderNodes(tree)}
@@ -149,6 +149,7 @@ export function Files({ snap }: { snap: Snapshot }) {
       <div className="page">
         <div className="inner story">
           <h1 className="sub">Why is it like this?</h1>
+          {!story && <Reading>Reading the project's files</Reading>}
           {story && story.file === file && (
             <div key={file}>
               <motion.div {...arrive(0)}>
@@ -158,7 +159,7 @@ export function Files({ snap }: { snap: Snapshot }) {
                   {story.changes.length + story.decisions.length === 0 ? "No agent has explained this file yet." : `Shaped by ${[story.decisions.length && plural(story.decisions.length, "decision"), story.changes.length && plural(story.changes.length, "change")].filter(Boolean).join(" and ")}.`}
                 </p>
               </motion.div>
-              {story.rules.map((r) => <motion.p key={r} {...arrive(1)} className="ruled"><b>Red line</b> <Inline text={r} /></motion.p>)}
+              {story.rules.map((r) => <motion.p key={r} {...arrive(1)} className="ruled"><b>Red line</b><span><Inline text={r} /></span></motion.p>)}
               <Group title="Decisions behind it" list={pick(story.decisions)} text={(e) => part.chosen(e) || part.why(e)} i={1} />
               <Group title="What changed it" list={pick(story.changes)} text={(e) => part.why(e) || part.what(e)} i={3} />
               <Group title="Tried and dropped" list={pick(story.attempts)} text={part.failed} i={5} />

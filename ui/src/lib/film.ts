@@ -8,14 +8,8 @@ const W = 1920;
 const H = 1080;
 const TAU = Math.PI * 2;
 
-const HUES: Record<string, [string, string]> = {
-  ui: ["#ff8fc6", "#b13f97"],
-  logic: ["#7da2ff", "#3050e0"],
-  data: ["#6ce5d6", "#138c93"],
-  text: ["#ffd888", "#c98419"],
-  setup: ["#b9c2d6", "#5f6b86"],
-  research: ["#c6a4ff", "#7244d8"],
-};
+/** The night palette of tokens.css. A canvas can't read tokens, so this is their copy. */
+const NIGHT = { bg: "#0b0f14", ink: "#f2f4f7", soft: "#bac1ca", quiet: "#929aa5", line: "#3a424d", fell: "#4b535f", ice: "#73cbf5", deep: "#17618a", light: "#c5ebff" };
 
 type Node = { b: Beat; x: number; y: number; px: number; py: number; side: number; r: number; at: number; spin: number };
 export type Film = { nodes: Node[]; path: [number, number][]; seconds: number; box: [number, number, number, number]; name: string; about: string; stats: string[]; from: string; to: string };
@@ -93,10 +87,7 @@ function hex(c: CanvasRenderingContext2D, x: number, y: number, r: number, turn:
 export function drawFilm(c: CanvasRenderingContext2D, f: Film, t: number, titles: boolean) {
   const s = c.canvas.width / W;
   c.setTransform(s, 0, 0, s, 0, 0);
-  const bg = c.createLinearGradient(0, 0, W, H);
-  bg.addColorStop(0, "#191d28");
-  bg.addColorStop(1, "#0a0c12");
-  c.fillStyle = bg;
+  c.fillStyle = NIGHT.bg;
   c.fillRect(0, 0, W, H);
 
   const outAt = f.seconds - OUTRO;
@@ -118,6 +109,12 @@ export function drawFilm(c: CanvasRenderingContext2D, f: Film, t: number, titles
   const zoom = 1.32 + (fit - 1.32) * out;
   const mx = cx + ((x0 + x1) / 2 - cx) * out;
   const my = cy + ((y0 + y1) / 2 - cy) * out;
+  // One light, right behind what is being built. It widens for the whole.
+  const glow = c.createRadialGradient(W * (0.62 + 0.08 * out), H * 0.48, 0, W * (0.62 + 0.08 * out), H * 0.48, W * (0.36 + 0.12 * out));
+  glow.addColorStop(0, "rgba(115,203,245,.2)");
+  glow.addColorStop(1, "rgba(115,203,245,0)");
+  c.fillStyle = glow;
+  c.fillRect(0, 0, W, H);
   c.save();
   c.translate(W * (0.6 + 0.1 * out), H * (0.52 - 0.02 * out));
   c.scale(zoom, zoom);
@@ -127,12 +124,10 @@ export function drawFilm(c: CanvasRenderingContext2D, f: Film, t: number, titles
   const grown = idx + 1;
   if (idx >= 0) {
     const g = c.createLinearGradient(0, y1, 0, y0);
-    g.addColorStop(0, "#4bcabf");
-    g.addColorStop(0.35, "#3f6dff");
-    g.addColorStop(0.68, "#a95ad9");
-    g.addColorStop(1, "#ffb765");
+    g.addColorStop(0, NIGHT.deep);
+    g.addColorStop(1, NIGHT.light);
     c.strokeStyle = g;
-    c.lineWidth = 11;
+    c.lineWidth = 8;
     c.lineCap = c.lineJoin = "round";
     c.beginPath();
     c.moveTo(...f.path[0]);
@@ -153,16 +148,18 @@ export function drawFilm(c: CanvasRenderingContext2D, f: Film, t: number, titles
     const drop = fade * 46;
     const k = spring(age - 0.12);
     const [nx, ny] = [n.px + (n.x - n.px) * clamp(ease((age - 0.05) / 0.4)), n.py + (n.y - n.py) * clamp(ease((age - 0.05) / 0.4)) + drop];
-    c.globalAlpha = 1 - fade * 0.62;
+    // What was built long ago stands further back, until the camera shows everything.
+    const far = 1 - 0.6 * smooth((idx - i - 2) / 8) * (1 - out);
+    c.globalAlpha = (1 - fade * 0.62) * far;
     if (n.b.kind === "decision") {
       // A turning point.
       const ring = 1 - clamp(age / 1.1);
-      c.fillStyle = "#ffca6b";
+      c.fillStyle = NIGHT.ink;
       c.beginPath();
       c.arc(n.px, n.py, n.r * 0.62 * Math.max(k, 0), 0, TAU);
       c.fill();
       c.lineWidth = 5;
-      c.strokeStyle = "#ffca6b";
+      c.strokeStyle = NIGHT.ink;
       c.beginPath();
       c.arc(n.px, n.py, n.r * Math.max(k, 0), 0, TAU);
       c.stroke();
@@ -176,7 +173,7 @@ export function drawFilm(c: CanvasRenderingContext2D, f: Film, t: number, titles
       c.globalAlpha = 1;
       return;
     }
-    c.strokeStyle = dead ? "#626a7c" : "#8a94ab";
+    c.strokeStyle = dead ? NIGHT.fell : NIGHT.line;
     c.lineWidth = 5;
     c.setLineDash(dead && fade > 0.4 ? [3, 13] : []);
     c.beginPath();
@@ -184,7 +181,7 @@ export function drawFilm(c: CanvasRenderingContext2D, f: Film, t: number, titles
     c.quadraticCurveTo((n.px + nx) / 2, (n.py + ny) / 2 + 20 + drop, nx, ny);
     c.stroke();
     c.setLineDash([]);
-    const [hi, lo] = dead && fade > 0.5 ? ["#5b6273", "#3a4050"] : (HUES[n.b.type] ?? HUES.logic);
+    const [hi, lo] = dead && fade > 0.5 ? [NIGHT.fell, NIGHT.line] : [i % 2 ? NIGHT.light : NIGHT.ice, NIGHT.deep];
     const r = n.r * Math.max(k, 0);
     if (r > 0.5) {
       const turn = n.spin + 0.12 * Math.sin(t * 0.7 + i);
@@ -200,7 +197,7 @@ export function drawFilm(c: CanvasRenderingContext2D, f: Film, t: number, titles
       c.stroke();
       // Facets catch the light.
       c.globalAlpha *= 0.3;
-      c.strokeStyle = "#fff";
+      c.strokeStyle = NIGHT.ink;
       c.lineWidth = 2.5;
       c.beginPath();
       for (let q = 0; q < 3; q++) {
@@ -216,9 +213,9 @@ export function drawFilm(c: CanvasRenderingContext2D, f: Film, t: number, titles
 
   // A soft shade keeps the words readable over the crystal.
   const shade = c.createLinearGradient(0, 0, W * 0.55, 0);
-  shade.addColorStop(0, "rgba(10,12,18,.94)");
-  shade.addColorStop(0.55, "rgba(10,12,18,.62)");
-  shade.addColorStop(1, "rgba(10,12,18,0)");
+  shade.addColorStop(0, "rgba(11,15,20,.94)");
+  shade.addColorStop(0.55, "rgba(11,15,20,.62)");
+  shade.addColorStop(1, "rgba(11,15,20,0)");
   c.fillStyle = shade;
   c.fillRect(0, 0, W * 0.55, H);
 
@@ -248,27 +245,27 @@ export function drawFilm(c: CanvasRenderingContext2D, f: Film, t: number, titles
   const intro = 1 - smooth((t - INTRO + 0.35) / 0.5);
   const inn = ease(t / 0.8);
   if (intro > 0) {
-    const y = say(f.name, 130, H / 2 - 10 + (1 - inn) * 30, 104, 700, "#fff", inn * intro, W * 0.7, 2);
-    say(f.about, 134, y - 30, 38, 450, "#aeb6c8", ease((t - 0.3) / 0.8) * intro, W * 0.55, 2);
+    const y = say(f.name, 130, H / 2 - 10 + (1 - inn) * 30, 104, 700, NIGHT.ink, inn * intro, W * 0.7, 2);
+    say(f.about, 134, y - 30, 38, 450, NIGHT.soft, ease((t - 0.3) / 0.8) * intro, W * 0.55, 2);
   }
   // What is happening now.
   if (idx >= 0 && out < 1) {
     const age = t - cur.at;
     const k = ease(age / 0.32) * (1 - out);
     const kind = cur.b.kind === "decision" ? "Decided" : cur.b.kind === "attempt" ? "Didn't work" : cur.b.status === "undone" ? "Tried, then undone" : cur.b.status === "failed" ? "Sent back" : "Built";
-    const color = cur.b.kind === "decision" ? "#ffca6b" : kind === "Built" ? "#8fb0ff" : "#ff9a9f";
+    const color = cur.b.kind === "decision" ? NIGHT.ink : kind === "Built" ? NIGHT.ice : NIGHT.quiet;
     const day = new Date(cur.b.at).toLocaleDateString("en", { month: "long", day: "numeric" });
     say(kind, 130, H / 2 - 46, 34, 620, color, k);
-    if (titles) say(cur.b.title, 130, H / 2 + 26 + (1 - ease(age / 0.32)) * 22, 60, 680, "#fff", k, W * 0.36, 4);
-    say(day, 130, H - 110, 30, 500, "#8a93a7", 1 - out, 700, 1);
+    if (titles) say(cur.b.title, 130, H / 2 + 26 + (1 - ease(age / 0.32)) * 22, 60, 680, NIGHT.ink, k, W * 0.36, 4);
+    say(day, 130, H - 110, 30, 500, NIGHT.quiet, 1 - out, 700, 1);
   }
   // The whole thing.
   if (out > 0.3) {
     const a = ease((t - outAt - 1.1) / 0.9);
-    let y = say(f.name, 130, H / 2 - 120 + (1 - a) * 26, 92, 700, "#fff", a, W * 0.42, 2);
-    y = say(f.stats.join(", "), 134, y + 4, 40, 520, "#d6dbe7", ease((t - outAt - 1.4) / 0.9), W * 0.4, 2);
-    say(f.from === f.to ? f.from : `${f.from} to ${f.to}`, 134, y + 14, 30, 450, "#8a93a7", ease((t - outAt - 1.6) / 0.9), W * 0.4, 2);
-    say("Made with Niobium", 130, H - 110, 28, 520, "#8a93a7", ease((t - outAt - 2) / 0.9), 700, 1);
+    let y = say(f.name, 130, H / 2 - 120 + (1 - a) * 26, 92, 700, NIGHT.ink, a, W * 0.42, 2);
+    y = say(f.stats.join(", "), 134, y + 4, 40, 520, NIGHT.soft, ease((t - outAt - 1.4) / 0.9), W * 0.4, 2);
+    say(f.from === f.to ? f.from : `${f.from} to ${f.to}`, 134, y + 14, 30, 450, NIGHT.quiet, ease((t - outAt - 1.6) / 0.9), W * 0.4, 2);
+    say("Made with Niobium", 130, H - 110, 28, 520, NIGHT.quiet, ease((t - outAt - 2) / 0.9), 700, 1);
   }
 }
 
