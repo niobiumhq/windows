@@ -107,6 +107,7 @@ export async function openProject(path: string) {
     return;
   }
   set({ setup: null, snap: r.snapshot, away: r.away, audit: null, screen: "home", detail: null, palette: false, checkin: false });
+  putBack(r.snapshot);
   void refreshBoot();
   void refreshAudit();
   tellLanguage(path, false);
@@ -137,6 +138,11 @@ export async function refreshBoot() {
 }
 
 let running: Promise<void> | null = null;
+/** Says so when something had undone an answer and it was put back. */
+function putBack(snap: Snapshot) {
+  if (snap.restored) toast(t("Your answer was put back. Something had undone it."), "ok");
+}
+
 /** Reads the project again. Calls that arrive while one is running share it. */
 export function refresh(): Promise<void> {
   running ??= (async () => {
@@ -145,6 +151,7 @@ export function refresh(): Promise<void> {
     try {
       const snap = await call<Snapshot>("snapshot", { path });
       if (state.snap?.root === path) set({ snap });
+      putBack(snap);
     } catch (e) {
       if (asError(e).code === "gone") closeProject();
       complain(e);

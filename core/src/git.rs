@@ -326,6 +326,37 @@ impl Git {
         Ok(None)
     }
 
+    /// Saves `niobium/` as it is now on a branch of its own, without touching
+    /// what is checked out or staged. A private project keeps no such copy.
+    pub fn keep_notes(&self) -> Result<()> {
+        const BRANCH: &str = "refs/heads/niobium-memory";
+        if self.busy().is_some() || self.notes_ignored() {
+            return Ok(());
+        }
+        let mut ix = git2::Index::new()?;
+        let mut folders = vec![self.root.join("niobium")];
+        while let Some(folder) = folders.pop() {
+            for entry in std::fs::read_dir(folder)?.flatten() {
+                let kind = entry.file_type()?;
+                if kind.is_dir() {
+                    folders.push(entry.path());
+                } else if kind.is_file() {
+                    let path = entry.path().strip_prefix(&self.root).map(|p| p.to_string_lossy().replace('\\', "/")).unwrap_or_default();
+                    let id = self.repo.blob(&std::fs::read(entry.path())?)?;
+                    ix.add(&Self::index_entry(&format!("{}{path}", self.prefix), id, 0o100644))?;
+                }
+            }
+        }
+        let tree = self.repo.find_tree(ix.write_tree_to(&self.repo)?)?;
+        let tip = self.repo.find_reference(BRANCH).ok().and_then(|r| r.peel_to_commit().ok());
+        if tip.as_ref().is_some_and(|t| t.tree_id() == tree.id()) {
+            return Ok(());
+        }
+        let who = self.signature()?;
+        self.repo.commit(Some(BRANCH), &who, &who, "Notes as the person left them\n\nNiobium-App: answers\n", &tree, &tip.iter().collect::<Vec<_>>())?;
+        Ok(())
+    }
+
     pub fn walk_files(&self, tree: &Tree, mut f: impl FnMut(String, Oid, i32)) -> Result<()> {
         tree.walk(git2::TreeWalkMode::PreOrder, |d, e| {
             if e.kind() != Some(ObjectType::Tree) {

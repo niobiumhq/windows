@@ -15,6 +15,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::SystemTime;
 
+mod answers;
 mod cleanup;
 mod plan;
 mod proof;
@@ -69,6 +70,8 @@ pub struct Snapshot {
     pub git: GitStatus,
     /// How many commits carry each entry's ID.
     pub commits: HashMap<String, usize>,
+    /// Answers that had been undone and were just put back.
+    pub restored: usize,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -458,6 +461,7 @@ impl App {
         if !root.is_dir() {
             return Err(Error::new("gone", "This project folder has moved or was deleted."));
         }
+        let restored = if self.record(root).approved && root.join("niobium").is_dir() { self.put_back(root) } else { 0 };
         let revision = self.revision(root);
         let tracked = root.join("niobium").is_dir();
         let rec = self.record(root);
@@ -478,6 +482,7 @@ impl App {
             entries: vec![],
             git: status,
             commits: HashMap::new(),
+            restored,
         };
         // Nothing from an unknown project is shown as fact before approval.
         if !tracked || !rec.approved {
@@ -649,7 +654,9 @@ impl App {
         if let Some((_, _, Some(t))) = tx.edits.iter().find(|e| e.0 == "niobium/RULES.md") {
             rec.guards.insert("niobium/RULES.md".into(), t.clone());
         }
+        answers::remember(&mut rec, &tx.edits);
         self.save_record(root, &rec)?;
+        answers::keep_copy(root);
         let token = fsx::random_hex(8);
         self.receipts.lock().unwrap().insert(token.clone(), Taken { root: root.into(), edits: tx.edits, verdicts: old });
         Ok(Receipt { token, id })
@@ -670,7 +677,9 @@ impl App {
         if let Some((_, _, Some(x))) = back.iter().find(|e| e.0 == "niobium/RULES.md") {
             rec.guards.insert("niobium/RULES.md".into(), x.clone());
         }
+        rec.answers.retain(|p, _| !back.iter().any(|e| &e.0 == p));
         self.save_record(&t.root, &rec)?;
+        answers::keep_copy(&t.root);
         Ok(())
     }
 

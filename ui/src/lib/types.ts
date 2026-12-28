@@ -36,6 +36,8 @@ export type Snapshot = {
   entries: Entry[];
   git: GitStatus;
   commits: Record<string, number>;
+  /** Answers that had been undone and were just put back. */
+  restored?: number;
 };
 export type Audit = {
   missing: { hash: string; title: string; time: number; author: string; files: string[] }[];

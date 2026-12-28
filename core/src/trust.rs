@@ -20,6 +20,13 @@ pub struct Verdict {
     pub attempt: Option<String>,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Answer {
+    /// Earlier forms of the file. Seeing one again means the answer was undone.
+    pub was: Vec<Option<String>>,
+    pub now: String,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct Record {
     pub root: String,
@@ -35,6 +42,9 @@ pub struct Record {
     pub verdicts: BTreeMap<String, Verdict>,
     #[serde(default)]
     pub dismissed: BTreeSet<String>,
+    /// What the person wrote into the notes, by path.
+    #[serde(default)]
+    pub answers: BTreeMap<String, Answer>,
     #[serde(default)]
     pub last_seen: Option<String>,
 }

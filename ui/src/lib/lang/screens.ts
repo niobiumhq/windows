@@ -281,6 +281,7 @@ export const SCREENS: Dict = {
   "Choose file": ["Wybierz plik", "Datei wählen", "Elegir archivo"],
   "Choose a picture": ["Wybierz obrazek", "Bild wählen", "Elegir una imagen"],
   "Couldn't copy the request, so the tool wasn't opened. Try again.": ["Nie udało się skopiować polecenia, więc narzędzie nie zostało otwarte. Spróbuj ponownie.", "Die Anfrage ließ sich nicht kopieren, deshalb wurde das Werkzeug nicht geöffnet. Versuch es noch einmal.", "No se pudo copiar la petición, así que no se abrió la herramienta. Inténtalo de nuevo."],
+  "Your answer was put back. Something had undone it.": ["Przywrócono Twoją odpowiedź. Coś ją cofnęło.", "Deine Antwort wurde wiederhergestellt. Etwas hatte sie zurückgenommen.", "Se ha recuperado tu respuesta. Algo la había deshecho."],
   "Add {n} files": [["Dodaj {n} plik", "Dodaj {n} pliki", "Dodaj {n} plików"], ["{n} Datei hinzufügen", "{n} Dateien hinzufügen"], ["Añadir {n} archivo", "Añadir {n} archivos"]],
   "Add your own": ["Dodaj własną", "Eigene hinzufügen", "Añade la tuya"],
   "Add your own red line": ["Dodaj własną czerwoną linię", "Eigene rote Linie hinzufügen", "Añadir tu propia línea roja"],

@@ -58,6 +58,8 @@ If the project doesn't use git, write the entries and skip the commit.
 - Never invent proof. "No proof, because …" is fine.
 - Never write passwords, keys or personal data into `niobium/`. Check screenshots too.
 - Never delete entries or rewrite git history.
+- Never stash, discard or switch branches over changes you didn't make: the human answers in `niobium/` while you work. Add the entries you wrote by name, never the whole folder.
+- Never check out, change or delete the `niobium-memory` branch. The app keeps the human's copy there.
 
 ## Writing for the human
 
