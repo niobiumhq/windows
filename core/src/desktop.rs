@@ -64,9 +64,6 @@ fn one_line(text: &str) -> String {
 /// A Windows notification. `last` is what to do with the finished message, normally [`SHOW`].
 pub fn notification(title: &str, body: &str, last: &str) -> Command {
     let mut c = Command::new(system32("WindowsPowerShell\\v1.0\\powershell.exe"));
-    c.args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", &format!("{TOAST}{last}")])
-        .env("NIOBIUM_TITLE", one_line(title))
-        .env("NIOBIUM_BODY", one_line(body))
-        .creation_flags(NO_WINDOW);
+    c.args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", &format!("{TOAST}{last}")]).env("NIOBIUM_TITLE", one_line(title)).env("NIOBIUM_BODY", one_line(body)).creation_flags(NO_WINDOW);
     c
 }

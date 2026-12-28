@@ -1,14 +1,14 @@
 //! "Bean Garden": a small real app with a real history, for the browser tests.
 //! It was the sample project inside the app until that was removed. Only the
 //! development bridge has it, so it is not part of what people install.
+use chrono::{Duration, Local, NaiveDateTime, TimeZone};
+use git2::{IndexAddOption, Repository, RepositoryInitOptions, Signature, Time};
 use niobium_core::doc::Doc;
 use niobium_core::error::Result;
 use niobium_core::fsx;
 use niobium_core::installer;
 use niobium_core::project::App;
 use niobium_core::trust::Verdict;
-use chrono::{Duration, Local, NaiveDateTime, TimeZone};
-use git2::{IndexAddOption, Repository, RepositoryInitOptions, Signature, Time};
 use std::path::{Path, PathBuf};
 
 const FILES: [(&str, &str); 4] = [
@@ -126,11 +126,7 @@ pub fn create(app: &App) -> Result<PathBuf> {
     let opts = installer::Options {
         name: "Bean Garden".into(),
         about: "a habit tracker where every habit is a plant".into(),
-        rules: vec![
-            "Everything must work without the internet.".into(),
-            "Don't add libraries without asking me.".into(),
-            "Ask before changing how habits are saved in `storage.js`.".into(),
-        ],
+        rules: vec!["Everything must work without the internet.".into(), "Don't add libraries without asking me.".into(), "Ask before changing how habits are saved in `storage.js`.".into()],
         ..Default::default()
     };
     let plan = installer::plan(&root, &opts)?;
@@ -148,7 +144,12 @@ pub fn create(app: &App) -> Result<PathBuf> {
 
     // --- plants
     let t1 = b.id(at(12, 10, 30), "plants-that-grow", "p7wa");
-    b.entry("roadmap", &t1, &[("title", "Plants that grow with each habit"), ("size", "M"), ("type", "ui"), ("status", "done"), ("order", "10"), ("agent", "claude-code")], "## Done when\nEach habit shows a plant that gets taller every time you keep it.")?;
+    b.entry(
+        "roadmap",
+        &t1,
+        &[("title", "Plants that grow with each habit"), ("size", "M"), ("type", "ui"), ("status", "done"), ("order", "10"), ("agent", "claude-code")],
+        "## Done when\nEach habit shows a plant that gets taller every time you keep it.",
+    )?;
     let c1 = b.id(at(10, 14, 30), "growing-plants", "k7f2");
     b.code(&["plants"])?;
     let pic = b.picture(&c1, "plants.webp", PLANTS)?;
@@ -165,7 +166,12 @@ pub fn create(app: &App) -> Result<PathBuf> {
 
     // --- streak
     let t2 = b.id(at(12, 10, 31), "count-days-in-a-row", "q9rt");
-    b.entry("roadmap", &t2, &[("title", "Count days in a row"), ("size", "S"), ("type", "logic"), ("status", "done"), ("order", "20"), ("agent", "codex")], "## Done when\nUnder each habit you see how many days in a row you kept it.")?;
+    b.entry(
+        "roadmap",
+        &t2,
+        &[("title", "Count days in a row"), ("size", "S"), ("type", "logic"), ("status", "done"), ("order", "20"), ("agent", "codex")],
+        "## Done when\nUnder each habit you see how many days in a row you kept it.",
+    )?;
     let c2 = b.id(at(8, 16, 5), "days-in-a-row", "h3nv");
     b.code(&["plants", "streak"])?;
     let pic = b.picture(&c2, "streak.webp", STREAK)?;
@@ -185,7 +191,12 @@ pub fn create(app: &App) -> Result<PathBuf> {
 
     // --- warm colours
     let t3 = b.id(at(12, 10, 32), "calmer-colours", "u5ye");
-    b.entry("roadmap", &t3, &[("title", "Calmer, warmer colours"), ("size", "S"), ("type", "ui"), ("status", "done"), ("order", "30"), ("agent", "claude-code")], "## Done when\nThe app feels like paper and leaves, not like an office tool.")?;
+    b.entry(
+        "roadmap",
+        &t3,
+        &[("title", "Calmer, warmer colours"), ("size", "S"), ("type", "ui"), ("status", "done"), ("order", "30"), ("agent", "claude-code")],
+        "## Done when\nThe app feels like paper and leaves, not like an office tool.",
+    )?;
     let c4 = b.id(at(5, 10, 0), "warm-colours", "w1jd");
     b.code(&["plants", "streak", "confetti", "warm"])?;
     let pic = b.picture(&c4, "warm.webp", WARM)?;
@@ -196,7 +207,12 @@ pub fn create(app: &App) -> Result<PathBuf> {
 
     // --- answered note
     let n0 = b.id(at(6, 20, 10), "white-hurts-in-the-evening", "e2gm");
-    b.entry("inbox", &n0, &[("title", "The white background hurts my eyes in the evening"), ("from", "human"), ("status", "handled"), ("answer", works.last().map_or("", |w| w.0.as_str()))], "The white background hurts my eyes in the evening")?;
+    b.entry(
+        "inbox",
+        &n0,
+        &[("title", "The white background hurts my eyes in the evening"), ("from", "human"), ("status", "handled"), ("answer", works.last().map_or("", |w| w.0.as_str()))],
+        "The white background hurts my eyes in the evening",
+    )?;
 
     // --- open decision
     let d2 = b.id(at(2, 12, 0), "evening-reminder", "r6lo");
@@ -216,7 +232,12 @@ pub fn create(app: &App) -> Result<PathBuf> {
 
     // --- two changes waiting for the human
     let t4 = b.id(at(12, 10, 36), "dark-garden", "c9ek");
-    b.entry("roadmap", &t4, &[("title", "A dark garden for the evening"), ("size", "S"), ("type", "ui"), ("status", "needs-check"), ("order", "35"), ("agent", "antigravity")], "## Done when\nThe app turns dark together with Windows.")?;
+    b.entry(
+        "roadmap",
+        &t4,
+        &[("title", "A dark garden for the evening"), ("size", "S"), ("type", "ui"), ("status", "needs-check"), ("order", "35"), ("agent", "antigravity")],
+        "## Done when\nThe app turns dark together with Windows.",
+    )?;
     let c5 = b.id(at(1, 21, 15), "night-garden", "n5pq");
     b.code(&["plants", "streak", "confetti", "warm", "night"])?;
     let p5 = format!("niobium/proof/{c5}/night.png");
@@ -226,7 +247,12 @@ pub fn create(app: &App) -> Result<PathBuf> {
     b.commit(at(1, 21, 17), "Antigravity", &format!("Follow the dark mode of Windows\n\n{}", log(&c5)))?;
 
     let t5 = b.id(at(12, 10, 37), "see-the-whole-week", "f2ui");
-    b.entry("roadmap", &t5, &[("title", "See the whole week"), ("size", "M"), ("type", "ui"), ("status", "needs-check"), ("order", "38"), ("agent", "claude-code")], "## Done when\nA row of seven days shows how many habits you kept on each.")?;
+    b.entry(
+        "roadmap",
+        &t5,
+        &[("title", "See the whole week"), ("size", "M"), ("type", "ui"), ("status", "needs-check"), ("order", "38"), ("agent", "claude-code")],
+        "## Done when\nA row of seven days shows how many habits you kept on each.",
+    )?;
     let c6 = b.id(at(0, 0, 1).max(now - Duration::minutes(50)), "week-view", "v7ro");
     b.code(&["plants", "streak", "confetti", "warm", "night", "weekly"])?;
     let (p6, x6) = (format!("niobium/proof/{c6}/week.png"), format!("niobium/proof/{c6}/test-output.txt"));
@@ -236,7 +262,14 @@ pub fn create(app: &App) -> Result<PathBuf> {
         "## What changed\nA row above your plants shows the last seven days and how many habits you kept on each.\n\n## How to check\n1. Open `index.html`. You see seven boxes, and today has a green border.\n2. Click a plant that isn't done yet. Today's number goes up by one.\n3. Click it again. The number goes back down.\n\n## Why\nOne missed day looks small when you see the whole week.\n\n## In plain words\nThe app already remembers which days you kept each habit. This only counts them in a new way, so nothing about your saved habits changes.")?;
 
     let mut s = Doc::parse("");
-    for (k, v) in [("niobium", "1"), ("project", "Bean Garden"), ("about", "a habit tracker where every habit is a plant"), ("updated", &now.format("%Y-%m-%d").to_string()), ("agent", "claude-code"), ("next", &b.id(at(12, 10, 33), "rename-a-habit", "b4tn"))] {
+    for (k, v) in [
+        ("niobium", "1"),
+        ("project", "Bean Garden"),
+        ("about", "a habit tracker where every habit is a plant"),
+        ("updated", &now.format("%Y-%m-%d").to_string()),
+        ("agent", "claude-code"),
+        ("next", &b.id(at(12, 10, 33), "rename-a-habit", "b4tn")),
+    ] {
         s.set(k, v);
     }
     s.body = "## Where we are\nThe garden works: plants grow, streaks count and the colours are calm. The week view and the dark garden are ready to be checked.\n\n## What is next\nRenaming a habit. It's small and people ask for it first.\n\n## Watch out\nHabits are saved only in this browser. Clearing the browser's data clears the garden.\n".into();

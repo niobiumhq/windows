@@ -287,7 +287,6 @@ fn delete_data_clears_pending_receipts_and_already_deleted_notes() {
     assert!(!w.has("niobium"));
 }
 
-
 #[test]
 fn detects_and_installs_extra_ai_tools() {
     let w = World::git();

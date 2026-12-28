@@ -126,7 +126,10 @@ fn pem_block() -> &'static Regex {
     static R: OnceLock<Regex> = OnceLock::new();
     R.get_or_init(|| {
         // Complete PEM block, or a truncated one whose key lines follow the header.
-        Regex::new(r"(?s)-----BEGIN (?:[A-Z]+ )*PRIVATE KEY(?: BLOCK)?-----(?:.*?-----END (?:[A-Z]+ )*PRIVATE KEY(?: BLOCK)?-----|(?:[ \t]*\r?\n(?:[A-Za-z0-9+/=]{16,}|[A-Za-z-]+:[ \t]*[^\r\n]*|[ \t]*))*)").unwrap()
+        Regex::new(
+            r"(?s)-----BEGIN (?:[A-Z]+ )*PRIVATE KEY(?: BLOCK)?-----(?:.*?-----END (?:[A-Z]+ )*PRIVATE KEY(?: BLOCK)?-----|(?:[ \t]*\r?\n(?:[A-Za-z0-9+/=]{16,}|[A-Za-z-]+:[ \t]*[^\r\n]*|[ \t]*))*)",
+        )
+        .unwrap()
     })
 }
 
@@ -134,9 +137,8 @@ fn pem_block() -> &'static Regex {
 pub fn redact(text: &str) -> String {
     let mut s = pem_block().replace_all(text, "[hidden]").into_owned();
     for r in rules() {
-        s = r
-            .re
-            .replace_all(&s, |c: &regex::Captures| {
+        s =
+            r.re.replace_all(&s, |c: &regex::Captures| {
                 let m0 = c.get(0).unwrap();
                 let m1 = c.get(1).unwrap();
                 let whole = m0.as_str();
@@ -188,12 +190,7 @@ mod tests {
 
     #[test]
     fn finds_assignments_and_addresses() {
-        for s in [
-            "DB_PASSWORD=Hunter2!xyz",
-            "\"api_key\": \"9f8e7d6c5b4a39281706f5e4\"",
-            "postgres://admin:S3cure!Pass@db.local/app",
-            "clientSecret: 'q8Zk2pLm9vRt4'",
-        ] {
+        for s in ["DB_PASSWORD=Hunter2!xyz", "\"api_key\": \"9f8e7d6c5b4a39281706f5e4\"", "postgres://admin:S3cure!Pass@db.local/app", "clientSecret: 'q8Zk2pLm9vRt4'"] {
             assert_eq!(scan(s).len(), 1, "{s}");
         }
     }

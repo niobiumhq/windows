@@ -1,5 +1,5 @@
-# Installs the app for the current user, starts it, removes it again, and checks
-# that a project on this computer stays exactly as it was.
+# Installs the app for the current user, starts it, uses it, removes it again, and
+# checks that a project the app never opened stays exactly as it was.
 $ErrorActionPreference = "Stop"
 $setup = Get-ChildItem "target/release/bundle/nsis/*-setup.exe" | Select-Object -First 1
 $project = Join-Path $env:RUNNER_TEMP "my project"
@@ -37,6 +37,27 @@ try {
 } catch { "No picture: $_" }
 Stop-Process $p -Force -ErrorAction SilentlyContinue
 Start-Sleep 2
+
+# The installed app, screen by screen, with real clicks and real files.
+# The test gets in through a debugging port. The CI computer runs as administrator,
+# where WebView2 takes that switch only from a machine policy. Never set it on a
+# person's computer.
+if ($env:CI) {
+  # A window left over from the picture would be reused, without the port.
+  Get-Process msedgewebview2 -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+  $policy = "HKLM:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments"
+  New-Item $policy -Force | Out-Null
+  Set-ItemProperty $policy -Name "niobium-context.exe" -Value "--remote-debugging-port=9333"
+  $env:NIOBIUM_APP = $exe
+  try {
+    npm --prefix ui run e2e:app
+    if ($LASTEXITCODE -ne 0) { throw "The installed app failed its tests" }
+  } finally {
+    Remove-ItemProperty $policy -Name "niobium-context.exe"
+    Get-Process niobium-context -ErrorAction SilentlyContinue | Stop-Process -Force
+    Start-Sleep 2
+  }
+}
 
 Start-Process (Join-Path $home_ "uninstall.exe") "/S" -Wait
 foreach ($i in 1..30) { if (-not (Test-Path $exe)) { break }; Start-Sleep 1 }

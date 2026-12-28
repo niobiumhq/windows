@@ -79,11 +79,7 @@ fn compute(git: &Git, commits: &[Oid]) -> Result<Computed> {
         clash.sort();
         clash.dedup();
         if !clash.is_empty() {
-            return Err(Error::new(
-                "overlap",
-                "Newer work was built on top of this change, so it can't be removed cleanly. Nothing was touched.",
-            )
-            .with(clash));
+            return Err(Error::new("overlap", "Newer work was built on top of this change, so it can't be removed cleanly. Nothing was touched.").with(clash));
         }
         // `niobium/` stays exactly as it is today.
         let notes = git.notes();
@@ -156,9 +152,7 @@ pub fn plan(git: &Git, log: &[CommitInfo], id: &str, redo: bool) -> Plan {
         return p;
     }
     match compute(git, &commits) {
-        Ok(c) if c.files.is_empty() => {
-            p.blocked = Some(Error::new("no-effect", "Later work already replaced this change, so undoing it would do nothing."))
-        }
+        Ok(c) if c.files.is_empty() => p.blocked = Some(Error::new("no-effect", "Later work already replaced this change, so undoing it would do nothing.")),
         Ok(c) => {
             p.files = c.files;
             match check_ready(git) {
@@ -203,16 +197,10 @@ pub fn run(git: &Git, log: &[CommitInfo], id: &str, title: &str, redo: bool, not
     // Safe mode refuses before changing anything if a file would be lost.
     let mut co = CheckoutBuilder::new();
     co.safe();
-    git.repo.checkout_tree(code.as_object(), Some(&mut co)).map_err(|_| {
-        Error::new("unsaved", "A file that isn't saved in history is in the way. Nothing was touched.")
-    })?;
+    git.repo.checkout_tree(code.as_object(), Some(&mut co)).map_err(|_| Error::new("unsaved", "A file that isn't saved in history is in the way. Nothing was touched."))?;
 
     let sig = git.signature()?;
-    let msg = if redo {
-        format!("Bring back: {title}\n\nNiobium-Redo: {id}\n")
-    } else {
-        format!("Undo: {title}\n\nNiobium-Undo: {id}\n")
-    };
+    let msg = if redo { format!("Bring back: {title}\n\nNiobium-Redo: {id}\n") } else { format!("Undo: {title}\n\nNiobium-Undo: {id}\n") };
     let oid = match git.repo.commit(Some("HEAD"), &sig, &sig, &msg, &tree, &[&head]) {
         Ok(o) => o,
         Err(_) => {

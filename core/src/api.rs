@@ -65,7 +65,8 @@ fn ok<T: Serialize>(v: T) -> Result<Value> {
     serde_json::to_value(v).map_err(|e| Error::new("internal", e.to_string()))
 }
 
-const IGNORE: &str = "# Files that don't belong in the project's history\nnode_modules/\n.venv/\nvenv/\n__pycache__/\ntarget/\ndist/\nbuild/\n.next/\n.env\n.env.*\n!.env.example\n*.log\n.DS_Store\nThumbs.db\n";
+const IGNORE: &str =
+    "# Files that don't belong in the project's history\nnode_modules/\n.venv/\nvenv/\n__pycache__/\ntarget/\ndist/\nbuild/\n.next/\n.env\n.env.*\n!.env.example\n*.log\n.DS_Store\nThumbs.db\n";
 
 /// Starts a history for a project that has none. Only called after the human said yes.
 fn start_history(root: &Path) -> Result<Value> {

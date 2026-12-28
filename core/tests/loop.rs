@@ -136,7 +136,7 @@ fn parallel_agents_and_the_app_lose_nothing() {
             let w = &w;
             s.spawn(move || {
                 for i in 0..12 {
-                    w.ok("add_note", json!({ "text": format!("same words") }));
+                    w.ok("add_note", json!({ "text": "same words" }));
                     w.write(&format!("niobium/changes/20260101-10{i:02}-x-{t:04}.md"), &format!("---\ntitle: {t} {i}\n---\n"));
                 }
             });
@@ -265,10 +265,8 @@ fn proof_stays_in_its_folder() {
     }
     // Minimal 1x1 PNG image bytes for proof attachment test.
     const ONE_PX_PNG: &[u8] = &[
-        0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52,
-        0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x06, 0x00, 0x00, 0x00, 0x1F, 0x15, 0xC4,
-        0x89, 0x00, 0x00, 0x00, 0x0A, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9C, 0x63, 0x00, 0x01, 0x00, 0x00,
-        0x05, 0x00, 0x01, 0x0D, 0x0A, 0x2D, 0xB4, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4E, 0x44, 0xAE,
+        0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x06, 0x00, 0x00, 0x00, 0x1F, 0x15, 0xC4,
+        0x89, 0x00, 0x00, 0x00, 0x0A, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9C, 0x63, 0x00, 0x01, 0x00, 0x00, 0x05, 0x00, 0x01, 0x0D, 0x0A, 0x2D, 0xB4, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4E, 0x44, 0xAE,
         0x42, 0x60, 0x82,
     ];
     let png = base64::Engine::encode(&base64::engine::general_purpose::STANDARD, ONE_PX_PNG);
@@ -326,7 +324,10 @@ fn a_thousand_entries_load_quickly() {
     let w = World::ready();
     for i in 0..1000 {
         let (d, f) = [("changes", "needs-check"), ("roadmap", "todo"), ("decisions", "decided"), ("attempts", "")][i % 4];
-        w.write(&format!("niobium/{d}/2026{:02}{:02}-10{:02}-entry-{i:04}.md", i % 12 + 1, i % 28 + 1, i % 60), &format!("---\ntitle: Entry {i}\nstatus: {f}\nagent: codex\n---\n## What changed\n{}\n\n## How to check\n1. Look\n", "Words about it. ".repeat(40)));
+        w.write(
+            &format!("niobium/{d}/2026{:02}{:02}-10{:02}-entry-{i:04}.md", i % 12 + 1, i % 28 + 1, i % 60),
+            &format!("---\ntitle: Entry {i}\nstatus: {f}\nagent: codex\n---\n## What changed\n{}\n\n## How to check\n1. Look\n", "Words about it. ".repeat(40)),
+        );
     }
     w.agent_commit("many");
     let t = std::time::Instant::now();
@@ -338,7 +339,6 @@ fn a_thousand_entries_load_quickly() {
     // A generous limit for slow, unoptimised test machines.
     assert!(cold.as_secs_f32() < 4.0, "{cold:?}");
 }
-
 
 #[test]
 fn prune_done_removes_only_old_confirmed_done_tasks() {

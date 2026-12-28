@@ -77,11 +77,7 @@ pub fn passport(snap: &Snapshot, p: &Parts) -> Result<String> {
     approved(snap)?;
     let e = &snap.entries;
     let changes = |s: &'static str| e.iter().filter(move |e| e.kind == Kind::Change && e.status == s);
-    let mut out = vec![if snap.state.about.is_empty() {
-        format!("Project: {}.", snap.name)
-    } else {
-        format!("Project: {}, {}", snap.name, sentence(&snap.state.about))
-    }];
+    let mut out = vec![if snap.state.about.is_empty() { format!("Project: {}.", snap.name) } else { format!("Project: {}, {}", snap.name, sentence(&snap.state.about)) }];
     if let Some(s) = snap.state.sections.iter().find(|s| s.title.eq_ignore_ascii_case("where we are")) {
         out.push(format!("Now: {}", s.body.split_whitespace().collect::<Vec<_>>().join(" ")));
     }
@@ -139,7 +135,8 @@ pub fn passport(snap: &Snapshot, p: &Parts) -> Result<String> {
     guard(out.join("\n\n"), snap)
 }
 
-const STOP: [&str; 24] = ["the", "and", "for", "with", "that", "this", "from", "into", "your", "you", "when", "what", "have", "are", "should", "app", "add", "make", "new", "fix", "can", "not", "should", "one"];
+const STOP: [&str; 24] =
+    ["the", "and", "for", "with", "that", "this", "from", "into", "your", "you", "when", "what", "have", "are", "should", "app", "add", "make", "new", "fix", "can", "not", "should", "one"];
 
 fn words(s: &str) -> HashSet<String> {
     s.to_lowercase().split(|c: char| !c.is_alphanumeric()).filter(|w| w.chars().count() > 2 && !STOP.contains(w)).map(|w| w.trim_end_matches('s').to_string()).collect()
@@ -172,7 +169,13 @@ pub fn start_prompt(snap: &Snapshot, id: &str) -> Result<String> {
     let about = if snap.state.about.is_empty() { String::new() } else { format!(", {}", snap.state.about.trim_end_matches('.')) };
     let mut out = vec![
         format!("Continue my project {}{about}.", snap.name),
-        format!("Your task: {}\n(roadmap/{}, size {}, {})", t.title, t.path.rsplit('/').next().unwrap(), if t.size.is_empty() { "M" } else { &t.size }, if t.kind_of_work.is_empty() { "logic" } else { &t.kind_of_work }),
+        format!(
+            "Your task: {}\n(roadmap/{}, size {}, {})",
+            t.title,
+            t.path.rsplit('/').next().unwrap(),
+            if t.size.is_empty() { "M" } else { &t.size },
+            if t.kind_of_work.is_empty() { "logic" } else { &t.kind_of_work }
+        ),
     ];
     for s in &t.sections {
         out.push(if s.title.is_empty() { s.body.clone() } else { format!("{}:\n{}", s.title, s.body) });
@@ -182,11 +185,17 @@ pub fn start_prompt(snap: &Snapshot, id: &str) -> Result<String> {
     }
     let d = related(snap, t, Kind::Decision, 3);
     if !d.is_empty() {
-        out.push(format!("Already decided:\n{}", d.iter().map(|d| format!("- {} {}", d.title, d.fields.get("choice").cloned().unwrap_or_default()).trim_end().to_string()).collect::<Vec<_>>().join("\n")));
+        out.push(format!(
+            "Already decided:\n{}",
+            d.iter().map(|d| format!("- {} {}", d.title, d.fields.get("choice").cloned().unwrap_or_default()).trim_end().to_string()).collect::<Vec<_>>().join("\n")
+        ));
     }
     let a = related(snap, t, Kind::Attempt, 3);
     if !a.is_empty() {
-        out.push(format!("Already tried, don't repeat:\n{}", a.iter().map(|a| format!("- {}{}", a.title, a.section(&["why it failed"]).map(|w| format!(": {}", first_sentence(w))).unwrap_or_default())).collect::<Vec<_>>().join("\n")));
+        out.push(format!(
+            "Already tried, don't repeat:\n{}",
+            a.iter().map(|a| format!("- {}{}", a.title, a.section(&["why it failed"]).map(|w| format!(": {}", first_sentence(w))).unwrap_or_default())).collect::<Vec<_>>().join("\n")
+        ));
     }
     let n: Vec<String> = snap.entries.iter().filter(|e| e.kind == Kind::Note && e.status == "new").take(5).map(|e| format!("- {}", e.title)).collect();
     if !n.is_empty() {
@@ -257,7 +266,11 @@ pub fn guess_about(root: &Path) -> String {
     let Ok(t) = std::fs::read_to_string(root.join("README.md")) else { return String::new() };
     let line = t.lines().map(str::trim).find(|l| l.len() > 12 && !l.starts_with(['#', '!', '[', '<', '-', '|', '`', '=', '>']));
     let s = first_sentence(line.unwrap_or(""));
-    if s.chars().count() > 140 { s.chars().take(138).collect::<String>() + "…" } else { s }
+    if s.chars().count() > 140 {
+        s.chars().take(138).collect::<String>() + "…"
+    } else {
+        s
+    }
 }
 
 impl App {

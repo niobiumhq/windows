@@ -8,12 +8,12 @@ New notes in `niobium/inbox/` and failed checks are waiting work: on "continue" 
 Never mark work as `works` or `done`. Only the human does that.
 <!-- niobium:end -->
 
-## Handing work to another agent
-The human wants a checked checkpoint on `main` at every switch.
-1. The agent that finishes pushes its branch and opens a pull request. It does not merge its own work.
-2. The agent that takes over reviews the pull request and waits for every GitHub check to pass.
-3. If all is well, it merges with a merge commit (no squash, no rebase) and starts its own branch from `main`.
-4. If something is wrong, it fixes it in the pull request first, or tells the human.
+## Pull requests
+Nobody commits to `main` directly. The red lines in `niobium/RULES.md` say the rest.
+1. Work on your own branch and open a pull request. GitHub checks run only there.
+2. Watch the checks. When one fails, fix it with more commits in the same pull request.
+3. When all pass, the human merges, or you do if the human tells you to. Use a merge commit (no squash, no rebase). GitHub then deletes the branch.
+4. An agent that takes over reads the open pull request first, then starts its own branch from `main`.
 
 ## Decision cards
 Cards in `niobium/decisions/` are about the app: what it does, how it looks, its code. Questions about how agents work together don't go there.

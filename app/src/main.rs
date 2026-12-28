@@ -232,12 +232,7 @@ fn main() {
         )
         .setup(|app| {
             app.manage(Arc::new(App::new(app.path().app_data_dir()?)));
-            let b = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
-                .title("Niobium")
-                .inner_size(1240.0, 820.0)
-                .min_inner_size(640.0, 480.0)
-                .center()
-                .visible(false);
+            let b = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into())).title("Niobium").inner_size(1240.0, 820.0).min_inner_size(640.0, 480.0).center().visible(false);
             let w = guarded(b).build()?;
             // System tray icon so closing the window can keep Niobium quietly available.
             let menu = tray_menu(app.handle(), "Open Niobium", "Quit Niobium")?;

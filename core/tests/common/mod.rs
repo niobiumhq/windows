@@ -88,7 +88,10 @@ impl World {
         for (p, t) in files {
             self.write(p, t);
         }
-        self.write(&format!("niobium/changes/{id}.md"), &format!("---\nniobium: 1\nid: {id}\ntitle: Change {id}\ntask: {task}\nagent: claude-code\nstatus: needs-check\n---\n## What changed\nThing {id}\n\n## How to check\n1. Look\n"));
+        self.write(
+            &format!("niobium/changes/{id}.md"),
+            &format!("---\nniobium: 1\nid: {id}\ntitle: Change {id}\ntask: {task}\nagent: claude-code\nstatus: needs-check\n---\n## What changed\nThing {id}\n\n## How to check\n1. Look\n"),
+        );
         self.write("niobium/STATE.md", &format!("---\nproject: My App\nabout: a test\nupdated: {id}\n---\n## Where we are\nAfter {id}\n"));
         self.agent_commit(&format!("Do {id}\n\nNiobium-ID: {id}"))
     }

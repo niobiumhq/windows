@@ -65,9 +65,7 @@ impl Git {
         let repo = match Repository::discover(root) {
             Ok(r) => r,
             Err(e) if e.code() == ErrorCode::NotFound => return Ok(None),
-            Err(e) if e.code() == ErrorCode::Owner => {
-                return Err(Error::new("owner", "This folder belongs to another Windows user, so its history can't be read safely."))
-            }
+            Err(e) if e.code() == ErrorCode::Owner => return Err(Error::new("owner", "This folder belongs to another Windows user, so its history can't be read safely.")),
             Err(e) => return Err(e.into()),
         };
         let Some(wd) = repo.workdir().map(|p| p.to_path_buf()) else { return Ok(None) };
@@ -179,12 +177,7 @@ impl Git {
         o.include_untracked(untracked).recurse_untracked_dirs(untracked).include_ignored(false).exclude_submodules(true);
         let st = self.repo.statuses(Some(&mut o))?;
         let (mut inside, mut outside) = (vec![], vec![]);
-        for p in st
-            .iter()
-            .filter(|s| s.status() != Status::CURRENT && !s.status().contains(Status::IGNORED))
-            .filter_map(|s| s.path().ok().map(String::from))
-            .filter(|p| !self.is_note(p))
-        {
+        for p in st.iter().filter(|s| s.status() != Status::CURRENT && !s.status().contains(Status::IGNORED)).filter_map(|s| s.path().ok().map(String::from)).filter(|p| !self.is_note(p)) {
             match self.to_project(&p) {
                 Some(rel) => inside.push(rel),
                 None => outside.push(p),

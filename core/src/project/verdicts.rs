@@ -79,24 +79,21 @@ impl App {
                 verdicts.push((t.id.clone(), None));
             }
             if linked.is_empty() {
-                    let tid = free_id(root, Kind::Task, &format!("fix {}", e.title));
-                    let mut d = Doc::parse("");
-                    d.set("niobium", "1");
-                    d.set("id", &tid);
-                    d.set("title", &format!("Fix: {}", e.title));
-                    d.set("size", if e.size.is_empty() { "S" } else { &e.size });
-                    d.set("type", if e.kind_of_work.is_empty() { "logic" } else { &e.kind_of_work });
-                    d.set("status", "todo");
-                    d.set("order", &(first - 1).to_string());
-                    d.append_section("What went wrong", &note);
-                    tx.write(&format!("niobium/roadmap/{tid}.md"), None, d.render());
+                let tid = free_id(root, Kind::Task, &format!("fix {}", e.title));
+                let mut d = Doc::parse("");
+                d.set("niobium", "1");
+                d.set("id", &tid);
+                d.set("title", &format!("Fix: {}", e.title));
+                d.set("size", if e.size.is_empty() { "S" } else { &e.size });
+                d.set("type", if e.kind_of_work.is_empty() { "logic" } else { &e.kind_of_work });
+                d.set("status", "todo");
+                d.set("order", &(first - 1).to_string());
+                d.append_section("What went wrong", &note);
+                tx.write(&format!("niobium/roadmap/{tid}.md"), None, d.render());
             }
             attempt = Some(aid);
         }
-        verdicts.push((
-            e.id.clone(),
-            Some(Verdict { status: if works { "works" } else { "failed" }.into(), at: now_stamp(), head: self.head_hash(root), attempt: attempt.clone() }),
-        ));
+        verdicts.push((e.id.clone(), Some(Verdict { status: if works { "works" } else { "failed" }.into(), at: now_stamp(), head: self.head_hash(root), attempt: attempt.clone() })));
         self.finish(root, tx, verdicts, attempt.or(Some(e.id)))
     }
 

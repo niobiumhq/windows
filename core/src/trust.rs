@@ -50,10 +50,7 @@ fn file(data: &Path, root: &Path) -> PathBuf {
 }
 
 pub fn load(data: &Path, root: &Path) -> Record {
-    std::fs::read(file(data, root))
-        .ok()
-        .and_then(|b| serde_json::from_slice(&b).ok())
-        .unwrap_or_else(|| Record { root: root.to_string_lossy().into(), ..Default::default() })
+    std::fs::read(file(data, root)).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_else(|| Record { root: root.to_string_lossy().into(), ..Default::default() })
 }
 
 pub fn save(data: &Path, root: &Path, r: &Record) -> Result<()> {

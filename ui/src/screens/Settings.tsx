@@ -90,7 +90,7 @@ export function Settings({ snap }: { snap: Snapshot }) {
       <footer className="about">
         <ThemeLogo size={48} />
         <p><b>Niobium {boot?.version}</b><br />{t("Free and open source under the MIT licence. No account, no tracking.")}</p>
-        <Button size="small" onClick={() => void call("open_url", { url: "https://github.com/natekk8/context/releases" }).catch(complain)}>{t("Look for updates")}</Button>
+        <Button size="small" onClick={() => void call("open_url", { url: "https://github.com/niobiumorg/windows/releases" }).catch(complain)}>{t("Look for updates")}</Button>
       </footer>
     </Page>
   );

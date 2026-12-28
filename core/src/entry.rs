@@ -141,7 +141,11 @@ pub fn slug(s: &str) -> String {
         }
     }
     let out = out.trim_matches('-').to_string();
-    if out.is_empty() { "entry".into() } else { out }
+    if out.is_empty() {
+        "entry".into()
+    } else {
+        out
+    }
 }
 
 /// `20261226-1430-google-login-k7f2`. The tail keeps parallel agents apart.
@@ -164,24 +168,20 @@ impl Entry {
     pub fn parse(kind: Kind, path: &str, text: &str, modified: std::time::SystemTime) -> Entry {
         let doc = Doc::parse(text);
         let stem = path.rsplit('/').next().unwrap_or(path).trim_end_matches(".md").to_string();
-        let sections: Vec<Section> =
-            doc.sections().into_iter().map(|(title, body)| Section { title, body }).collect();
+        let sections: Vec<Section> = doc.sections().into_iter().map(|(title, body)| Section { title, body }).collect();
 
         let first_line = || -> Option<String> {
             let l = doc.body.lines().map(|l| l.trim_start_matches('#').trim()).find(|l| !l.is_empty())?;
             Some(if l.chars().count() > 90 { format!("{}…", l.chars().take(88).collect::<String>().trim_end()) } else { l.into() })
         };
-        let title = doc
-            .text("title")
-            .or_else(first_line)
-            .unwrap_or_else(|| {
-                let bare = if time_from_id(&stem).is_some() { stem.get(14..).unwrap_or(&stem) } else { &stem };
-                let mut c = bare.replace('-', " ");
-                if let Some(f) = c.get_mut(0..1) {
-                    f.make_ascii_uppercase();
-                }
-                c
-            });
+        let title = doc.text("title").or_else(first_line).unwrap_or_else(|| {
+            let bare = if time_from_id(&stem).is_some() { stem.get(14..).unwrap_or(&stem) } else { &stem };
+            let mut c = bare.replace('-', " ");
+            if let Some(f) = c.get_mut(0..1) {
+                f.make_ascii_uppercase();
+            }
+            c
+        });
         let id = doc.text("id").filter(|i| !i.contains(['/', '\\', ' '])).unwrap_or_else(|| stem.clone());
         let created = doc
             .text("created")
@@ -220,10 +220,13 @@ impl Entry {
             fields: doc
                 .fields()
                 .map(|(k, v)| {
-                    (k.to_string(), match v {
-                        Value::Text(t) => t.clone(),
-                        Value::List(l) => l.join(", "),
-                    })
+                    (
+                        k.to_string(),
+                        match v {
+                            Value::Text(t) => t.clone(),
+                            Value::List(l) => l.join(", "),
+                        },
+                    )
                 })
                 .collect(),
             sections,
