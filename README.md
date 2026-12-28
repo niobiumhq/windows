@@ -9,7 +9,7 @@ Switch from Claude Code to Codex or Antigravity, type **continue**, and the next
 
 ![Checking a change, answering "Works", making a decision, looking at the next step and walking back through the days](docs/images/demo.webp)
 
-> **Early preview.** There is no download yet. The first Windows release will appear under [Releases](https://github.com/natekk8/context/releases).
+> **Early preview.** There is no download yet. The first Windows release will appear under [Releases](https://github.com/niobiumorg/windows/releases).
 
 ## How it works
 

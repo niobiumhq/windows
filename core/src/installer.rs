@@ -98,7 +98,11 @@ pub struct Plan {
 }
 
 fn eol(text: &str) -> &'static str {
-    if text.contains("\r\n") { "\r\n" } else { "\n" }
+    if text.contains("\r\n") {
+        "\r\n"
+    } else {
+        "\n"
+    }
 }
 
 /// Byte range of our block, markers included.
@@ -167,12 +171,7 @@ pub fn without_block(text: &str) -> Result<Option<String>> {
 }
 
 fn cut(template: &str, removed: &[usize]) -> (String, Vec<LineView>) {
-    let lines: Vec<LineView> = template
-        .trim_end()
-        .lines()
-        .enumerate()
-        .map(|(i, l)| LineView { text: l.into(), kept: !removed.contains(&i), removable: true })
-        .collect();
+    let lines: Vec<LineView> = template.trim_end().lines().enumerate().map(|(i, l)| LineView { text: l.into(), kept: !removed.contains(&i), removable: true }).collect();
     let text = lines.iter().filter(|l| l.kept).map(|l| l.text.as_str()).collect::<Vec<_>>().join("\n");
     (text + "\n", lines)
 }
@@ -201,7 +200,11 @@ fn actual(root: &Path, rel: &str) -> Option<PathBuf> {
 /// The real file behind a link, as long as it stays inside the project.
 fn resolve(root: &Path, p: &Path) -> Result<PathBuf> {
     fsx::safe_join(root, &fsx::rel(root, p))?;
-    if p.is_symlink() { Ok(p.canonicalize()?) } else { Ok(p.to_path_buf()) }
+    if p.is_symlink() {
+        Ok(p.canonicalize()?)
+    } else {
+        Ok(p.to_path_buf())
+    }
 }
 
 /// Which instruction files get a block. Never creates CLAUDE.md: its presence
@@ -209,10 +212,7 @@ fn resolve(root: &Path, p: &Path) -> Result<PathBuf> {
 fn instruction_files(root: &Path, notes: &mut Vec<String>) -> Vec<(String, String)> {
     let mut out = vec![];
     let agents = actual(root, "AGENTS.md");
-    out.push((
-        agents.as_ref().map(|p| fsx::rel(root, p)).unwrap_or("AGENTS.md".into()),
-        "Read by Codex, Antigravity and, when there is no CLAUDE.md, Claude Code.".to_string(),
-    ));
+    out.push((agents.as_ref().map(|p| fsx::rel(root, p)).unwrap_or("AGENTS.md".into()), "Read by Codex, Antigravity and, when there is no CLAUDE.md, Claude Code.".to_string()));
     for c in ["CLAUDE.md", ".claude/CLAUDE.md", "CLAUDE.local.md"] {
         let Some(p) = actual(root, c) else { continue };
         if agents.as_ref().is_some_and(|a| a.canonicalize().ok() == p.canonicalize().ok()) {
@@ -342,10 +342,7 @@ pub fn plan(root: &Path, o: &Options) -> Result<Plan> {
         }
     }
 
-    for (on, path, why) in [
-        (o.claude, SKILL_PATHS[0], "Teaches Claude Code how to use the project's memory."),
-        (o.codex_antigravity, SKILL_PATHS[1], "Teaches Codex and Antigravity the same."),
-    ] {
+    for (on, path, why) in [(o.claude, SKILL_PATHS[0], "Teaches Claude Code how to use the project's memory."), (o.codex_antigravity, SKILL_PATHS[1], "Teaches Codex and Antigravity the same.")] {
         if on {
             let (text, lines) = cut_below_header(SKILL, removed(path));
             let p = root.join(path);
@@ -417,10 +414,11 @@ pub fn plan(root: &Path, o: &Options) -> Result<Plan> {
 
 /// Copies files aside before anything is changed. Returns the backup folder.
 pub fn backup(data: &Path, root: &Path, paths: &[String]) -> Result<Option<PathBuf>> {
-    let dir = data
-        .join("backups")
-        .join(format!("{}-{}", crate::entry::slug(&root.file_name().unwrap_or_default().to_string_lossy()), &crate::trust::key(root)[..6]))
-        .join(format!("{}-{}", chrono::Local::now().format("%Y%m%d-%H%M%S"), fsx::random_hex(2)));
+    let dir = data.join("backups").join(format!("{}-{}", crate::entry::slug(&root.file_name().unwrap_or_default().to_string_lossy()), &crate::trust::key(root)[..6])).join(format!(
+        "{}-{}",
+        chrono::Local::now().format("%Y%m%d-%H%M%S"),
+        fsx::random_hex(2)
+    ));
     let mut any = false;
     for p in paths {
         let from = root.join(p);
@@ -583,7 +581,16 @@ pub fn uninstall_plan(root: &Path, guards: &BTreeMap<String, String>) -> Result<
     }
     if let Some(p) = guard_path(root) {
         if let Ok(t) = std::fs::read_to_string(&p) {
-            files.push(FilePlan { path: fsx::rel(root, &p), group: "guard", action: "delete", why: "The check that looks for keys before a commit.".into(), edited: t != guard_script(), lines: view(&t), before: Some(t), after: None });
+            files.push(FilePlan {
+                path: fsx::rel(root, &p),
+                group: "guard",
+                action: "delete",
+                why: "The check that looks for keys before a commit.".into(),
+                edited: t != guard_script(),
+                lines: view(&t),
+                before: Some(t),
+                after: None,
+            });
         }
     }
     let mut fp = String::new();

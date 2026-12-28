@@ -263,7 +263,11 @@ fn one_line(s: &str) -> String {
 
 fn title_from(text: &str) -> String {
     let l = one_line(text.lines().find(|l| !l.trim().is_empty()).unwrap_or(""));
-    if l.chars().count() > 80 { format!("{}…", l.chars().take(78).collect::<String>().trim_end()) } else { l }
+    if l.chars().count() > 80 {
+        format!("{}…", l.chars().take(78).collect::<String>().trim_end())
+    } else {
+        l
+    }
 }
 
 impl App {
@@ -789,7 +793,11 @@ impl App {
         let (mut files, _) = g.unsaved_split(true)?;
         let large: Vec<String> = files.iter().filter(|f| std::fs::metadata(root.join(f)).is_ok_and(|m| m.len() > crate::git::TOO_LARGE)).cloned().collect();
         if !large.is_empty() {
-            return Err(Error::new("large", "These files are over 50 MB, too large for the project's history, so I didn't save anything. Move them out of the project or ask your agent to leave them out of history.").with(large));
+            return Err(Error::new(
+                "large",
+                "These files are over 50 MB, too large for the project's history, so I didn't save anything. Move them out of the project or ask your agent to leave them out of history.",
+            )
+            .with(large));
         }
         let bad: Vec<String> = files.iter().filter(|f| std::fs::read(root.join(f)).map(|b| !secrets::scan_bytes(&b).is_empty()).unwrap_or(false)).cloned().collect();
         if !bad.is_empty() {
@@ -939,11 +947,7 @@ impl App {
         let tasks: HashSet<&str> = entries.iter().filter(|e| changes.contains(&e.id) && !e.task.is_empty()).map(|e| e.task.as_str()).collect();
         let linked = |e: &Entry| e.files.iter().any(|f| path_matches(f, file)) || near.contains(&e.path) || (!e.task.is_empty() && tasks.contains(e.task.as_str()));
         let decisions: Vec<&str> = entries.iter().filter(|e| e.kind == Kind::Decision && linked(e)).map(|e| e.id.as_str()).collect();
-        let attempts: Vec<&str> = entries
-            .iter()
-            .filter(|e| e.kind == Kind::Attempt && (linked(e) || e.fields.get("change").is_some_and(|c| changes.contains(c))))
-            .map(|e| e.id.as_str())
-            .collect();
+        let attempts: Vec<&str> = entries.iter().filter(|e| e.kind == Kind::Attempt && (linked(e) || e.fields.get("change").is_some_and(|c| changes.contains(c)))).map(|e| e.id.as_str()).collect();
         let rules: Vec<String> = parse_rules(&self.rules_text(root)).into_iter().filter(|r| r.paths.iter().any(|p| path_matches(p, file))).map(|r| r.text).collect();
         Ok(serde_json::json!({
             "file": file, "changes": changes, "decisions": decisions, "attempts": attempts, "rules": rules,

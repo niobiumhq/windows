@@ -4,7 +4,7 @@ description = "The memory of an AI-coded project, in plain files, with a friendl
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-repository = "https://github.com/natekk8/context"
+repository = "https://github.com/niobiumorg/windows"
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }

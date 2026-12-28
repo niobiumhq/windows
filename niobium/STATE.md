@@ -17,10 +17,10 @@ Sprawdzić instalator na czystym Windowsie, potem dwie drobne poprawki ekranów,
 ## Watch out
 - Pisz wpisy w języku z `niobium/LANGUAGE.md`. Nagłówki sekcji i pola zostają po angielsku.
 - Twoje kliknięcia są tylko na tym komputerze, dopóki agent ich nie zacommituje.
-- Testy w przeglądarce wymagają najpierw `cargo build --release -p niobium-bridge`. Jeden z nich raz przekroczył czas połączenia.
+- Testy w przeglądarce wymagają najpierw `cargo build --release -p niobium-bridge`. Na tym komputerze czasem zrywa się połączenie i test trzeba powtórzyć.
 - Nowy tekst w aplikacji potrzebuje polskiego, niemieckiego i hiszpańskiego w `ui/src/lib/lang/`. `npm test` to sprawdza.
 - Wygląd trzyma się `DESIGN.md`.
 - `core` robi wszystko z plikami i Gitem, `ui` to to, co widać, `app` to okno wokół.
 - Cofanie i konfiguracja dotykają cudzych projektów. `core/src/undo.rs` i `core/src/installer.rs` zmieniaj tylko razem z testem.
-- Commit z `[ci windows]` buduje instalator na GitHubie i zużywa minuty Actions.
-- Przy każdej zmianie agenta obowiązuje zasada przekazania z `AGENTS.md`.
+- Nic nie idzie prosto na `main`: osobna gałąź, pull request, zielone sprawdzenia (zasady w `AGENTS.md`). Sprawdzenia zużywają minuty Actions.
+- Automatycznego wydania nie ma. Trzeba je dodać przed pierwszą wersją.

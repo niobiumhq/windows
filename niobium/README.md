@@ -12,4 +12,4 @@ To pamięć projektu. Piszą ją agenci AI, czytają ludzie. Zapisuje, co się z
 - `inbox/`: notatki od człowieka dla agenta
 - `proof/`: zrzuty ekranu i wyniki testów
 
-Wszystko to zwykły tekst. Nagłówki sekcji (np. „## What changed”) zostają po angielsku, bo po nich aplikacja rozpoznaje treść i pokazuje je w Twoim języku. Aplikacja [Niobium](https://github.com/natekk8/context) pokazuje to czytelniej, ale nic od niej nie zależy.
+Wszystko to zwykły tekst. Nagłówki sekcji (np. „## What changed”) zostają po angielsku, bo po nich aplikacja rozpoznaje treść i pokazuje je w Twoim języku. Aplikacja [Niobium](https://github.com/niobiumorg/windows) pokazuje to czytelniej, ale nic od niej nie zależy.

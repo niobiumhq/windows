@@ -20,7 +20,7 @@
     "active": true,
     "targets": ["nsis"],
     "publisher": "Niobium",
-    "homepage": "https://github.com/natekk8/context",
+    "homepage": "https://github.com/niobiumorg/windows",
     "license": "MIT",
     "licenseFile": "../LICENSE",
     "copyright": "MIT licence",

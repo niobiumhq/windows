@@ -31,7 +31,13 @@ npm run build && npm run e2e      # every feature in a browser, with accessibili
 
 The browser tests need the bridge (`cargo build --release -p niobium-bridge`) and Chromium (`npx playwright install chromium`).
 
-Pushes to a branch are checked on Linux. Add `[ci windows]` to a commit message to also build and try the Windows installer.
+GitHub checks every pull request, and only pull requests:
+
+- **Code and libraries:** `cargo fmt --check`, `cargo clippy -- -D warnings`, `cargo audit`, `npm audit`.
+- **Core and interface:** the core tests, the unit tests and the browser tests. These press every button and look for broken layout on every screen, in all four languages and several window sizes.
+- **Windows app and installer:** builds the installer, installs it, uses the installed app (`ui/e2e-app`) and uninstalls it.
+
+A change to the notes or the documents alone is not checked.
 
 ## Where things are
 

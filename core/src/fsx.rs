@@ -61,10 +61,7 @@ pub fn write_atomic(path: &Path, bytes: &[u8]) -> Result<()> {
 pub fn replace_if_same(path: &Path, expected: &[u8], bytes: &[u8]) -> Result<()> {
     let now = fs::read(path)?;
     if now != expected {
-        return Err(Error::new(
-            "changed-meanwhile",
-            "An agent changed this at the same moment. Nothing was overwritten. Please try again.",
-        ));
+        return Err(Error::new("changed-meanwhile", "An agent changed this at the same moment. Nothing was overwritten. Please try again."));
     }
     write_atomic(path, bytes)
 }
@@ -73,9 +70,7 @@ pub fn replace_if_same(path: &Path, expected: &[u8], bytes: &[u8]) -> Result<()>
 pub fn safe_join(root: &Path, rel: &str) -> Result<PathBuf> {
     let rel = rel.replace('\\', "/");
     let p = Path::new(&rel);
-    let ok = !rel.is_empty()
-        && !rel.contains(':')
-        && p.components().all(|c| matches!(c, Component::Normal(_) | Component::CurDir));
+    let ok = !rel.is_empty() && !rel.contains(':') && p.components().all(|c| matches!(c, Component::Normal(_) | Component::CurDir));
     if !ok {
         return Err(Error::new("unsafe-path", "That file is outside the project, so I won't open it."));
     }
@@ -102,15 +97,7 @@ pub fn rel(root: &Path, p: &Path) -> String {
 
 /// Reads text, saying clearly when a file is in an encoding we must not touch.
 pub fn read_text(path: &Path) -> Result<String> {
-    String::from_utf8(fs::read(path)?).map_err(|_| {
-        Error::new(
-            "encoding",
-            format!(
-                "{} isn't saved as UTF-8 text, so I left it alone.",
-                path.file_name().unwrap_or_default().to_string_lossy()
-            ),
-        )
-    })
+    String::from_utf8(fs::read(path)?).map_err(|_| Error::new("encoding", format!("{} isn't saved as UTF-8 text, so I left it alone.", path.file_name().unwrap_or_default().to_string_lossy())))
 }
 
 #[cfg(test)]

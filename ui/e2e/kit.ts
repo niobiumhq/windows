@@ -9,6 +9,9 @@ const root = resolve(import.meta.dirname, "../..");
 const exe = process.platform === "win32" ? ".exe" : "";
 const bridge = [join(root, `target/release/niobium-bridge${exe}`), join(root, `target/debug/niobium-bridge${exe}`)].find(existsSync)!;
 
+/** Home, in every language the app speaks. */
+const GREETING = /Where did we leave off\?|Na czym skończyliśmy\?|Wo waren wir stehen geblieben\?|¿Por dónde íbamos\?/;
+
 export class Lab {
   dir = mkdtempSync(join(tmpdir(), "niobium-e2e-"));
   url = "";
@@ -44,7 +47,7 @@ export class Lab {
     // Listed as the last opened project, so the app opens it by itself.
     writeFileSync(join(data, "projects.json"), JSON.stringify([{ root, name: "Bean Garden", opened: "" }]));
     await this.page.goto(this.url);
-    await expect(this.page.getByRole("heading", { name: "Where did we leave off?" })).toBeVisible();
+    await expect(this.page.getByRole("heading", { name: GREETING })).toBeVisible();
     // Keys are listened for just after the first picture. No person is that fast, but a test is.
     await this.page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done)))));
   }

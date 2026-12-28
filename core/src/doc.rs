@@ -56,11 +56,7 @@ fn unquote(s: &str) -> String {
 fn quote(s: &str) -> String {
     let s = s.replace(['\r', '\n'], " ");
     let s = s.trim();
-    let risky = s.is_empty()
-        || s.contains(" #")
-        || s.contains(": ")
-        || s.ends_with(':')
-        || s.starts_with(|c: char| "[]{}>|*&!%@`\"'#-?,".contains(c));
+    let risky = s.is_empty() || s.contains(" #") || s.contains(": ") || s.ends_with(':') || s.starts_with(|c: char| "[]{}>|*&!%@`\"'#-?,".contains(c));
     if risky {
         format!("\"{}\"", s.replace('\\', "\\\\").replace('"', "\\\""))
     } else {
@@ -174,9 +170,7 @@ impl Doc {
             if val.is_empty() || block {
                 while i < lines.len() {
                     let l = &lines[i];
-                    let belongs = l.starts_with([' ', '\t'])
-                        || (!block && l.starts_with("- "))
-                        || (block && l.is_empty());
+                    let belongs = l.starts_with([' ', '\t']) || (!block && l.starts_with("- ")) || (block && l.is_empty());
                     if !belongs {
                         break;
                     }
@@ -189,11 +183,7 @@ impl Doc {
                 let sep = if val.starts_with('>') { " " } else { "\n" };
                 Value::Text(extra.iter().map(|l| l.trim()).collect::<Vec<_>>().join(sep).trim().to_string())
             } else if val.is_empty() && !extra.is_empty() {
-                let items: Vec<String> = extra
-                    .iter()
-                    .filter_map(|l| l.trim().strip_prefix('-').map(unquote))
-                    .filter(|x| !x.is_empty())
-                    .collect();
+                let items: Vec<String> = extra.iter().filter_map(|l| l.trim().strip_prefix('-').map(unquote)).filter(|x| !x.is_empty()).collect();
                 Value::List(items)
             } else if val.starts_with('[') {
                 Value::List(split_inline_list(&val))
@@ -228,11 +218,7 @@ impl Doc {
     pub fn list(&self, key: &str) -> Vec<String> {
         match self.get(key) {
             Some(Value::List(l)) => l.clone(),
-            Some(Value::Text(t)) if !t.is_empty() => t
-                .split(',')
-                .map(|s| s.trim().to_string())
-                .filter(|s| !s.is_empty())
-                .collect(),
+            Some(Value::Text(t)) if !t.is_empty() => t.split(',').map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect(),
             _ => vec![],
         }
     }
@@ -347,14 +333,7 @@ mod tests {
 
     #[test]
     fn untouched_documents_round_trip() {
-        for t in [
-            GOOD.to_string(),
-            GOOD.replace('\n', "\r\n"),
-            format!("\u{feff}{GOOD}"),
-            "no header at all\n".into(),
-            "".into(),
-            "---\na: 1\n---".into(),
-        ] {
+        for t in [GOOD.to_string(), GOOD.replace('\n', "\r\n"), format!("\u{feff}{GOOD}"), "no header at all\n".into(), "".into(), "---\na: 1\n---".into()] {
             let r = Doc::parse(&t).render();
             assert_eq!(r.trim_end(), t.trim_end());
         }

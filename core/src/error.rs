@@ -38,9 +38,7 @@ impl std::error::Error for Error {}
 impl From<std::io::Error> for Error {
     fn from(e: std::io::Error) -> Self {
         let message = match e.kind() {
-            std::io::ErrorKind::PermissionDenied => {
-                "Windows didn't allow access to a file. It may be open in another program.".into()
-            }
+            std::io::ErrorKind::PermissionDenied => "Windows didn't allow access to a file. It may be open in another program.".into(),
             std::io::ErrorKind::NotFound => "A file I expected is no longer there.".into(),
             _ => format!("A file could not be read or written ({e})."),
         };
