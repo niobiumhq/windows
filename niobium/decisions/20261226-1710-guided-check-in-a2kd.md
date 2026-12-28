@@ -4,6 +4,7 @@ id: 20261226-1710-guided-check-in-a2kd
 title: Add a guided check-in that ends with one message to your agent?
 agent: claude
 status: decided
+built: yes
 files:
   - ui/src/screens/Home.tsx
   - core/src/share.rs

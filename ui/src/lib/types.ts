@@ -23,7 +23,7 @@ export type Entry = {
 };
 export type Rule = { text: string; paths: string[] };
 export type Guard = { path: string; what: "rules" | "instructions"; before: string; after: string };
-export type GitStatus = { available: boolean; has_commits: boolean; unsaved: string[]; busy: string | null; notes_private: boolean; branch?: string | null; ahead?: number };
+export type GitStatus = { available: boolean; has_commits: boolean; unsaved: string[]; busy: string | null; notes_private: boolean; branch?: string | null; ahead?: number; upstream?: boolean; remote?: boolean };
 export type Snapshot = {
   root: string;
   name: string;
@@ -43,7 +43,7 @@ export type Audit = {
   leaks: { key: string; file: string; label: string; masked: string; title: string }[];
   stale: { id: string; by: string[]; files: string[] }[];
 };
-export type Receipt = { token: string; in_history: boolean; id?: string };
+export type Receipt = { token: string; id?: string };
 export type ApiError = { code: string; message: string; details?: string[] };
 export type UndoPlan = {
   possible: boolean;

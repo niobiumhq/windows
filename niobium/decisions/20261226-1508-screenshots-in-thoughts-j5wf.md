@@ -4,6 +4,7 @@ id: 20261226-1508-screenshots-in-thoughts-j5wf
 title: Should you be able to paste a screenshot into a thought or a "Doesn't work" report?
 agent: antigravity
 status: decided
+built: yes
 files:
   - core/src/project.rs
   - ui/src/parts/Answer.tsx

@@ -4,6 +4,7 @@ id: 20261226-1712-shorter-setup-e5mt
 title: Should setting up a project be one screen?
 agent: claude
 status: decided
+built: yes
 files:
   - ui/src/screens/Setup.tsx
 choice: One screen with good defaults

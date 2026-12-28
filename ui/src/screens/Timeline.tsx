@@ -4,11 +4,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { call } from "../lib/api";
 import { spring } from "../lib/motion";
 import { act, open, refresh, set, useStore } from "../lib/store";
-import { agentName, dayName, daysAgo, part, plural } from "../lib/text";
+import { agentName, dayName, daysAgo, inHistory, part, plural } from "../lib/text";
 import type { Audit, Entry, Snapshot } from "../lib/types";
 import { Inline } from "../parts/Markdown";
 import { useProof } from "../parts/Proof";
-import { inHistory, Ribbon } from "../parts/Ribbon";
 import { Button, CopyButton, Empty, Mark, Page, Segmented, Status, useKeys, letGo } from "../parts/ui";
 
 type Filter = "all" | "change" | "decision" | "attempt";
@@ -18,7 +17,6 @@ export function Timeline({ snap }: { snap: Snapshot }) {
   const audit = useStore((s) => s.audit);
   const [filter, setFilter] = useState<Filter>("all");
   const [count, setCount] = useState(PAGE);
-  const [at, setAt] = useState<string>();
   const [kb, setKb] = useState(-1);
   const all = useMemo(() => snap.entries.filter((e) => (filter === "all" ? inHistory(e) : e.kind === filter)), [snap, filter]);
   const visible = useMemo(() => all.slice(0, count), [all, count]);
@@ -49,18 +47,8 @@ export function Timeline({ snap }: { snap: Snapshot }) {
     return () => o.disconnect();
   }, [count, all.length]);
 
-  // The ribbon is also a scrubber: a step there scrolls to its row here.
-  const jump = (e: Entry) => {
-    const i = all.findIndex((x) => x.id === e.id);
-    if (i < 0) setFilter("all");
-    setCount((c) => Math.max(c, (i < 0 ? snap.entries.indexOf(e) : i) + 20));
-    setAt(e.id);
-    setTimeout(() => document.querySelector(`[data-from="time-${CSS.escape(e.id)}"]`)?.scrollIntoView({ block: "center", behavior: document.documentElement.dataset.motion === "reduced" ? "auto" : "smooth" }), 60);
-  };
-
   return (
     <Page title="History" actions={<div className="acts">{snap.entries.some(inHistory) && <Button icon={History} title="Go back in time (T)" onClick={() => set({ travel: true })}>Go back in time</Button>}<Segmented label="Show" value={filter} onChange={(f) => (setFilter(f), setCount(PAGE))} options={[{ value: "all", label: "All" }, { value: "change", label: "Changes" }, { value: "decision", label: "Decisions" }, { value: "attempt", label: "Tried" }]} /></div>}>
-      <Ribbon snap={snap} at={at} onPick={jump} />
       {audit && <HistoryNotes audit={audit} snap={snap} />}
       {!all.length && <Empty title="Nothing here yet">Changes, decisions and failed ideas appear as soon as an agent writes them down.</Empty>}
       {days.map(([day, list]) => (
@@ -70,7 +58,7 @@ export function Timeline({ snap }: { snap: Snapshot }) {
             <AnimatePresence initial={false}>
               {list.map((e) => (
                 <motion.div key={e.id} layout="position" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={spring.move}>
-                  <Row e={e} lit={at === e.id} focused={e.id === focusedId} />
+                  <Row e={e} focused={e.id === focusedId} />
                 </motion.div>
               ))}
             </AnimatePresence>
@@ -84,7 +72,7 @@ export function Timeline({ snap }: { snap: Snapshot }) {
 
 const line = (e: Entry) => (e.kind === "decision" ? e.fields.choice || part.why(e) : e.kind === "attempt" ? part.failed(e) || part.what(e) : part.what(e));
 
-function Row({ e, lit, focused }: { e: Entry; lit: boolean; focused?: boolean }) {
+function Row({ e, focused }: { e: Entry; focused?: boolean }) {
   // Pictures are only fetched for rows that come near the screen.
   const ref = useRef<HTMLButtonElement>(null);
   const [near, setNear] = useState(false);
@@ -97,7 +85,7 @@ function Row({ e, lit, focused }: { e: Entry; lit: boolean; focused?: boolean })
   const shot = useProof(near ? e : undefined, "first-image")?.[0];
   const quiet = (e.status === "works" && !e.claimed) || e.kind === "attempt" || e.status === "decided";
   return (
-    <button ref={ref} type="button" className={`line ${e.status === "undone" ? "undone" : ""} ${focused ? "kb-focus" : ""}`} data-from={`time-${e.id}`} data-lit={lit || undefined} onClick={() => open(e.id, "time")}>
+    <button ref={ref} type="button" className={`line ${e.status === "undone" ? "undone" : ""} ${focused ? "kb-focus" : ""}`} data-from={`time-${e.id}`} onClick={() => open(e.id, "time")}>
       <motion.span className="sign" key={e.status} initial={e.status === "undone" ? { rotate: 300 } : { scale: 0.6 }} animate={{ rotate: 0, scale: 1 }} transition={spring.move}><Mark e={e} /></motion.span>
       <span className="grow">
         <b>{e.title}</b>

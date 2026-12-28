@@ -123,8 +123,9 @@ fn our_commits_leave_an_agents_staged_work_alone() {
     w.write("src/a.txt", "edited, not staged\n");
     w.ok("verdict", json!({ "id": A, "works": true }));
     assert_eq!(w.sh(&["diff", "--cached", "--name-only"]), "src/new.txt");
-    assert_eq!(w.sh(&["diff", "--name-only"]), "src/a.txt");
-    assert!(!w.sh(&["show", "--stat", "--format=", "HEAD"]).contains("src/"));
+    let edited: Vec<String> = w.sh(&["diff", "--name-only"]).lines().filter(|l| !l.starts_with("niobium/")).map(String::from).collect();
+    assert_eq!(edited, ["src/a.txt"]);
+    assert_eq!(w.sh(&["log", "-1", "--format=%an"]), "Agent", "the app added no commit of its own");
 }
 
 #[test]
@@ -302,7 +303,7 @@ fn works_without_git() {
     let s = w.snap();
     assert_eq!(s["git"]["available"], false);
     assert_eq!(kind(&s, "task")[0]["title"], "Make it pretty");
-    assert_eq!(w.ok("add_note", json!({ "text": "hi" }))["in_history"], false);
+    w.ok("add_note", json!({ "text": "hi" }));
     assert_eq!(w.err("undo", json!({ "id": s["entries"][0]["id"] })).code, "no-history");
 }
 
@@ -362,4 +363,14 @@ fn prune_done_removes_only_old_confirmed_done_tasks() {
     // Git status exposes current branch offline.
     let s = w.snap();
     assert_eq!(s["git"]["branch"], "main");
+}
+
+#[test]
+fn the_app_adds_no_commit_for_a_click() {
+    let w = World::ready();
+    let before = w.commits();
+    w.ok("add_note", json!({ "text": "hi" }));
+    w.task("t1", "One");
+    w.ok("edit_task", json!({ "id": "t1", "status": "done" }));
+    assert_eq!(w.commits(), before);
 }

@@ -44,6 +44,10 @@ pub struct GitStatus {
     pub branch: Option<String>,
     /// Local commits not yet pushed to upstream (offline ref check).
     pub ahead: usize,
+    /// The branch follows one on a server, so there is something to get.
+    pub upstream: bool,
+    /// The project knows a server at all.
+    pub remote: bool,
 }
 
 fn trailer(msg: &str, key: &str) -> Vec<String> {
@@ -123,6 +127,7 @@ impl Git {
 
     pub fn status(&self) -> Result<GitStatus> {
         let (branch, ahead) = self.local_sync_status();
+        let upstream = branch.as_deref().and_then(|n| self.repo.find_branch(n, git2::BranchType::Local).ok()).is_some_and(|b| b.upstream().is_ok());
         Ok(GitStatus {
             available: true,
             has_commits: self.head()?.is_some(),
@@ -131,6 +136,8 @@ impl Git {
             notes_private: self.notes_ignored(),
             branch,
             ahead,
+            upstream,
+            remote: self.repo.remotes().is_ok_and(|r| !r.is_empty()),
         })
     }
 

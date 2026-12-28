@@ -4,6 +4,7 @@ id: 20261226-2208-keyboard-quick-actions-w7qc
 title: Should Plan and History support quick keyboard navigation?
 agent: antigravity
 status: decided
+built: yes
 files:
   - ui/src/screens/Roadmap.tsx
   - ui/src/screens/Timeline.tsx

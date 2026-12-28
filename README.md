@@ -18,7 +18,7 @@ Switch from Claude Code to Codex or Antigravity, type **continue**, and the next
 3. **You open the app** and see three things: what to check, what to decide, and what comes next.
 4. **You answer.** Works, or Doesn't work and why. The next agent reads it before it starts.
 
-Everything is plain Markdown inside your project. There is no account, no server and no tracking, and the app never goes online.
+Everything is plain Markdown inside your project. There is no account, no server and no tracking. The only time the app goes online is to get the newest version of a project from your own Git server, and you can turn that off.
 
 ## What it can do
 

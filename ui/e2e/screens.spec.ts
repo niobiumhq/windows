@@ -82,25 +82,26 @@ test("why is it like this: decisions, changes and red lines of a file", async ({
 test("passport: parts can be left out, and a secret stops it", async ({ lab, page }) => {
   await lab.sample();
   await lab.go("Share");
-  const text = page.getByLabel("Passport text");
+  const text = page.getByLabel("Summary text");
   await expect(text).toContainText("Red lines:");
   await page.getByRole("switch", { name: "Red lines" }).click();
   await expect(text).not.toContainText("Red lines:");
-  await page.getByRole("button", { name: "Copy the passport" }).click();
+  await page.getByRole("button", { name: "Copy the summary" }).click();
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain("Bean Garden");
   const f = `niobium/decisions/${lab.list("niobium/decisions").find((x) => x.includes("where"))}`;
   lab.write(f, lab.read(f).replace(/## Why this one/, (h) => `${h}\nUse ghp_${"a1B2c3D4e5".repeat(4).slice(0, 36)} to log in.`));
   await expect(page.locator(".slip.bad")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Copy the passport" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Copy the summary" })).toHaveCount(0);
 });
 
 test("build film: draws, plays, scrubs and saves a real video", async ({ lab, page }) => {
   await lab.sample();
-  await lab.go("Share");
-  await page.getByRole("radio", { name: "Film" }).click();
+  await page.keyboard.press("t");
+  await page.getByRole("button", { name: "Make a film" }).click();
   const pixels = () => page.locator("canvas").evaluate((c: HTMLCanvasElement) => c.toDataURL().length);
   await expect.poll(pixels).toBeGreaterThan(20_000);
   const scrub = page.getByRole("slider");
+  await expect(scrub).not.toHaveAttribute("max", "1"); // The film has loaded.
   await scrub.fill("3");
   await page.getByRole("button", { name: "Play" }).click();
   await expect.poll(async () => +(await scrub.inputValue())).toBeGreaterThan(3.5);
@@ -135,7 +136,7 @@ for (const theme of ["light", "dark"] as const)
       await look(s);
     }
     await lab.go("Memory");
-    for (const s of ["Graveyard", "Red lines", "Thoughts"]) {
+    for (const s of ["Didn't work", "Red lines", "Thoughts"]) {
       await page.getByRole("radio", { name: s }).click();
       await look(s);
     }
@@ -157,53 +158,43 @@ for (const theme of ["light", "dark"] as const)
     await page.keyboard.press("Control+k");
     await look("find");
     await page.keyboard.press("Escape");
+    // Find is still fading out for a moment, and T does nothing while anything is open.
+    await expect(page.getByRole("dialog")).toHaveCount(0);
     await page.keyboard.press("t");
     await look("back in time");
-    await page.keyboard.press("PageUp");
-    await look("back in time, five steps earlier");
+    await page.getByRole("button", { name: "Make a film" }).click();
+    await look("the film");
     expect(found).toEqual([]);
   });
 
-test("back in time: keys, wheel and the project line move through the days", async ({ lab, page }) => {
+test("back in time: the days can be walked with keys and buttons", async ({ lab, page }) => {
   await lab.sample();
   await page.keyboard.press("t");
   const space = page.getByRole("dialog", { name: "Back in time" });
-  const now = space.locator(".what-then h3");
-  await expect(now).toHaveText("See your whole week at a glance");
-  await expect(space.getByRole("button", { name: "Later", exact: true })).toBeDisabled();
-  await page.keyboard.press("ArrowUp");
-  await expect(now).toHaveText("The garden turns dark at night");
-  await page.mouse.move(800, 400);
-  await page.mouse.wheel(0, 150);
-  await expect(now).toHaveText("Should the garden remind you in the evening?");
-  const bar = (await space.locator(".bars i").nth(1).boundingBox())!;
-  await page.mouse.move(bar.x + bar.width / 2, bar.y + bar.height / 2);
-  await page.mouse.click(bar.x + bar.width / 2, bar.y + bar.height / 2);
-  await expect(now).toHaveText("Every habit is now a growing plant");
-  await page.keyboard.press("End");
-  await expect(now).toHaveText("Where should your habits be stored?");
-  await expect(space.getByRole("button", { name: "Earlier", exact: true })).toBeDisabled();
-  await page.keyboard.press("ArrowDown");
-  await expect(now).toHaveText("Every habit is now a growing plant");
-  await page.waitForTimeout(700); // The card is still arriving.
-  await space.getByRole("button", { name: "Open", exact: true }).click();
-  const full = page.getByRole("dialog", { name: "Every habit is now a growing plant" });
+  const day = space.getByRole("status");
+  const later = space.getByRole("button", { name: "Later day" });
+  await expect(later).toBeDisabled();
+  await expect(space.getByRole("button", { name: /See your whole week at a glance/ })).toBeVisible();
+  const newest = (await day.textContent())!;
+  await page.keyboard.press("ArrowLeft");
+  await expect(day).not.toHaveText(newest);
+  await page.keyboard.press("ArrowRight");
+  await expect(day).toHaveText(newest);
+  await space.getByRole("button", { name: /See your whole week at a glance/ }).click();
+  const full = page.getByRole("dialog", { name: "See your whole week at a glance" });
   await expect(full).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(full).toBeHidden();
-  await expect(now).toHaveText("Every habit is now a growing plant");
   await page.keyboard.press("Escape");
   await expect(space).toBeHidden();
   await page.getByRole("button", { name: "Go back in time" }).click();
   await expect(space).toBeVisible();
   for (const [width, height] of [[900, 600], [700, 900], [640, 410]]) {
     await page.setViewportSize({ width, height });
-    for (const name of ["Open", "Earlier", "Back to today"]) {
+    for (const name of ["Make a film", "Earlier day", "Back to today"]) {
       const b = (await space.getByRole("button", { name, exact: true }).boundingBox())!;
       expect(b.y >= 0 && b.x >= 0 && b.y + b.height <= height && b.x + b.width <= width, `${name} at ${width}×${height}`).toBe(true);
     }
-    const [when, back] = [(await space.locator(".when").boundingBox())!, (await space.getByRole("button", { name: "Back to today" }).boundingBox())!];
-    expect(when.y, `the day is clear of the button at ${width}×${height}`).toBeGreaterThan(back.y + back.height);
   }
   await space.getByRole("button", { name: "Back to today" }).click();
   await expect(space).toBeHidden();

@@ -3,8 +3,8 @@ import { Check, ChevronLeft, Ellipsis } from "lucide-react";
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { call } from "../lib/api";
 import { arrive, spring } from "../lib/motion";
-import { act, entry as find, get, open, set, useStore } from "../lib/store";
-import { agentName, ago, areaBadges, KIND, options, part, SIZE, steps, TYPES, typeName, waiting } from "../lib/text";
+import { act, entry as find, get, open, set, useStore, remove } from "../lib/store";
+import { agentName, ago, areaBadges, KIND, options, part, SIZE, steps, TYPES, typeName, waiting, builtText } from "../lib/text";
 import type { Entry } from "../lib/types";
 import { Sides, Steps, WentWrong } from "../parts/Answer";
 import { Markdown } from "../parts/Markdown";
@@ -22,7 +22,13 @@ export function Detail() {
   useEffect(() => {
     if (detail && !e) close();
   }, [detail, e]);
-  return <AnimatePresence>{detail && e && <FullPage key="page" e={e} from={detail.from} fails={detail.intent === "fails"} />}</AnimatePresence>;
+  // Each opening is a new page. One still closing would stay invisible if it were used again.
+  const turn = useRef(0);
+  const was = useRef(false);
+  const is = !!(detail && e);
+  if (is && !was.current) turn.current++;
+  was.current = is;
+  return <AnimatePresence>{detail && e && <FullPage key={turn.current} e={e} from={detail.from} fails={detail.intent === "fails"} />}</AnimatePresence>;
 }
 
 const RADIUS: Record<string, number> = { home: 28 };
@@ -108,7 +114,7 @@ function FullPage({ e, from, fails }: { e: Entry; from: string; fails: boolean }
   return (
     <>
       <motion.div className="full-backdrop" initial={{ opacity: 0 }} animate={{ opacity: here ? 1 : 0 }} transition={spring.quick} aria-hidden />
-      <div ref={ref} className="full" role="dialog" aria-modal aria-label={e.title} tabIndex={-1} style={here ? undefined : { pointerEvents: "none" }}>
+      <div ref={ref} className="full" role="dialog" aria-modal={here || undefined} inert={!here} aria-hidden={!here || undefined} aria-label={e.title} tabIndex={-1} style={here ? undefined : { pointerEvents: "none" }}>
         <div ref={inside} className="full-in">
           <div key={e.id} className="full-page">
             {e.kind === "change" ? <Change e={e} fails={fails} /> : e.kind === "decision" ? <Decision e={e} /> : e.kind === "task" ? <Task e={e} /> : <Plain e={e} />}
@@ -126,7 +132,7 @@ function More({ e }: { e: Entry }) {
   return (
     <Menu className="more glass" label="More" style={{ right: 0, top: 46, width: 230, transformOrigin: "calc(100% - 20px) -20px" }} button={(p) => <IconButton label="More" icon={Ellipsis} {...p} />}>
       {e.kind === "change" && !waiting(e) && e.status !== "undone" && <button type="button" onClick={() => void act("recheck", { id: e.id }, "Back on your list to check.")}>Check it again</button>}
-      <button type="button" className="bad" onClick={() => void act("delete_entry", { id: e.id }, "Removed from the notes. Your code wasn't touched.")}>Remove from the notes</button>
+      <button type="button" className="bad" onClick={() => remove(e, "Removed from the notes. Your code wasn't touched.")}>Remove from the notes</button>
     </Menu>
   );
 }
@@ -141,6 +147,7 @@ function Head({ e, children }: { e: Entry; children?: ReactNode }) {
     <header className="full-head">
       <p className="state"><Mark e={e} /><Status entry={e} /></p>
       {children ?? <h2 className="huge">{e.title}</h2>}
+      {e.kind === "decision" && e.status === "decided" && <p className="soft">{builtText(e, get().snap?.entries ?? [])}</p>}
       <p className="soft">{e.kind === "note" ? `You, ${ago(e.created)}` : `${e.agent ? `${agentName(e.agent)}, ` : "Added "}${ago(e.created)}`}</p>
       {areas.length > 0 && (
         <div className="area-badges" aria-label="Areas touched">
@@ -164,7 +171,7 @@ export function Explain({ e }: { e: Entry }) {
   const text = part.plain(e);
   return (
     <div className="explain">
-      <button type="button" className="link" aria-expanded={on} onClick={() => setOn(!on)}>{on ? "Hide the explanation" : "Explain this to me"}</button>
+      <button type="button" className="link" aria-expanded={on} onClick={() => setOn(!on)}>{on ? "Hide the explanation" : "Explain in plain words"}</button>
       <Fold open={on}>
         <div className="told">
           {text ? <Markdown text={text} explain /> : <><p>The agent didn't add a plain explanation. Paste this request into your agent and it will appear here.</p><CopyButton size="small" tone="" label="Copy the request" text={() => call<string>("helper_prompt", { kind: "explain", detail: e.path })} /></>}
@@ -192,7 +199,7 @@ function Change({ e, fails }: { e: Entry; fails: boolean }) {
   useEffect(() => {
     if (failing) wrong.current?.scrollIntoView({ behavior: "smooth", block: "center" });
   }, [failing]);
-  useKeys(isWaiting && !failing ? { w: () => void works(), d: () => setFailing(true) } : {});
+  useKeys(isWaiting && !failing ? { w: () => document.querySelector<HTMLButtonElement>(".dock .btn.ok")?.focus(), d: () => setFailing(true) } : {});
   const task = find(get().snap, e.task);
   return (
     <>

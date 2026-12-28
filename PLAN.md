@@ -1,6 +1,6 @@
 # Niobium Context: plan for the v1 preview
 
-26 December 2026 · Status: **waiting for Natan's OK**. No product code has been written yet.
+26 December 2026 · This was the plan before the first line of code. The app has moved on: see CHANGELOG.md and docs/.
 
 All 15 features in the brief are in this plan. Nothing is dropped or postponed.
 

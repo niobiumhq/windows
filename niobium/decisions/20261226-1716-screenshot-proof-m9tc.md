@@ -4,6 +4,7 @@ id: 20261226-1716-screenshot-proof-m9tc
 title: Must agents show a screenshot for every change you can see?
 agent: claude
 status: decided
+built: yes
 files:
   - skill/SKILL.md
 choice: Leave it to the agent

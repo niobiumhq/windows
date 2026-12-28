@@ -3,8 +3,8 @@ import { Minus, Plus, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { call } from "../lib/api";
 import { spring } from "../lib/motion";
-import { act, entry, open, refresh, set, useStore } from "../lib/store";
-import { agentName, ago, part } from "../lib/text";
+import { act, complain, entry, get, remove, open, refresh, set, useStore } from "../lib/store";
+import { agentName, ago, part, builtText } from "../lib/text";
 import type { Entry, Guard, Snapshot } from "../lib/types";
 import { PastedPreview, usePasteImage } from "../parts/Answer";
 import { Inline } from "../parts/Markdown";
@@ -22,7 +22,7 @@ export function Memory({ snap }: { snap: Snapshot }) {
   const tab = useStore((s) => s.memory);
   const of = (k: Entry["kind"]) => snap.entries.filter((e) => e.kind === k);
   return (
-    <Page title="Memory" sub={SUB[tab]} actions={<Segmented label="Show" value={tab} onChange={(memory) => set({ memory })} options={[{ value: "decisions", label: "Decisions" }, { value: "graveyard", label: "Graveyard" }, { value: "rules", label: "Red lines" }, { value: "thoughts", label: "Thoughts" }]} />}>
+    <Page title="Memory" sub={SUB[tab]} actions={<Segmented label="Show" value={tab} onChange={(memory) => set({ memory })} options={[{ value: "decisions", label: "Decisions" }, { value: "graveyard", label: "Didn't work" }, { value: "rules", label: "Red lines" }, { value: "thoughts", label: "Thoughts" }]} />}>
       <motion.div key={tab} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={spring.move}>
         {tab === "decisions" && <Decisions all={of("decision")} />}
         {tab === "graveyard" && <Graveyard all={of("attempt")} />}
@@ -43,9 +43,9 @@ function Decisions({ all }: { all: Entry[] }) {
           <button type="button" data-from={`mem-${e.id}`} data-open={e.status === "open" || undefined} onClick={() => open(e.id, "mem")}>
             <span>{e.title}</span>
             <b>{e.fields.choice || "Waiting for you"}</b>
-            <small>{part.chosen(e) ? <Inline text={part.chosen(e).split("\n")[0]} /> : e.status === "open" ? `Asked by ${agentName(e.agent)}, ${ago(e.created)}` : ago(e.created)}</small>
+            <small>{part.chosen(e) ? <Inline text={part.chosen(e).split("\n")[0]} /> : e.status === "open" ? `Asked by ${agentName(e.agent)}, ${ago(e.created)}` : ago(e.created)}{builtText(e, get().snap?.entries ?? []) && ` · ${builtText(e, get().snap?.entries ?? [])}`}</small>
           </button>
-          <IconButton label={`Delete decision “${e.title}”`} title="Delete" icon={Trash2} size={15} className="mem-del" onClick={() => void act("delete_entry", { id: e.id }, "Removed from the notes.")} />
+          <IconButton label={`Delete decision “${e.title}”`} title="Delete" icon={Trash2} size={15} className="mem-del" onClick={() => remove(e, "Removed from the notes.")} />
         </div>
       ))}
     </div>
@@ -53,7 +53,7 @@ function Decisions({ all }: { all: Entry[] }) {
 }
 
 function Graveyard({ all }: { all: Entry[] }) {
-  if (!all.length) return <Empty title="Nothing buried here">When something doesn't work, the reason is kept, so the next agent doesn't try it again.</Empty>;
+  if (!all.length) return <Empty title="Nothing has failed yet">When something doesn't work, the reason is kept, so the next agent doesn't try it again.</Empty>;
   return (
     <div className="graves">
       {all.map((e, i) => (
@@ -64,7 +64,7 @@ function Graveyard({ all }: { all: Entry[] }) {
             {part.instead(e) && <p className="instead"><b>Try instead</b> <Inline text={part.instead(e)} /></p>}
             <small>{[e.fields.found_by === "human" ? "You tested it" : e.agent && agentName(e.agent), ago(e.created)].filter(Boolean).join(", ")}</small>
           </button>
-          <IconButton label={`Delete “${e.title}”`} title="Delete" icon={Trash2} size={15} className="mem-del" onClick={() => void act("delete_entry", { id: e.id }, "Removed from the notes.")} />
+          <IconButton label={`Delete “${e.title}”`} title="Delete" icon={Trash2} size={15} className="mem-del" onClick={() => remove(e, "Removed from the notes.")} />
         </div>
       ))}
     </div>
@@ -148,7 +148,7 @@ function Thoughts({ all, snap }: { all: Entry[]; snap: Snapshot }) {
     const r = await act("add_note", { text: body });
     if (r) {
       if (paste.image && r.id) {
-        await call("attach_proof", { path: snap.root, id: r.id, name: paste.image.name, data: paste.image.base64 }).catch(() => {});
+        await call("attach_proof", { path: snap.root, id: r.id, name: paste.image.name, data: paste.image.base64 }).catch(complain);
         await refresh();
       }
       setText("");
@@ -165,7 +165,7 @@ function Thoughts({ all, snap }: { all: Entry[]; snap: Snapshot }) {
             <motion.div key={e.id} className="turn" initial={{ opacity: 0, y: 40, scale: 0.8 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, scale: 0.8 }} transition={spring.move} style={{ transformOrigin: "100% 100%" }}>
               {(!i || l[i - 1].created.slice(0, 10) !== e.created.slice(0, 10)) && <time>{ago(e.created).replace(/^./, (c) => c.toUpperCase())}</time>}
               <div className="mine-row">
-                <IconButton label={`Delete thought`} title="Delete" icon={Trash2} size={14} className="thought-del" onClick={() => void act("delete_entry", { id: e.id }, "Thought removed.")} />
+                <IconButton label={`Delete thought`} title="Delete" icon={Trash2} size={14} className="thought-del" onClick={() => remove(e, "Thought removed.")} />
                 <button type="button" className="mine" data-from={`mem-${e.id}`} onClick={() => open(e.id, "mem")}>{e.sections[0]?.body.trim() || e.title}</button>
               </div>
               <small>{e.status === "new" ? "Not read yet" : e.status === "seen" ? "Read" : "Handled"}</small>

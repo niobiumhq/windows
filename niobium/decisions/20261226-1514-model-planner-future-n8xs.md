@@ -4,6 +4,7 @@ id: 20261226-1514-model-planner-future-n8xs
 title: What should we do with the Model planner?
 agent: antigravity
 status: decided
+built: yes
 files:
   - ui/src/lib/planner.ts
   - ui/src/screens/Settings.tsx

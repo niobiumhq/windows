@@ -39,8 +39,8 @@ After each finished task, in this order:
 1. Test it yourself. Save a screenshot or the real test output in `niobium/proof/<change id>/`.
 2. Write the change entry in `niobium/changes/` with `status: needs-check`.
 3. Set the task to `status: needs-check`. Add follow-up tasks you discovered.
-4. Rewrite `niobium/STATE.md`. One page at most, for a reader who knows nothing.
-5. Commit your code and these entries together. Add only files you changed. End the message with this line:
+4. Rewrite `niobium/STATE.md`. One page at most, for a reader who knows nothing. Start `## Where we are` with one or two plain sentences: the app shows only those until the human asks for more.
+5. Commit your code and these entries together. Add the files you changed, and everything waiting in `niobium/`: the app saves the human's clicks there but never commits them, so your commit is how they reach other computers. End the message with this line:
 
 ```text
 Niobium-ID: <change id>
@@ -119,5 +119,7 @@ Bad: needs accounts and a monthly cost.
 ```
 
 **Attempt** in `niobium/attempts/<id>.md`: `title`, `task`, `agent`. Sections: `## What was tried`, `## Why it failed`, `## Try instead`.
+
+**Decisions that got built:** when a change carries out a human's choice, put `decision: <id>` in the change entry. If a choice is already in the code, set `built: yes` on the decision; if the human gave it up, `built: dropped`.
 
 **State** in `niobium/STATE.md`: keep `project`, `about`, `updated`, `agent` and `next` (a task id) in the header. Sections: `## Where we are`, `## What is next`, `## Watch out`.

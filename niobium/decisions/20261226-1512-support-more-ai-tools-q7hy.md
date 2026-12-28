@@ -4,6 +4,7 @@ id: 20261226-1512-support-more-ai-tools-q7hy
 title: Which AI coding tools should Niobium set up automatically?
 agent: antigravity
 status: decided
+built: yes
 files:
   - core/src/installer.rs
   - ui/src/screens/Setup.tsx

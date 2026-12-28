@@ -4,6 +4,7 @@ id: 20261226-2301-old-done-tasks-r6yd
 title: What should happen to old finished tasks?
 agent: claude-code
 status: decided
+built: yes
 choice: "Delete Done tasks; tasks that wait for a check or are not started stay"
 decided_by: human
 files:

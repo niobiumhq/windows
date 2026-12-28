@@ -4,6 +4,7 @@ id: 20261226-1507-decisions-into-tasks-m2xq
 title: What should happen right after you answer a decision card?
 agent: antigravity
 status: decided
+built: yes
 files:
   - core/src/project.rs
   - ui/src/screens/Home.tsx

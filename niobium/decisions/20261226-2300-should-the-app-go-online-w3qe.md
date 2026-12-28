@@ -1,29 +1,30 @@
 ---
 niobium: 1
 id: 20261226-2300-should-the-app-go-online-w3qe
-title: Should Niobium itself go online at all?
-agent: claude-code
-status: open
+title: Jak ma działać synchronizacja z GitHubem?
+agent: claude
+status: decided
+built: yes
 files:
   - core/src/api.rs
   - ui/src/lib/store.ts
+choice: "Automatyczna w apce, i automatyczna agentowa: W apce automatycznie po zmianach w notatkach, decyzjach, planach itd. lokalnie w apce automatycznie jest wysyłana do repo projektu bez kodu projektu. Natomiast gdy agenci zmieniają kod aplikacji lub pliki Niobium to tworzą sami commit gdzie u użytkownika sama pobiera się najnowsza wersja."
+decided_by: human
+decided: 2026-12-27
 ---
 ## Why it matters
-Earlier you picked a Sync button. Today you wrote "no network access in the app". The app now does more than either: it syncs by itself, on by default, and sends your whole branch, not only notes. A sync that hits a conflict leaves your code half-merged and says nothing.
+Synchronizacja przez GitHub to kluczowa funkcja: dzięki niej notatki są takie same na każdym komputerze. Dziś jest włączona automatycznie i potrafi zostawić kod w połowie scalony po konflikcie. Wysyła całą gałąź, nie tylko notatki. Poprawka: wcześniejsza wersja tej karty pisała, że chciałeś apki bez sieci. To nieprawda. Zakaz wpisał agent przy zakładaniu projektu.
 
 ## Options
-### No, remove Sync
-Good: the app never goes online. Nothing leaves your PC because of a click in Niobium. Your agents already pull and push.
-Bad: notes reach your other computer only when an agent (or you) pushes.
-### A Sync button, only when I click
-Good: one click to get and send notes. It can be made safe: stop before a conflict and say so.
-Bad: the app talks to the internet, and it sends every saved commit on the branch, code included.
-### Keep automatic sync
-Good: nothing to press.
-Bad: code leaves your PC without you asking. A conflict can happen while you are not looking.
+### Automatyczna i bezpieczna
+Good: nic nie klikasz, a apka zatrzymuje się zawsze, gdy nie da się pobrać bez konfliktu.
+Bad: commity z tej gałęzi wychodzą na GitHub same.
+### Tylko przycisk, też bezpieczna
+Good: nic nie wychodzi bez Twojego kliknięcia.
+Bad: łatwo zapomnieć i drugi komputer ma stare notatki.
 
 ## Recommendation
-Remove Sync. It matches what you wrote today, and it is the only option that cannot break your code.
+Automatyczna i bezpieczna, z widocznym stanem i możliwością wyłączenia.
 
 ## In plain words
-Either Niobium stays a notebook that never calls anyone, or it gets a post button. Today it posts your letters by itself.
+Listonosz chodzi sam, ale nigdy nie zostawia paczki rozerwanej na progu.

@@ -4,6 +4,7 @@ id: 20261226-1505-polish-and-english-ui-p4rk
 title: Should Niobium speak Polish as well as English?
 agent: antigravity
 status: decided
+built: yes
 files:
   - ui/src/lib/text.ts
   - ui/src/screens/Settings.tsx

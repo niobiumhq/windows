@@ -4,6 +4,7 @@ id: 20261226-1510-all-projects-hub-v3dn
 title: Should the welcome screen show what is waiting across all your projects?
 agent: antigravity
 status: decided
+built: yes
 files:
   - core/src/api.rs
   - ui/src/screens/Setup.tsx

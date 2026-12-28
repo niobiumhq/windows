@@ -1,0 +1,277 @@
+/* ---------------------------------------------------------------- controls */
+.btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 99px;
+  background: var(--fill);
+  font-weight: 560;
+  white-space: nowrap;
+}
+.btn:hover {
+  background: var(--fill-2);
+}
+.btn.big {
+  height: 46px;
+  padding: 0 24px;
+  font-size: 16px;
+}
+.btn.small {
+  height: 30px;
+  padding: 0 13px;
+  font-size: 13.5px;
+}
+.btn.quiet {
+  background: none;
+}
+.btn.quiet:hover {
+  background: var(--fill);
+}
+.btn.accent {
+  background: var(--blue-fill);
+  color: #fff;
+}
+.btn.ok {
+  background: var(--ok);
+  color: var(--on-ok);
+}
+.btn.bad {
+  background: var(--red-fill);
+  color: #fff;
+}
+.btn:is(.accent, .ok, .bad):hover {
+  filter: brightness(1.07);
+}
+.btn.red, .pop button.bad {
+  color: var(--red);
+}
+.btn:disabled {
+  opacity: 0.4;
+  filter: none;
+}
+.copy-size {
+  display: inline-flex;
+  gap: 7px;
+  visibility: hidden;
+}
+.copy-face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+.icon-btn {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  flex: none;
+  color: var(--ink-2);
+}
+.icon-btn:hover {
+  background: var(--fill);
+  color: var(--ink);
+}
+.seg {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 99px;
+  background: var(--fill);
+  flex: none;
+}
+.seg button {
+  position: relative;
+  height: 30px;
+  padding: 0 15px;
+  border-radius: 99px;
+  font-size: 14px;
+  font-weight: 520;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.seg button[aria-checked="true"] {
+  color: var(--ink);
+}
+.seg button span {
+  position: relative;
+}
+.switch {
+  display: flex;
+  align-items: center;
+  width: 46px;
+  height: 28px;
+  padding: 2px;
+  border-radius: 14px;
+  background: var(--fill-2);
+  flex: none;
+  transition: background 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.switch i {
+  display: block;
+  width: 24px;
+  height: 24px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+  will-change: transform;
+}
+.switch[aria-checked="true"] {
+  background: #34c759;
+}
+:root[data-theme="dark"] .switch[aria-checked="true"] {
+  background: #30d158;
+}
+.switch:disabled {
+  opacity: 0.4;
+}
+.field {
+  display: block;
+  width: 100%;
+  padding: 11px 15px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--fill);
+  cursor: text;
+  user-select: text;
+}
+textarea.field {
+  resize: none;
+  field-sizing: content;
+  min-height: 74px;
+}
+.field:focus {
+  outline: 3px solid color-mix(in srgb, var(--blue-fill) 55%, transparent);
+  outline-offset: -1px;
+}
+.picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.pick {
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 16px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.pick:hover {
+  background: var(--fill);
+}
+.pick[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--bg);
+  box-shadow: none;
+}
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.menu {
+  position: relative;
+}
+.pop {
+  position: absolute;
+  z-index: 30;
+  padding: 6px;
+  border-radius: 18px;
+  display: grid;
+}
+.pop button {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 12px;
+  font-weight: 480;
+}
+.pop button:hover, .pop button:focus-visible {
+  background: var(--fill);
+}
+.pop hr {
+  width: calc(100% - 24px);
+  height: 1px;
+  margin: 5px 12px;
+  border: 0;
+  background: var(--line);
+}
+span.pop {
+  display: block;
+  width: 270px;
+  background: var(--card);
+  font-weight: 400;
+}
+
+/* The family of signs. */
+.mark {
+  color: var(--ink-3);
+}
+.mark.ink {
+  color: var(--ink);
+}
+.mark.ok, .status.ok {
+  color: var(--green);
+}
+.mark.wait, .status.wait {
+  color: var(--orange);
+}
+.mark.accent, .status.accent {
+  color: var(--blue);
+}
+.status {
+  font-size: 13px;
+  font-weight: 560;
+  white-space: nowrap;
+}
+.status.bad {
+  color: var(--red);
+}
+.status.off {
+  color: var(--ink-3);
+}
+
+/* Plain panels for things that need attention inside a page. */
+.slip {
+  padding: 16px 18px;
+  border-radius: 18px;
+  background: var(--fill);
+}
+.slip > * + *, .plan > * + * {
+  margin-top: 12px;
+}
+.slip.wait {
+  background: color-mix(in srgb, var(--orange) 11%, transparent);
+}
+.slip.bad {
+  background: color-mix(in srgb, var(--redline) 11%, transparent);
+}
+.slip h4 {
+  font-weight: 620;
+  margin-bottom: 3px;
+}
+.names {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+}
+.names .mono {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.names span:not(.mono) {
+  color: var(--ink-3);
+}
+.names.mono li {
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+

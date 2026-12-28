@@ -17,17 +17,24 @@ export type State = {
   away: string[];
   screen: Screen;
   memory: "decisions" | "graveyard" | "rules" | "thoughts";
-  share: "passport" | "film";
   detail: Detail | null;
   palette: boolean;
   thought: boolean;
   /** Flying through the project's past. */
   travel: boolean;
+  /** Going through everything that waits, one step at a time. */
+  checkin: boolean;
+  sync: Sync;
+  /** A question to answer before something is taken away. */
+  ask: { title: string; text: string; yes: string; run: () => void } | null;
   toasts: Toast[];
   fatal: ApiError | null;
 };
 
 export const DEFAULTS: Settings = { theme: "system", motion: "system", profiles: [], quick: false, pruneDays: 14, notify: false, launchTool: "", minimizeToTray: true, autoSync: true };
+
+/** The last attempt to get the newest version, so it is never silent. */
+export type Sync = { at?: number; error?: string; busy?: boolean };
 
 let state: State = {
   boot: null,
@@ -38,11 +45,13 @@ let state: State = {
   away: [],
   screen: "home",
   memory: "decisions",
-  share: "passport",
   detail: null,
   palette: false,
   thought: false,
   travel: false,
+  checkin: false,
+  sync: {},
+  ask: null,
   toasts: [],
   fatal: null,
 };
@@ -96,7 +105,7 @@ export async function openProject(path: string) {
     set({ setup: path }); // The open project stays, for "Not now".
     return;
   }
-  set({ setup: null, snap: r.snapshot, away: r.away, audit: null, screen: "home", detail: null, palette: false });
+  set({ setup: null, snap: r.snapshot, away: r.away, audit: null, screen: "home", detail: null, palette: false, checkin: false });
   void refreshBoot();
   void refreshAudit();
   if (state.settings.pruneDays > 0) {
@@ -104,25 +113,20 @@ export async function openProject(path: string) {
       if (n > 0) void refresh();
     }).catch(() => {});
   }
-  if (state.settings.autoSync && r.snapshot.git.available) {
-    scheduleAutoSync(path);
-  }
+  set({ sync: {} });
+  if (state.settings.autoSync && r.snapshot.git.upstream) void getNewest(path);
 }
 
-let syncTimer: ReturnType<typeof setTimeout> | undefined;
-let syncInFlight = false;
-function scheduleAutoSync(path: string, delay = 1200) {
-  clearTimeout(syncTimer);
-  syncTimer = setTimeout(() => {
-    if (syncInFlight || !state.settings.autoSync || state.snap?.root !== path) return;
-    syncInFlight = true;
-    void call("git_sync", { path })
-      .then(() => refresh())
-      .catch(() => {})
-      .finally(() => {
-        syncInFlight = false;
-      });
-  }, delay);
+export async function getNewest(path: string) {
+  if (state.sync.busy) return;
+  set({ sync: { ...state.sync, busy: true } });
+  try {
+    const r = await call<{ updated: boolean }>("get_newest", { path });
+    set({ sync: { at: Date.now() } });
+    if (r.updated) await refresh();
+  } catch (e) {
+    set({ sync: { at: state.sync.at, error: asError(e).message } });
+  }
 }
 
 export async function refreshBoot() {
@@ -224,10 +228,7 @@ export async function act(cmd: string, args: Record<string, unknown>, done?: str
         : undefined;
       toast(done, "ok", { undo });
     }
-    if (state.settings.autoSync && state.snap?.git.available) {
-      scheduleAutoSync(path, 2500);
-    }
-    return receipt ?? { token: "", in_history: true };
+    return receipt ?? { token: "" };
   } catch (e) {
     complain(e);
     void refresh();
@@ -248,6 +249,14 @@ function shellFailed(e: unknown) {
   if (asError(e).code === "shortcut") saveSettings({ quick: false });
 }
 
-export const go = (screen: Screen) => set({ screen, detail: null, palette: false });
+export const go = (screen: Screen) => set({ screen, detail: null, palette: false, checkin: false });
 export const open = (id: string, from = "x", intent?: Detail["intent"]) => set({ detail: { id, from, intent }, palette: false });
 export const entry = (s: Snapshot | null, id: string): Entry | undefined => s?.entries.find((e) => e.id === id);
+
+/** Removing a choice or a failed idea changes what agents do, so those ask first. */
+export function remove(e: Entry, done: string) {
+  const run = () => void act("delete_entry", { id: e.id }, done);
+  const lost = e.kind === "decision" && e.status !== "open" ? "Agents will stop following this choice." : e.kind === "attempt" ? "Agents may try this failed idea again." : "";
+  if (lost) set({ ask: { title: `Remove “${e.title}”?`, text: `${lost} You can bring it back from Settings.`, yes: "Remove", run } });
+  else run();
+}
