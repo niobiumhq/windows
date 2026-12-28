@@ -179,7 +179,10 @@ function OneScreenSetup({ info, reload }: { info: Inspect; reload: () => Promise
         </div>
 
         <div>
-          <button type="button" className="link" aria-expanded={more} onClick={() => setMore(!more)}>{more ? t("Hide extra options") : t("Red lines, first task, and history options")}</button>
+          <button type="button" className="row-link" aria-expanded={more} onClick={() => setMore(!more)}>
+            <span className="grow">{more ? t("Hide extra options") : t("Red lines, first task, and history options")}</span>
+            <motion.span animate={{ rotate: more ? 90 : 0 }} transition={spring.quick}><ChevronRight size={16} strokeWidth={1.75} aria-hidden /></motion.span>
+          </button>
           <Fold open={more}>
             <div className="setup-extra">
               <div className="form">

@@ -97,6 +97,18 @@ test("a task added on Plan is saved and still there after a reload", async () =>
   await expect(page.locator(".task-row b", { hasText: "Print the garden" })).toHaveCount(1);
 });
 
+test("a chosen size makes the whole app bigger", async () => {
+  const width = () => page.evaluate(() => window.innerWidth);
+  await places().last().click();
+  const size = page.getByRole("combobox", { name: "Size" });
+  await size.selectOption("100");
+  await page.waitForTimeout(500);
+  const before = await width();
+  await size.selectOption("125");
+  await expect.poll(async () => Math.abs((await width()) - before / 1.25)).toBeLessThan(3);
+  await size.selectOption("auto");
+});
+
 test("the language can be changed, and agents are told", async () => {
   await places().last().click();
   await page.getByRole("combobox", { name: "Language" }).selectOption("pl");

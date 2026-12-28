@@ -244,8 +244,14 @@
   font: 400 var(--t-2) var(--sans);
   color: var(--ink-3);
 }
-.side .slip, .side .suggest {
+.side .slip {
   margin-top: var(--s-3);
+}
+.side .suggest {
+  margin-top: var(--s-5);
+}
+.suggest .hint {
+  margin-top: var(--s-2);
 }
 .suggest {
   color: var(--ink-2);

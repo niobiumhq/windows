@@ -119,6 +119,8 @@ export type Settings = {
   pruneDays: number;
   notify: boolean;
   launchTool: string;
+  /** "auto" or a percentage. Only the Windows app can draw itself larger. */
+  scale: string;
   minimizeToTray: boolean;
   autoSync: boolean;
   /** Unset or "system" follows Windows. */
