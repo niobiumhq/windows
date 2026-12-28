@@ -28,3 +28,12 @@ fn a_chosen_picture_wins_and_can_be_taken_back() {
     niobium_core::icon::choose(r, None).unwrap();
     assert!(find(r).unwrap().starts_with("data:image/png"));
 }
+
+#[test]
+fn an_icon_is_only_ever_handed_over_as_a_picture() {
+    let d = tempfile::tempdir().unwrap();
+    let r = d.path();
+    std::fs::write(r.join("icon.svg"), "<svg><script>alert(1)</script></svg>").unwrap();
+    // As data for an <img>, where nothing inside an SVG runs.
+    assert!(find(r).unwrap().starts_with("data:image/svg+xml;base64,"));
+}

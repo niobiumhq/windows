@@ -113,7 +113,9 @@ export async function openProject(path: string) {
   tellLanguage(path, false);
   if (state.settings.pruneDays > 0) {
     void call<number>("prune_done", { path, days: state.settings.pruneDays }).then((n) => {
-      if (n > 0) void refresh();
+      if (n <= 0) return;
+      toast(tn(n, "Removed {n} finished task. You can bring it back in Settings.", "Removed {n} finished tasks. You can bring them back in Settings."), "plain");
+      void refresh();
     }).catch(() => {});
   }
   set({ sync: {} });
@@ -125,9 +127,12 @@ export async function getNewest(path: string) {
   set({ sync: { ...state.sync, busy: true } });
   try {
     const r = await call<{ updated: boolean }>("get_newest", { path });
+    // The person may have opened another project meanwhile.
+    if (state.snap?.root !== path) return void set({ sync: {} });
     set({ sync: { at: Date.now() } });
     if (r.updated) await refresh();
   } catch (e) {
+    if (state.snap?.root !== path) return void set({ sync: {} });
     set({ sync: { at: state.sync.at, error: asError(e).message } });
   }
 }

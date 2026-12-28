@@ -22,7 +22,7 @@ Invoke-Check "Rust has no warnings" { cargo clippy --workspace --all-targets -- 
 Invoke-Check "Core tests" { cargo test -p niobium-core }
 Invoke-Check "Bridge for the browser tests" { cargo build --release -p niobium-bridge }
 Push-Location ui
-if (-not (Test-Path node_modules)) { npm ci }
+if (-not (Test-Path node_modules)) { Invoke-Check "Interface libraries install" { npm ci } }
 Invoke-Check "Interface builds" { npm run build }
 Invoke-Check "Unit tests" { npm test }
 Invoke-Check "Every screen and button in a browser" { npm run e2e }
@@ -45,4 +45,5 @@ if (-not $Quick) {
 }
 
 $results | Format-Table -AutoSize | Out-String | Write-Host
+if ($results.Result -like "skipped*") { Write-Host "Not everything was checked: see the skipped lines above." -ForegroundColor Yellow }
 if ($results.Result -contains "FAILED") { exit 1 }

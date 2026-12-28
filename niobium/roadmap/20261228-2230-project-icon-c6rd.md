@@ -2,7 +2,7 @@
 niobium: 1
 id: 20261228-2230-project-icon-c6rd
 title: W lewym górnym rogu jest ikona projektu zamiast logo Niobium
-status: todo
+status: needs-check
 size: S
 type: ui
 order: 1
