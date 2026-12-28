@@ -3,7 +3,7 @@ import { ArrowRight, ArrowUpRight, Check, ChevronLeft, ChevronRight, ClipboardCh
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { call, isDesktop } from "../lib/api";
 import { arrive, spring } from "../lib/motion";
-import { act, complain, get, getNewest, go, open, refresh, set, toast, useStore } from "../lib/store";
+import { act, checkUpdates, complain, get, getNewest, go, open, refresh, set, toast, useStore } from "../lib/store";
 import { fromCore, msg, t, tn } from "../lib/i18n";
 import { agentName, ago, nextTask, options, part, plan, SIZE, steps, typeName, waiting } from "../lib/text";
 import type { Audit, Entry, Snapshot } from "../lib/types";
@@ -329,26 +329,29 @@ function First() {
   );
 }
 
-/** Whether this computer and the server have the same version. Quiet, unless something went wrong. */
+/** Whether this computer and the server have the same version. Quiet, unless updates are waiting or something went wrong. */
 function Newest({ snap }: { snap: Snapshot }) {
   const sync = useStore((s) => s.sync);
   const branch = snap.git.branch;
   const ahead = snap.git.ahead ?? 0;
+  const behind = snap.git.behind ?? 0;
   const alone = [
     fromCore(sync.error ?? ""),
+    behind > 0 ? tn(behind, "{n} newer update available on the server", "{n} newer updates available on the server") : "",
     ahead > 0 ? tn(ahead, "{n} change only on this computer until your agent sends it", "{n} changes only on this computer until your agent sends them") : "",
     snap.git.remote && branch && !snap.git.upstream ? t("This branch is not connected to a server") : "",
   ].filter(Boolean);
   const calm = [
-    sync.error ? "" : sync.busy ? t("Getting the newest version…") : sync.at ? t("Newest version checked {when}", { when: ago(new Date(sync.at).toISOString()) }) : "",
+    sync.error ? "" : sync.busy ? t("Getting the newest version…") : sync.checking ? t("Checking for updates…") : sync.at ? t("Newest version checked {when}", { when: ago(new Date(sync.at).toISOString()) }) : "",
     branch && !["main", "master"].includes(branch) ? t("This is a side branch ({branch}), not the main one", { branch }) : "",
   ].filter(Boolean);
-  if (!alone.length && !calm.length) return null;
+  if (!alone.length && !calm.length && !snap.git.upstream) return null;
   return (
     <footer className="newest">
       <p>{alone.length > 0 && <b>{alone.join(". ")}</b>}{alone.length > 0 && calm.length > 0 && ". "}{calm.join(". ")}</p>
       {sync.error && <CopyButton size="small" tone="" label={t("Ask your agent")} text={() => Promise.resolve(`Niobium could not get the newest version of this project: ${sync.error} Please bring this branch up to date without losing any local work, including the notes in niobium/.`)} />}
-      {snap.git.upstream && <Button size="small" tone="quiet" icon={RefreshCw} disabled={sync.busy} onClick={() => void getNewest(snap.root)}>{t("Get newest")}</Button>}
+      {snap.git.upstream && behind > 0 && <Button size="small" tone="accent" icon={RefreshCw} disabled={sync.busy} onClick={() => void getNewest(snap.root)}>{t("Get newest")}</Button>}
+      {snap.git.upstream && behind === 0 && <Button size="small" tone="quiet" icon={RefreshCw} disabled={sync.busy || sync.checking} onClick={() => void checkUpdates(snap.root, false)}>{t("Check for updates")}</Button>}
     </footer>
   );
 }

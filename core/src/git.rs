@@ -44,6 +44,8 @@ pub struct GitStatus {
     pub branch: Option<String>,
     /// Local commits not yet pushed to upstream (offline ref check).
     pub ahead: usize,
+    /// Commits on upstream not yet merged locally (offline ref check).
+    pub behind: usize,
     /// The branch follows one on a server, so there is something to get.
     pub upstream: bool,
     /// The project knows a server at all.
@@ -124,7 +126,7 @@ impl Git {
     }
 
     pub fn status(&self) -> Result<GitStatus> {
-        let (branch, ahead) = self.local_sync_status();
+        let (branch, ahead, behind) = self.local_sync_status();
         let upstream = branch.as_deref().and_then(|n| self.repo.find_branch(n, git2::BranchType::Local).ok()).is_some_and(|b| b.upstream().is_ok());
         Ok(GitStatus {
             available: true,
@@ -134,29 +136,30 @@ impl Git {
             notes_private: self.notes_ignored(),
             branch,
             ahead,
+            behind,
             upstream,
             remote: self.repo.remotes().is_ok_and(|r| !r.is_empty()),
         })
     }
 
     /// Reads local Git refs only (never touches the network).
-    fn local_sync_status(&self) -> (Option<String>, usize) {
-        let Ok(head) = self.repo.head() else { return (None, 0) };
+    fn local_sync_status(&self) -> (Option<String>, usize, usize) {
+        let Ok(head) = self.repo.head() else { return (None, 0, 0) };
         if !head.is_branch() {
-            return (None, 0);
+            return (None, 0, 0);
         }
         let name: Option<String> = head.shorthand().ok().map(String::from);
-        let ahead = name
+        let (ahead, behind) = name
             .as_deref()
             .and_then(|n| self.repo.find_branch(n, git2::BranchType::Local).ok())
             .and_then(|b| b.upstream().ok())
             .and_then(|up| {
                 let local_oid = head.target()?;
                 let up_oid = up.get().target()?;
-                self.repo.graph_ahead_behind(local_oid, up_oid).ok().map(|(a, _)| a)
+                self.repo.graph_ahead_behind(local_oid, up_oid).ok()
             })
-            .unwrap_or(0);
-        (name, ahead)
+            .unwrap_or((0, 0));
+        (name, ahead, behind)
     }
 
     pub fn notes_ignored(&self) -> bool {

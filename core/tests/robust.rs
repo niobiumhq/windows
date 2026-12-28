@@ -55,3 +55,37 @@ fn broken_entries_do_not_stop_the_project_from_opening() {
     w.ok("snapshot", json!({}));
     w.ok("audit", json!({}));
 }
+
+#[test]
+fn check_updates_detects_behind_without_merging() {
+    let w = World::ready();
+    let remote_dir = tempfile::tempdir().unwrap();
+    let other_dir = tempfile::tempdir().unwrap();
+    let git = |dir: &std::path::Path, args: &[&str]| {
+        let out = std::process::Command::new("git").args(args).current_dir(dir).output().unwrap();
+        assert!(out.status.success(), "git {args:?} failed: {}", String::from_utf8_lossy(&out.stderr));
+    };
+    git(remote_dir.path(), &["init", "--bare", "-b", "main"]);
+    git(&w.root, &["remote", "add", "origin", remote_dir.path().to_str().unwrap()]);
+    git(&w.root, &["push", "-u", "origin", "HEAD:main"]);
+
+    git(other_dir.path(), &["clone", remote_dir.path().to_str().unwrap(), "."]);
+    git(other_dir.path(), &["config", "user.name", "Other"]);
+    git(other_dir.path(), &["config", "user.email", "other@example.com"]);
+    std::fs::write(other_dir.path().join("remote-file.txt"), "hello from server\n").unwrap();
+    git(other_dir.path(), &["add", "remote-file.txt"]);
+    git(other_dir.path(), &["commit", "-m", "Remote update"]);
+    git(other_dir.path(), &["push"]);
+
+    let checked = w.ok("check_updates", json!({}));
+    assert_eq!(checked["behind"], 1, "check_updates should report 1 commit behind");
+    assert!(!w.root.join("remote-file.txt").exists(), "check_updates must never merge automatically");
+    let snap = w.ok("snapshot", json!({}));
+    assert_eq!(snap["git"]["behind"], 1);
+
+    let pulled = w.ok("get_newest", json!({}));
+    assert_eq!(pulled["updated"], true);
+    assert!(w.root.join("remote-file.txt").exists(), "get_newest pulls after explicit action");
+    let snap2 = w.ok("snapshot", json!({}));
+    assert_eq!(snap2["git"]["behind"], 0);
+}

@@ -23,7 +23,7 @@ export type Entry = {
 };
 export type Rule = { text: string; paths: string[] };
 export type Guard = { path: string; what: "rules" | "instructions"; before: string; after: string };
-export type GitStatus = { available: boolean; has_commits: boolean; unsaved: string[]; busy: string | null; notes_private: boolean; branch?: string | null; ahead?: number; upstream?: boolean; remote?: boolean };
+export type GitStatus = { available: boolean; has_commits: boolean; unsaved: string[]; busy: string | null; notes_private: boolean; branch?: string | null; ahead?: number; behind?: number; upstream?: boolean; remote?: boolean };
 export type Snapshot = {
   root: string;
   name: string;
@@ -124,7 +124,6 @@ export type Settings = {
   /** "auto" or a percentage. Only the Windows app can draw itself larger. */
   scale: string;
   minimizeToTray: boolean;
-  autoSync: boolean;
   /** Unset or "system" follows Windows. */
   language?: string;
 };
