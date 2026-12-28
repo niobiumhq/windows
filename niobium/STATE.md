@@ -1,26 +1,26 @@
 ---
-niobium: 1
 project: Niobium
 about: A Windows app that keeps an AI-coded project's memory in plain files and helps a person check, undo and understand the work.
-updated: 2026-12-27
+updated: 2026-12-28
 agent: claude-code
-next: 20261227-1750-stage-9-tidy-the-repository-t9tk
+next: 20261228-1749-try-installer-on-windows-t4in
+niobium: 1
 ---
 ## Where we are
-The app now speaks English, Polish, German and Spanish, following the language of Windows. This is on the branch `claude/languages`, in a pull request that is not merged yet. The new look and the clean-up stages are in `main`. All of it waits for your check.
+Niobium jest gotowe do etapu produkcyjnego: wygląd, porządki i cztery języki są w `main` i sprawdzone przez Ciebie. Czeka jedna zmiana: agenci piszą w Twoim języku, a pamięć projektu jest po polsku.
 
-All tests pass on this computer. Both changes were tested in a browser, not in the desktop window. The installer, 150% scaling and Narrator were not tested. No native speaker has checked the German and Spanish. Still on v0.1.0; nothing has been published.
+Nic nie zostało jeszcze wydane, wersja to nadal 0.1.0. Instalatora, okien na pulpicie, skalowania 150% i Narratora nie sprawdzono. Niemieckiego i hiszpańskiego nie czytał rodzimy użytkownik.
 
 ## What is next
-Another agent reviews and merges the pull request. Then try the app in your language and mark what works.
+Sprawdzić instalator na czystym Windowsie, potem dwie drobne poprawki ekranów, a na końcu wydanie (tylko za Twoją zgodą).
 
 ## Watch out
-- New text in the app needs Polish, German and Spanish in `ui/src/lib/lang/`. `npm test` fails when one is missing. Text for agents stays English.
-- Your clicks stay only on this computer until an agent commits them.
-- The browser tests need `cargo build --release -p niobium-bridge` first. It also builds their practice project.
-- The look follows `DESIGN.md`. `npm test` in `ui` fails when a colour or size is typed outside `ui/src/styles/tokens.css`.
-- `core` does everything with files and Git, `ui` is what people see, `app` is only the window around them.
-- Undo and setup touch people's projects. Change `core/src/undo.rs` and `core/src/installer.rs` only together with a test.
-- Commit messages with `[ci windows]` build the installer on GitHub. While the repository is private, that uses up your GitHub Actions minutes.
-- At every switch between agents, follow the handover rule in `AGENTS.md`.
-- Left from the plan: the folded tool list in Setup and a plain summary on the trust screen.
+- Pisz wpisy w języku z `niobium/LANGUAGE.md`. Nagłówki sekcji i pola zostają po angielsku.
+- Twoje kliknięcia są tylko na tym komputerze, dopóki agent ich nie zacommituje.
+- Testy w przeglądarce wymagają najpierw `cargo build --release -p niobium-bridge`. Jeden z nich raz przekroczył czas połączenia.
+- Nowy tekst w aplikacji potrzebuje polskiego, niemieckiego i hiszpańskiego w `ui/src/lib/lang/`. `npm test` to sprawdza.
+- Wygląd trzyma się `DESIGN.md`.
+- `core` robi wszystko z plikami i Gitem, `ui` to to, co widać, `app` to okno wokół.
+- Cofanie i konfiguracja dotykają cudzych projektów. `core/src/undo.rs` i `core/src/installer.rs` zmieniaj tylko razem z testem.
+- Commit z `[ci windows]` buduje instalator na GitHubie i zużywa minuty Actions.
+- Przy każdej zmianie agenta obowiązuje zasada przekazania z `AGENTS.md`.

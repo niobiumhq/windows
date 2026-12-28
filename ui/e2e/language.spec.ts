@@ -15,6 +15,7 @@ test("speaks the language of Windows, and another one when asked", async ({ lab,
   await page.getByRole("button", { name: "Ustawienia" }).click();
   await page.getByRole("combobox", { name: "Język" }).selectOption("de");
   await expect(page.getByRole("heading", { name: "Einstellungen" })).toBeVisible();
+  await expect.poll(() => lab.read("niobium/LANGUAGE.md")).toBe("Deutsch\n");
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("lang", "de");
   await expect(page.getByRole("heading", { name: "Wo waren wir stehen geblieben?" })).toBeVisible();

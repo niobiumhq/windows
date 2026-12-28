@@ -13,7 +13,7 @@ decided_by: human
 decided: 2026-12-27
 ---
 ## Why it matters
-Synchronizacja przez GitHub to kluczowa funkcja: dzięki niej notatki są takie same na każdym komputerze. Dziś jest włączona automatycznie i potrafi zostawić kod w połowie scalony po konflikcie. Wysyła całą gałąź, nie tylko notatki. Poprawka: wcześniejsza wersja tej karty pisała, że chciałeś apki bez sieci. To nieprawda. Zakaz wpisał agent przy zakładaniu projektu.
+Synchronizacja przez GitHub to kluczowa funkcja: dzięki niej notatki są takie same na każdym komputerze. Dziś jest włączona automatycznie i potrafi zostawić kod w połowie scalony po konflikcie. Wysyła całą gałąź, nie tylko notatki. Wcześniej wybrałeś przycisk „Sync” i zgodę na synchronizację samego Gita, bez śledzenia i chmury. Ta karta łączy tamte dwie (kto wysyła notatki, czerwona linia o sieci).
 
 ## Options
 ### Automatyczna i bezpieczna

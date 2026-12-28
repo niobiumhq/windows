@@ -1,28 +1,28 @@
 ---
 niobium: 1
 id: 20261226-1717-fewer-home-nudges-q2vh
-title: Should Home show fewer extra reminders?
+title: Czy Start ma pokazywać mniej przypomnień?
 agent: claude
 status: decided
 files:
   - ui/src/screens/Home.tsx
-choice: Only warnings that protect you
+choice: Tylko ostrzeżenia, które Cię chronią
 decided_by: human
 decided: 2026-12-26
 ---
 ## Why it matters
-Besides your three piles, Home can warn about missing notes, old tests, crossed red lines and more. Too many and you stop reading them.
+Poza trzema stosami Start ostrzega o wielu rzeczach. Za dużo i przestajesz czytać.
 
 ## Options
-### Only warnings that protect you
-Good: red lines and passwords stay on Home; the rest moves to History.
-Bad: you may notice missing notes later.
-### Keep them all
-Good: nothing is missed.
-Bad: Home gets crowded.
+### Tylko ostrzeżenia, które Cię chronią
+Good: czerwone linie i hasła zostają, reszta idzie do Historii.
+Bad: brakujące notatki zauważysz później.
+### Zostaw wszystkie
+Good: nic nie umknie.
+Bad: Start robi się tłoczny.
 
 ## Recommendation
-Judge it after using the app on your own project for a few days.
+Oceń po kilku dniach używania na własnym projekcie.
 
 ## In plain words
-Home would interrupt you only when something could be harmful.
+Start przerywa tylko wtedy, gdy coś może zaszkodzić.

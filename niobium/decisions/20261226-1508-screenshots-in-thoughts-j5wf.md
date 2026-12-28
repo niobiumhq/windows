@@ -1,7 +1,7 @@
 ---
 niobium: 1
 id: 20261226-1508-screenshots-in-thoughts-j5wf
-title: Should you be able to paste a screenshot into a thought or a "Doesn't work" report?
+title: Czy można wkleić zrzut ekranu do myśli albo zgłoszenia „Nie działa”?
 agent: antigravity
 status: decided
 built: yes
@@ -10,23 +10,23 @@ files:
   - ui/src/parts/Answer.tsx
   - ui/src/parts/Overlays.tsx
   - ui/src/screens/Quick.tsx
-choice: Allow pasting screenshots with Ctrl+V
+choice: Wklejanie zrzutów przez Ctrl+V
 decided_by: human
 decided: 2026-12-26
 ---
 ## Why it matters
-When something looks broken on screen, pasting a quick screenshot is much faster and clearer for an AI agent than trying to describe the layout bug in words.
+Zrzut pokazuje agentowi błąd w wyglądzie szybciej i dokładniej niż opis.
 
 ## Options
-### Allow pasting screenshots with Ctrl+V
-Good: take a snip, press Ctrl+V in "Doesn't work" or Ctrl+Alt+N, and the next agent sees the exact problem.
-Bad: saves extra image files inside `niobium/proof/` that grow the project folder slightly.
-### Keep thoughts and bug reports text-only
-Good: smallest possible project history and zero risk of accidentally pasting private screen content.
-Bad: describing visual glitches in plain text takes longer and agents sometimes misunderstand.
+### Wklejanie zrzutów przez Ctrl+V
+Good: agent widzi dokładnie to, co Ty.
+Bad: w `niobium/proof/` przybywa obrazków.
+### Tylko tekst
+Good: mała historia projektu i żadnego ryzyka wklejenia czegoś prywatnego.
+Bad: błędy wyglądu trudno opisać słowami.
 
 ## Recommendation
-Allow pasting screenshots with Ctrl+V, with a clear preview and a one-click remove button before you send.
+Ctrl+V z podglądem i przyciskiem usuwania.
 
 ## In plain words
-You would be able to paste a picture of a broken screen straight into a note for the next agent, just like in a chat app.
+Wklejasz obrazek zepsutego ekranu do notatki dla agenta, jak w komunikatorze.

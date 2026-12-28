@@ -374,3 +374,20 @@ fn the_app_adds_no_commit_for_a_click() {
     w.ok("edit_task", json!({ "id": "t1", "status": "done" }));
     assert_eq!(w.commits(), before);
 }
+
+#[test]
+fn agents_learn_the_language_the_person_reads() {
+    let w = World::ready();
+    let file = "niobium/LANGUAGE.md";
+    // English is what agents write anyway, so nothing is added for it.
+    w.ok("set_language", json!({ "language": "English", "chosen": false }));
+    assert!(!w.has(file));
+    w.ok("set_language", json!({ "language": "Polski", "chosen": false }));
+    assert_eq!(w.read(file), "Polski\n");
+    // Another computer in another language does not overwrite it by itself.
+    w.ok("set_language", json!({ "language": "Deutsch", "chosen": false }));
+    assert_eq!(w.read(file), "Polski\n");
+    w.ok("set_language", json!({ "language": "Deutsch", "chosen": true }));
+    assert_eq!(w.read(file), "Deutsch\n");
+    assert_eq!(w.err("set_language", json!({ "language": "x\ny", "chosen": true })).code, "bad-request");
+}

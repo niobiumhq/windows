@@ -1,32 +1,35 @@
 ---
 niobium: 1
 id: 20261226-2301-old-done-tasks-r6yd
-title: What should happen to old finished tasks?
+title: Co robić ze starymi zrobionymi zadaniami?
 agent: claude-code
 status: decided
 built: yes
-choice: "Delete Done tasks; tasks that wait for a check or are not started stay"
+choice: Kasuj zadania Done, a niesprawdzone i niezaczęte zostaw
 decided_by: human
 files:
   - core/src/project.rs
   - ui/src/screens/Settings.tsx
 ---
 ## Why it matters
-You asked for done tasks to be cleaned up after a while. Today the app deletes their files by itself when you open a project, including some you never confirmed. You also asked agents never to delete entries.
+Prosiłeś o sprzątanie zrobionych zadań. Aplikacja kasowała też te, których nie potwierdziłeś.
 
 ## Options
-### Hide them, keep the files
-Good: the Plan stays short and nothing is ever lost. No surprise commits.
-Bad: the niobium folder keeps growing (a task file is under 1 KB).
-### Delete only ones I confirmed, after I press a button
-Good: the folder stays small, and you see it happen.
-Bad: the story of a finished task is gone from the folder (history still has it).
+### Kasuj zadania Done, a niesprawdzone i niezaczęte zostaw
+Good: Plan i folder pozostają krótkie.
+Bad: historia skończonego zadania znika z folderu (zostaje w Gicie).
+### Ukrywaj, ale zachowuj pliki
+Good: nic nie ginie.
+Bad: folder niobium rośnie.
+### Kasuj tylko po naciśnięciu przycisku
+Good: widzisz, co się dzieje.
+Bad: trzeba pamiętać o klikaniu.
 
 ## Recommendation
-Hide them. A short list is what you wanted, and hiding gives that with no risk.
+Ukrywaj zamiast kasować.
 
 ## In plain words
-Put finished tasks in a drawer, or throw them away.
+Zrobione zadania do kosza czy do szuflady.
 
 ## Why this one
-The human's words, in chat: "Ma kasować zadania Done, te które wymagają sprawdzenia lub nie są zaczęte mają wisieć."
+Twoje słowa: „Ma kasować zadania Done, te które wymagają sprawdzenia lub nie są zaczęte mają wisieć.”

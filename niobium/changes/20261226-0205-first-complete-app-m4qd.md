@@ -1,11 +1,10 @@
 ---
 niobium: 1
 id: 20261226-0205-first-complete-app-m4qd
-title: The first complete version of the app
-task: 20261226-0200-build-version-one-t8wn
 agent: claude-code
 size: L
 type: ui
+title: "Pierwsza wersja Niobium: piętnaście funkcji, ikona i nazwa"
 status: works
 proof:
   - niobium/proof/20261226-0205-first-complete-app-m4qd/home-light.webp
@@ -14,20 +13,24 @@ proof:
   - niobium/proof/20261226-0205-first-complete-app-m4qd/film.webp
   - niobium/proof/20261226-0205-first-complete-app-m4qd/tests.txt
   - niobium/proof/20261226-0205-first-complete-app-m4qd/windows.txt
-checked: 2026-12-26T21:20
+  - niobium/proof/20261226-1425-second-pair-of-eyes-k9mx/tests.txt
+  - niobium/proof/20261226-1345-safe-handoff-between-agents-h7mn/tests.txt
+  - niobium/proof/20261226-1514-niobium-brand-icons-b7kq/icon-preview.png
+  - niobium/proof/20261226-1730-name-niobium-r8vd/tests.txt
+checked: 2026-12-26T21:25
 ---
 ## What changed
-All fifteen features of version 1 are there, from checking a change to saving a build film.
+Powstała pierwsza pełna wersja aplikacji: sprawdzanie zmian, cofanie, czerwone linie, pamięć, plan i film z budowy. Drugi agent przejrzał ją świeżym okiem i naprawił błędy przy cofaniu, ukrywaniu haseł i zakładaniu projektu. Aplikacja dostała własną ikonę i nazwę „Niobium”, a zasada przekazywania pracy między agentami została spisana.
+
+Połączone wpisy: `20261226-0205-first-complete-app-m4qd`, `20261226-1425-second-pair-of-eyes-k9mx`, `20261226-1345-safe-handoff-between-agents-h7mn`, `20261226-1514-niobium-brand-icons-b7kq`, `20261226-1730-name-niobium-r8vd`. Pełne wersje są w historii Gita.
 
 ## How to check
-1. Open the app and click "Try the sample". A small project called Habit Garden opens with something to check.
-2. Click "Works". A green tick appears and the next change moves up.
-3. Go to History, open "Every habit is now a growing plant" and choose Undo. The app shows which files change before it does anything.
-4. Go to Share, then Film, and click Play. The project grows like a crystal.
-5. Open one of your own projects. Setup shows every line it would add.
+1. Otwórz własny projekt. Konfiguracja pokazuje każdą linię, którą doda.
+2. Sprawdź zmianę i kliknij „Działa”. Pojawia się zielony znak.
+3. Otwórz zmianę w Historii i wybierz cofnięcie. Aplikacja najpierw pokazuje, które pliki się zmienią.
 
 ## Why
-One place to answer "where did we leave off?" makes it possible to switch between AI tools without explaining the project again.
+Jedno miejsce, które odpowiada na pytanie „na czym skończyliśmy?”, pozwala zmieniać narzędzia AI bez tłumaczenia projektu od nowa.
 
 ## In plain words
-The app reads and writes small text files in your project. It uses Git, a program that remembers every version of your files, to take a change back without losing the newer ones.
+Aplikacja czyta i zapisuje małe pliki tekstowe w projekcie, a Git pamięta każdą wersję, więc jedną zmianę można wycofać bez utraty nowszych.

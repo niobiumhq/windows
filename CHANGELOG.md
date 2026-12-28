@@ -6,6 +6,7 @@ Dates are year-month-day. Versions follow [semantic versioning](https://semver.o
 
 The first preview.
 
+- **Agents write in your language**: the language from Settings is noted in `niobium/LANGUAGE.md`, and agents write their entries in it.
 - **Four languages**: English, Polish, German and Spanish. The app follows the language of Windows, and Settings lets you choose another. What you and your agents write stays as written.
 - **Set up** a project on one screen. Every line that gets added is shown first, and any line can be left out.
 - **Home** answers one question: where did we leave off? Check, Decide and Next step stand side by side with their numbers, and the open one is answered right there. A line below shows the whole project: what works, what waits, what was tested and then changed, and what is planned.

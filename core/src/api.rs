@@ -238,6 +238,7 @@ pub fn handle(app: &App, cmd: &str, args: &Value) -> Result<Value> {
         }
         "decide" => ok(app.decide(&a.root()?, &a.s("id"), &a.s("choice"), &a.s("why"))?),
         "reopen_decision" => ok(app.reopen_decision(&a.root()?, &a.s("id"))?),
+        "set_language" => ok(app.set_language(&a.root()?, &a.s("language"), a.b("chosen"))?),
         "add_note" => ok(app.add_note(&a.root()?, &a.s("text"), &a.s("about"))?),
         "add_task" => ok(app.add_task(&a.root()?, &a.s("title"), &a.s("detail"), &a.s("size"), &a.s("type"), a.b("first"))?),
         "edit_task" => ok(app.edit_task(&a.root()?, &a.s("id"), a.opt("title"), a.opt("size"), a.opt("type"), a.opt("status"))?),

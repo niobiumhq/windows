@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { fromCore, resolve, setLang, t, tn } from "./i18n";
+import { fromCore, NAMES, resolve, setLang, t, tn } from "./i18n";
 import { asError, call, isDesktop } from "./api";
 import type { ApiError, Audit, Boot, Entry, Receipt, Settings, Snapshot } from "./types";
 
@@ -109,6 +109,7 @@ export async function openProject(path: string) {
   set({ setup: null, snap: r.snapshot, away: r.away, audit: null, screen: "home", detail: null, palette: false, checkin: false });
   void refreshBoot();
   void refreshAudit();
+  tellLanguage(path, false);
   if (state.settings.pruneDays > 0) {
     void call<number>("prune_done", { path, days: state.settings.pruneDays }).then((n) => {
       if (n > 0) void refresh();
@@ -242,6 +243,13 @@ export function saveSettings(p: Partial<Settings>) {
   set({ settings });
   call("save_settings", { settings }).catch(complain);
   if (isDesktop) call("shell_settings", { settings, words: shellWords(settings) }).catch(shellFailed);
+  if ("language" in p && state.snap) tellLanguage(state.snap.root, true);
+}
+
+/** Agents write their notes in the language the person reads. */
+function tellLanguage(path: string, chosen: boolean) {
+  const name = NAMES[resolve(state.settings.language)];
+  void call("set_language", { path, language: name, chosen }).catch(complain);
 }
 
 function shellWords(s: Settings) {

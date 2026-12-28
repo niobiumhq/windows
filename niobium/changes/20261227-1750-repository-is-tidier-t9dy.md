@@ -1,23 +1,26 @@
 ---
 niobium: 1
 id: 20261227-1750-repository-is-tidier-t9dy
-title: Smaller files, no unused pictures in the app, and documents that are true
 agent: claude-code
 size: M
 type: text
-status: needs-check
-task: 20261227-1750-stage-9-tidy-the-repository-t9tk
+title: Porządek w repozytorium i poprawka szybkiego zamykania stron
+status: works
 proof:
   - niobium/proof/20261227-1750-repository-is-tidier-t9dy
+  - niobium/proof/20261227-1800-reopened-page-can-be-clicked-g5rc
+checked: 2026-12-28T17:32
 ---
 ## What changed
-The styles are in one file per part of the app, and project.rs is split into verdicts, plan, proof and cleanup. Brand pictures moved to docs/brand and no longer ship in the app. The old sample clean-up at start is gone. README, CONTRIBUTING, CHANGELOG, PLAN and the installer name match the app.
+Długie pliki podzielono, dokumenty opisują stan faktyczny, a grafiki marki nie trafiają już do aplikacji. Strona otwarta w chwili zamykania poprzedniej nie jest już niewidzialna.
+
+Połączone wpisy: `20261227-1750-repository-is-tidier-t9dy`, `20261227-1800-reopened-page-can-be-clicked-g5rc`. Pełne wersje są w historii Gita.
 
 ## How to check
-Open the app. It looks and works the same as after stage 8.
+1. W Historii otwórz zmianę, naciśnij Esc i od razu kliknij ją ponownie. Przyciski działają.
 
 ## Why
-Two files were very long, and some documents said things that were no longer true.
+Projekt ma być łatwy w utrzymaniu przed wydaniem.
 
 ## In plain words
-The project is easier to work in, and its documents tell the truth.
+W środku jest porządek, a na zewnątrz aplikacja działa tak samo.

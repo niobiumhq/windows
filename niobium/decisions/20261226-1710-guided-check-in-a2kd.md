@@ -1,33 +1,33 @@
 ---
 niobium: 1
 id: 20261226-1710-guided-check-in-a2kd
-title: Add a guided check-in that ends with one message to your agent?
+title: Dodać przegląd krok po kroku zakończony jedną wiadomością do agenta?
 agent: claude
 status: decided
 built: yes
 files:
   - ui/src/screens/Home.tsx
   - core/src/share.rs
-choice: A check-in walk-through
+choice: Przegląd krok po kroku
 decided_by: human
 decided: 2026-12-26
 ---
 ## Why it matters
-Eight changes wait for you. You answer them one by one, and nothing says when you are finished or what to tell the agent.
+Czeka kilka zmian naraz i nic nie mówi, kiedy skończyłeś ani co przekazać agentowi.
 
 ## Options
-### A check-in walk-through
-Good: one button goes through everything waiting, lets you add notes, and ends with a ready message to copy.
-Bad: one more screen to build.
-### Only a button after the last answer
-Good: small to build: copy the message with your failures and notes.
-Bad: no guided path through the app.
-### Keep it as it is
-Good: nothing new to learn.
-Bad: you have to remember what to tell the agent.
+### Przegląd krok po kroku
+Good: jeden przycisk prowadzi przez wszystko i na końcu daje gotową wiadomość.
+Bad: jeden ekran więcej.
+### Tylko przycisk po ostatniej odpowiedzi
+Good: mało do zbudowania.
+Bad: brak prowadzenia po aplikacji.
+### Zostaw jak jest
+Good: nic nowego do nauki.
+Bad: sam pamiętasz, co powiedzieć agentowi.
 
 ## Recommendation
-A check-in walk-through. It is the moment the app is for.
+Przegląd krok po kroku. Po to jest ta aplikacja.
 
 ## In plain words
-You check everything in one sitting and hand the result over with one click.
+Sprawdzasz wszystko za jednym posiedzeniem i oddajesz wynik jednym kliknięciem.
