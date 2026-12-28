@@ -272,3 +272,12 @@ test("a thousand entries: Home is there within a second", async ({ lab, page }) 
   await lab.go("History");
   await expect(page.getByRole("button", { name: /Thing number 999/ })).toBeVisible();
 });
+
+test("the corner shows the project's own icon", async ({ lab, page }) => {
+  await lab.sample();
+  const corner = page.locator(".project > button .mine");
+  await expect(corner).toHaveText("B");
+  lab.write("public/favicon.svg", `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><rect width="8" height="8"/></svg>`);
+  await page.reload();
+  await expect(corner).toHaveAttribute("src", /^data:image\/svg\+xml;base64,/);
+});

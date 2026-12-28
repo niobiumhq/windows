@@ -2,7 +2,7 @@
 //! bridge both call `handle`, so tests exercise exactly what ships.
 use crate::error::{Error, Result};
 use crate::project::App;
-use crate::{fsx, git::Git, installer, secrets, share};
+use crate::{fsx, git::Git, icon, installer, secrets, share};
 use base64::Engine;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
@@ -199,6 +199,7 @@ pub fn handle(app: &App, cmd: &str, args: &Value) -> Result<Value> {
             ok(json!({ "snapshot": s, "away": [] }))
         }
         "snapshot" => ok(app.snapshot(&a.root()?)?),
+        "project_icon" => ok(icon::find(&a.root()?)),
         "revision" => ok(app.revision(&a.root()?)),
         "audit" => ok(app.audit(&a.root()?)?),
         "files" => ok(app.files(&a.root()?)?),
