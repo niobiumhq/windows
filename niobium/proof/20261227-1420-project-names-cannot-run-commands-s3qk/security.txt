@@ -1,0 +1,21 @@
+Before (the old code, reproduced on 27 December, Windows 11):
+- a project called  ’; Set-Content INJECTED.txt 1; ’  made the notification script create INJECTED.txt
+- cmd /C code C:\work\R&hostname  ran hostname
+- a code.cmd or powershell.cmd lying in the project folder was run instead of the real program
+
+After:  cargo test -p niobium-core --test desktop
+test terminals_start_from_the_windows_folder_not_the_project ... ok
+test a_project_cannot_run_anything_when_its_editor_is_opened ... ok
+test a_project_name_stays_text_in_a_notification ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; 
+
+All core tests:
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; 
+test result: ok. 8 passed; 0 failed; 12 ignored; 0 measured; 0 filtered out; 
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; 
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; 
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; 
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; 
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; 
+
+A real notification with the title  Niobium test: Żółty ’sklep’ <b>  finished with exit code 0 and no errors.

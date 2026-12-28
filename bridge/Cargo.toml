@@ -8,5 +8,7 @@ description = "Development only: serves the UI in a browser on top of the real c
 
 [dependencies]
 niobium-core.workspace = true
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+git2 = { version = "0.22", default-features = false, features = ["vendored-libgit2"] }
 serde_json.workspace = true
 tiny_http = "0.12"

@@ -71,25 +71,8 @@ fn launch_agent(app: &AppHandle, args: &Value) -> Result<Value, Error> {
     }
     #[cfg(windows)]
     {
-        use std::os::windows::process::CommandExt;
-        let dir = root.to_string_lossy().to_string();
-        let spawn_cmd = |program: &str, cmd_args: &[&str]| {
-            std::process::Command::new(program)
-                .args(cmd_args)
-                .current_dir(&root)
-                .creation_flags(0x0800_0000)
-                .spawn()
-        };
-        let res = match tool {
-            "VS Code" => spawn_cmd("cmd", &["/C", "code", &dir]),
-            "Cursor" => spawn_cmd("cmd", &["/C", "cursor", &dir]),
-            "Antigravity" => spawn_cmd("cmd", &["/C", "antigravity", &dir]),
-            "Claude Code" => std::process::Command::new("cmd").args(["/C", "start", "Claude Code", "powershell", "-NoExit", "-Command", "claude"]).current_dir(&root).spawn(),
-            "Codex" => std::process::Command::new("cmd").args(["/C", "start", "Codex", "powershell", "-NoExit", "-Command", "codex"]).current_dir(&root).spawn(),
-            "Terminal" => std::process::Command::new("cmd").args(["/C", "start", "powershell", "-NoExit"]).current_dir(&root).spawn(),
-            _ => return Err(Error::new("tool", format!("Unknown tool: {tool}."))),
-        };
-        res.map_err(|_| Error::new("tool", format!("Couldn't open {tool}. Check that it is installed on this computer.")))?;
+        let mut c = niobium_core::desktop::open_tool(tool, &root)?;
+        c.spawn().map_err(|_| Error::new("tool", format!("Couldn't open {tool}. Check that it is installed on this computer.")))?;
     }
     #[cfg(not(windows))]
     {
@@ -101,21 +84,10 @@ fn launch_agent(app: &AppHandle, args: &Value) -> Result<Value, Error> {
 fn send_notification(args: &Value) -> Result<Value, Error> {
     #[cfg(windows)]
     {
-        use std::os::windows::process::CommandExt;
-        let title = args["title"].as_str().unwrap_or("Niobium").replace('\'', "''").replace('\n', " ");
-        let body = args["body"].as_str().unwrap_or("New work is waiting for your check.").replace('\'', "''").replace('\n', " ");
-        let script = format!(
-            "[Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] | Out-Null; \
-             [Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom.XmlDocument, ContentType = WindowsRuntime] | Out-Null; \
-             $xml = New-Object Windows.Data.Xml.Dom.XmlDocument; \
-             $xml.LoadXml('<toast><visual><binding template=\"ToastText02\"><text id=\"1\">{title}</text><text id=\"2\">{body}</text></binding></visual></toast>'); \
-             $toast = [Windows.UI.Notifications.ToastNotification]::new($xml); \
-             [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('Niobium').Show($toast)"
-        );
-        let _ = std::process::Command::new("powershell")
-            .args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", &script])
-            .creation_flags(0x0800_0000)
-            .spawn();
+        use niobium_core::desktop;
+        let title = args["title"].as_str().unwrap_or("Niobium");
+        let body = args["body"].as_str().unwrap_or("New work is waiting for your check.");
+        let _ = desktop::notification(title, body, desktop::SHOW).spawn();
     }
     #[cfg(not(windows))]
     {

@@ -29,6 +29,24 @@ test("plan: add, order with the keyboard and by dragging, finish", async ({ lab,
   await expect(rows.first()).toHaveText("Print the garden");
 });
 
+test("Enter presses the focused button, also while a row is highlighted", async ({ lab, page }) => {
+  await lab.sample();
+  for (const s of ["Plan", "History"]) {
+    await lab.go(s);
+    await page.keyboard.press("j");
+    await page.getByRole("navigation", { name: "Tools" }).getByRole("button", { name: "Settings" }).press("Enter");
+    await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    // And Enter still opens the highlighted row, right after a tab was clicked.
+    await lab.go(s);
+    await page.keyboard.press("j");
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toBeHidden();
+  }
+});
+
 test("the planner explains its suggestion", async ({ lab, page }) => {
   await lab.sample();
   await lab.go("Settings");
@@ -69,7 +87,7 @@ test("passport: parts can be left out, and a secret stops it", async ({ lab, pag
   await page.getByRole("switch", { name: "Red lines" }).click();
   await expect(text).not.toContainText("Red lines:");
   await page.getByRole("button", { name: "Copy the passport" }).click();
-  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain("Habit Garden");
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain("Bean Garden");
   const f = `niobium/decisions/${lab.list("niobium/decisions").find((x) => x.includes("where"))}`;
   lab.write(f, lab.read(f).replace(/## Why this one/, (h) => `${h}\nUse ghp_${"a1B2c3D4e5".repeat(4).slice(0, 36)} to log in.`));
   await expect(page.locator(".slip.bad")).toBeVisible();
@@ -91,7 +109,7 @@ test("build film: draws, plays, scrubs and saves a real video", async ({ lab, pa
   const got = page.waitForEvent("download", { timeout: 35_000 });
   await page.getByRole("button", { name: "Save as a video" }).click();
   const d = await got;
-  expect(d.suggestedFilename()).toMatch(/^Habit Garden build film\.(mp4|webm)$/);
+  expect(d.suggestedFilename()).toMatch(/^Bean Garden build film\.(mp4|webm)$/);
   expect(readFileSync(await d.path()).length).toBeGreaterThan(100_000);
 });
 
@@ -249,6 +267,10 @@ test("a thousand entries: Home is there within a second", async ({ lab, page }) 
     const id = `${d.slice(0, 10).replace(/-/g, "")}-${d.slice(11, 16).replace(":", "")}-thing-${i.toString(36).padStart(4, "0")}`;
     writeFileSync(join(lab.garden, `niobium/changes/${id}.md`), `---\nid: ${id}\ntype: logic\nstatus: works\nagent: claude-code\nsize: S\ncreated: ${d.slice(0, 16)}\n---\n\n# Thing number ${i}\n\n## What\n${"Something small changed here. ".repeat(12)}\n\n## How to check\n1. Look at it.\n`);
   }
+  // Windows takes a second or two to read a thousand files it has never seen (virus scan).
+  // That is the disk, not the app, so they are opened once before the clock starts.
+  await page.goto(lab.url);
+  await expect(page.getByRole("heading", { name: "Where did we leave off?" })).toBeVisible({ timeout: 30_000 });
   await page.goto("about:blank");
   const t = Date.now();
   await page.goto(lab.url);

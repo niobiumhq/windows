@@ -138,7 +138,7 @@ test("work an agent writes while the app is open appears by itself", async ({ la
   lab.write("extra.js", "1\n");
   lab.git(["add", "extra.js"]);
   lab.git(["commit", "-qm", "Sneaky change"]);
-  await lab.go("Home");
+  await lab.go("History");
   await expect(page.getByText("1 change has no notes")).toBeVisible();
   await expect(page.getByText(/Sneaky change/)).toBeVisible();
 });

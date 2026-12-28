@@ -5,6 +5,9 @@ use serde::Serialize;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
+/// History keeps every version for good, so bigger files stay out of it.
+pub const TOO_LARGE: u64 = 50_000_000;
+
 pub struct Git {
     pub repo: Repository,
     /// Where the project sits inside the repository: `""` or `"apps/web/"`.
@@ -102,9 +105,13 @@ impl Git {
     pub fn busy(&self) -> Option<String> {
         let what = match self.repo.state() {
             RepositoryState::Clean => {
-                return self.repo.path().join("index.lock").exists().then(|| {
-                    "An agent is saving its work right now. Try again in a moment.".to_string()
-                })
+                if self.repo.path().join("index.lock").exists() {
+                    return Some("An agent is saving its work right now. Try again in a moment.".to_string());
+                }
+                // A commit made here belongs to no branch, and is lost on the way back to one.
+                return self.repo.head_detached().unwrap_or(false).then(|| {
+                    "The project is showing an older point in its history instead of a branch, so anything saved now could get lost. Ask your agent to switch back to a branch first.".to_string()
+                });
             }
             RepositoryState::Merge => "joining two versions",
             RepositoryState::Rebase | RepositoryState::RebaseInteractive | RepositoryState::RebaseMerge => "rearranging history",

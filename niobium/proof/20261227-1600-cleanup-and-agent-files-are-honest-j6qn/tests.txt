@@ -1,0 +1,21 @@
+Seven tests with the fixes taken out:
+test instructions_added_after_approval_are_shown_and_can_be_taken_out ... FAILED
+test cleanup_never_removes_a_task_only_an_agent_called_done ... FAILED
+test every_instruction_file_is_watched ... FAILED
+test a_task_stays_open_while_another_change_for_it_waits ... FAILED
+test doesnt_work_reopens_every_task_of_the_change ... FAILED
+test repair_keeps_the_chosen_tools_and_restore_brings_a_whole_cursor_file_back ... FAILED
+test uninstall_takes_out_everything_install_put_in ... FAILED
+test result: FAILED. 16 passed; 7 failed; 4 ignored; 0 measured; 0 filtered out; 
+
+After:  cargo test -p niobium-core
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; 
+test result: ok. 23 passed; 0 failed; 4 ignored; 0 measured; 0 filtered out; 
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; 
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; 
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; 
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; 
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; 
+Still parked: F1 (sync), F9, F10, F11.
+
+Browser tests: 29 of 29 passed. No screen changed, so there are no screenshots.

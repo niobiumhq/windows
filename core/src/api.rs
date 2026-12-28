@@ -2,7 +2,7 @@
 //! bridge both call `handle`, so tests exercise exactly what ships.
 use crate::error::{Error, Result};
 use crate::project::App;
-use crate::{fsx, git::Git, installer, secrets, share, trust};
+use crate::{fsx, git::Git, installer, secrets, share};
 use base64::Engine;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
@@ -86,7 +86,7 @@ fn start_history(root: &Path) -> Result<Value> {
         .into_iter()
         .filter(|f| {
             let p = root.join(f);
-            let big = std::fs::metadata(&p).map(|m| m.len() > 50_000_000).unwrap_or(true);
+            let big = std::fs::metadata(&p).map(|m| m.len() > crate::git::TOO_LARGE).unwrap_or(true);
             let secret = !big && std::fs::read(&p).map(|b| !secrets::scan_bytes(&b).is_empty()).unwrap_or(false);
             if big || secret {
                 left_out.push(json!({ "file": f, "why": if big { "very large" } else { "seems to contain a password or key" } }));
@@ -168,9 +168,8 @@ pub fn handle(app: &App, cmd: &str, args: &Value) -> Result<Value> {
             if let Some(g) = Git::open(&r)? {
                 g.commit_only(&commit, "Start using Niobium\n\nNiobium-App: setup\n")?;
                 if !was_approved {
-                    let mut rec = app.record(&r);
-                    rec.since = g.head()?.map(|h| h.id().to_string());
-                    trust::save(&app.data, &r, &rec)?;
+                    let since = g.head()?.map(|h| h.id().to_string());
+                    app.change_record(&r, |rec| rec.since = since)?;
                 }
             }
             ok(json!({ "changed": x.changed, "backup": x.backup }))
@@ -186,12 +185,12 @@ pub fn handle(app: &App, cmd: &str, args: &Value) -> Result<Value> {
         }
         "uninstall" => {
             let r = a.root()?;
-            let dirty = Git::open(&r)?.map(|g| g.unsaved(false)).transpose()?.unwrap_or_default();
-            let mut rec = app.record(&r);
+            // Files the person never saved stay out of history, also ones Git has never seen.
+            let dirty = Git::open(&r)?.map(|g| g.unsaved(true)).transpose()?.unwrap_or_default();
+            let guards = app.record(&r).guards;
             let keep: Vec<String> = a.get("keep")?;
-            let x = installer::uninstall(&app.data, &r, &rec.guards, &a.s("fingerprint"), &keep)?;
-            rec.guards.retain(|p, _| !x.changed.contains(p));
-            trust::save(&app.data, &r, &rec)?;
+            let x = installer::uninstall(&app.data, &r, &guards, &a.s("fingerprint"), &keep)?;
+            app.change_record(&r, |rec| rec.guards.retain(|p, _| !x.changed.contains(p)))?;
             let commit: Vec<String> = x.changed.iter().filter(|p| !dirty.contains(p) && !Path::new(p).is_absolute() && !p.contains(".git/")).cloned().collect();
             if let Some(g) = Git::open(&r)? {
                 g.commit_only(&commit, "Remove the Niobium agent instructions\n\nNiobium-App: setup\n")?;

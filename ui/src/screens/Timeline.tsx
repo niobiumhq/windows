@@ -9,7 +9,7 @@ import type { Audit, Entry, Snapshot } from "../lib/types";
 import { Inline } from "../parts/Markdown";
 import { useProof } from "../parts/Proof";
 import { inHistory, Ribbon } from "../parts/Ribbon";
-import { Button, CopyButton, Empty, Mark, Page, Segmented, Status, useKeys } from "../parts/ui";
+import { Button, CopyButton, Empty, Mark, Page, Segmented, Status, useKeys, letGo } from "../parts/ui";
 
 type Filter = "all" | "change" | "decision" | "attempt";
 const PAGE = 60;
@@ -25,10 +25,10 @@ export function Timeline({ snap }: { snap: Snapshot }) {
   const focusedId = kb >= 0 && kb < visible.length ? visible[kb].id : null;
   const free = () => !document.querySelector("[aria-modal]");
   useKeys({
-    j: () => free() && visible.length && setKb((i) => Math.min(visible.length - 1, i + 1)),
-    ArrowDown: () => free() && visible.length && setKb((i) => Math.min(visible.length - 1, i + 1)),
-    k: () => free() && visible.length && setKb((i) => Math.max(0, i < 0 ? 0 : i - 1)),
-    ArrowUp: () => free() && visible.length && setKb((i) => Math.max(0, i < 0 ? 0 : i - 1)),
+    j: () => free() && visible.length && (letGo(), setKb((i) => Math.min(visible.length - 1, i + 1))),
+    ArrowDown: () => free() && visible.length && (letGo(), setKb((i) => Math.min(visible.length - 1, i + 1))),
+    k: () => free() && visible.length && (letGo(), setKb((i) => Math.max(0, i < 0 ? 0 : i - 1))),
+    ArrowUp: () => free() && visible.length && (letGo(), setKb((i) => Math.max(0, i < 0 ? 0 : i - 1))),
     Enter: () => free() && focusedId && open(focusedId, "time"),
   });
   const days = useMemo(() => {

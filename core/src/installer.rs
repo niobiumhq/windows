@@ -12,6 +12,11 @@ pub const SKILL: &str = include_str!("../../skill/SKILL.md");
 pub const BLOCK: &str = include_str!("../../skill/BLOCK.md");
 const FOLDER: &str = include_str!("../../skill/FOLDER.md");
 pub const SKILL_PATHS: [&str; 2] = [".claude/skills/niobium-context/SKILL.md", ".agents/skills/niobium-context/SKILL.md"];
+const CURSOR_PATH: &str = ".cursor/rules/niobium.mdc";
+/// What Cursor needs above our block. Niobium writes it, so Niobium takes it out again.
+const CURSOR_HEAD: &str = "---\ndescription: Niobium project memory\nalwaysApply: true\n---\n\n";
+/// Every file that can hold our lines. All are watched, and all are cleaned on removal.
+pub const INSTRUCTION_FILES: [&str; 7] = ["AGENTS.md", "CLAUDE.md", ".claude/CLAUDE.md", "CLAUDE.local.md", CURSOR_PATH, ".github/copilot-instructions.md", "GEMINI.md"];
 pub const RULES_HEAD: &str = "# Red lines\n\nLimits for every AI agent in this project. Only the human edits this file.\n";
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
@@ -124,6 +129,13 @@ fn find_block(text: &str) -> Result<Option<(usize, usize)>> {
 pub fn block_of(text: &str) -> Option<String> {
     let (a, b) = find_block(text).ok()??;
     Some(text[a..b].replace("\r\n", "\n"))
+}
+
+/// Puts a block back into a file that may be gone by now.
+pub fn restore_block(path: &str, now: Option<&str>, block: &str) -> Result<String> {
+    let inner = block.trim_start_matches(START).trim_end_matches(END).trim();
+    let text = with_block(now, inner)?;
+    Ok(if path == CURSOR_PATH && now.is_none() { format!("{CURSOR_HEAD}{text}") } else { text })
 }
 
 /// Adds or refreshes the block. The original's missing final line break is
@@ -356,11 +368,12 @@ pub fn plan(root: &Path, o: &Options) -> Result<Plan> {
     }
 
     for (on, path, why, prefix) in [
-        (o.cursor, ".cursor/rules/niobium.mdc", "Teaches Cursor how to use the project's memory.", Some("---\ndescription: Niobium project memory\nalwaysApply: true\n---\n\n")),
+        (o.cursor, CURSOR_PATH, "Teaches Cursor how to use the project's memory.", Some(CURSOR_HEAD)),
         (o.copilot, ".github/copilot-instructions.md", "Teaches GitHub Copilot how to use the project's memory.", None),
         (o.gemini, "GEMINI.md", "Teaches Gemini CLI how to use the project's memory.", None),
     ] {
-        if on {
+        // A file that already has our lines is kept up to date, chosen again or not.
+        if on || std::fs::read_to_string(root.join(path)).is_ok_and(|t| block_of(&t).is_some()) {
             let (text, lines) = cut(BLOCK, removed(path));
             if lines.iter().all(|l| !l.kept) {
                 continue;
@@ -534,7 +547,7 @@ pub fn uninstall_plan(root: &Path, guards: &BTreeMap<String, String>) -> Result<
         }
     }
     let mut seen = vec![];
-    for p in ["AGENTS.md", "CLAUDE.md", ".claude/CLAUDE.md", "CLAUDE.local.md", "GEMINI.md"] {
+    for p in INSTRUCTION_FILES {
         let Some(full) = actual(root, p) else { continue };
         let Ok(target) = resolve(root, &full) else { continue };
         let real = target.canonicalize()?;
@@ -554,6 +567,7 @@ pub fn uninstall_plan(root: &Path, guards: &BTreeMap<String, String>) -> Result<
         if after.as_deref() == Some(t.as_str()) {
             continue;
         }
+        let after = after.filter(|a| !(p == CURSOR_PATH && a.replace("\r\n", "\n").trim() == CURSOR_HEAD.trim()));
         let block = block_of(&t).unwrap_or_default();
         let known = guards.get(&rel).cloned().unwrap_or(format!("{START}\n{}\n{END}", BLOCK.trim_end()));
         files.push(FilePlan {
@@ -586,7 +600,7 @@ pub fn uninstall(data: &Path, root: &Path, guards: &BTreeMap<String, String>, fi
     }
     p.files.retain(|f| !keep.contains(&f.path));
     let a = commit_plan(data, root, &p)?;
-    for d in [".claude/skills/niobium-context", ".claude/skills", ".claude", ".agents/skills/niobium-context", ".agents/skills", ".agents"] {
+    for d in [".claude/skills/niobium-context", ".claude/skills", ".claude", ".agents/skills/niobium-context", ".agents/skills", ".agents", ".cursor/rules", ".cursor", ".github"] {
         let _ = std::fs::remove_dir(root.join(d)); // Only succeeds when empty.
     }
     Ok(a)
