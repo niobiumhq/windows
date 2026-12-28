@@ -24,12 +24,13 @@ fn a_full_round_from_agent_to_graveyard_and_back() {
     assert_eq!(t["status"], "todo");
     assert!(t["sections"].to_string().contains("What went wrong"));
     w.clean();
-    // The next agent gets all of it in one paste.
+    // The next agent gets a lean start prompt with the task path and previous failure note, without duplicating RULES.md.
     let p = w.ok("start_prompt", json!({ "id": "t1" }));
     let p = p.as_str().unwrap();
-    for x in ["Save button", "Nothing happens", "Never touch", "Try a bigger button"] {
+    for x in ["Save button", "niobium/roadmap/", "Nothing happens", "Try a bigger button"] {
         assert!(p.contains(x), "{x} missing in:\n{p}");
     }
+    assert!(!p.contains("Never touch"), "start_prompt must not duplicate RULES.md:\n{p}");
     // It tries again and this time it works.
     w.agent_change(B, "t1", &[("src/a.txt", "better\n")]);
     w.ok("verdict", json!({ "id": B, "works": true }));
@@ -44,6 +45,33 @@ fn a_failure_without_a_task_creates_one() {
     w.ok("verdict", json!({ "id": A, "works": false }));
     let s = w.snap();
     assert_eq!(kind(&s, "task")[0]["title"], format!("Fix: Change {A}"));
+}
+
+#[test]
+fn prompts_are_localized_in_all_four_languages() {
+    let w = World::ready();
+    w.task("t1", "Save button");
+    w.agent_change(A, "t1", &[("src/a.txt", "a\n")]);
+    let pl_start = w.ok("start_prompt", json!({ "id": "t1", "lang": "pl" }));
+    assert!(pl_start.as_str().unwrap().contains("Następne zadanie"));
+    let de_start = w.ok("start_prompt", json!({ "id": "t1", "lang": "de" }));
+    assert!(de_start.as_str().unwrap().contains("Nächste Aufgabe"));
+    let es_start = w.ok("start_prompt", json!({ "id": "t1", "lang": "es" }));
+    assert!(es_start.as_str().unwrap().contains("Siguiente tarea"));
+
+    let pl_fail = w.ok("failed_prompt", json!({ "id": A, "reason": "Przycisk nie działa", "instead": "Dodaj log", "attempt_id": "att1", "lang": "pl" }));
+    let pl_fail = pl_fail.as_str().unwrap();
+    for x in ["nie działa", "Przycisk nie działa", "Dodaj log", "niobium/attempts/att1.md"] {
+        assert!(pl_fail.contains(x), "{x} missing in:\n{pl_fail}");
+    }
+
+    let pl_sync = w.ok("helper_prompt", json!({ "kind": "sync", "detail": "merge failed", "lang": "pl" }));
+    assert!(pl_sync.as_str().unwrap().contains("Zaktualizuj tę gałąź"));
+
+    let pl_pass = w.ok("passport", json!({ "parts": {}, "lang": "pl" }));
+    assert!(pl_pass.as_str().unwrap().contains("Projekt:"));
+    let es_pass = w.ok("passport", json!({ "parts": {}, "lang": "es" }));
+    assert!(es_pass.as_str().unwrap().contains("Proyecto:"));
 }
 
 #[test]

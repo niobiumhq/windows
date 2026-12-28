@@ -4,7 +4,7 @@ import { useMemo, useRef, useState } from "react";
 import { call, isDesktop } from "../lib/api";
 import { spring } from "../lib/motion";
 import { act, complain, refresh, set, toast, useStore } from "../lib/store";
-import { t, tn } from "../lib/i18n";
+import { lang, t, tn } from "../lib/i18n";
 import { agentName, ago, options, part, steps, waiting } from "../lib/text";
 import type { Entry, Snapshot } from "../lib/types";
 import { clearSteps, Sides, Steps, WentWrong } from "../parts/Answer";
@@ -87,38 +87,77 @@ function Walkthrough({ snap }: { snap: Snapshot }) {
     });
   }, [log, snap.entries]);
 
+  const code = lang();
   const handoff = useMemo(() => {
-    const lines = ["Check-in summary from Niobium:", ""];
+    const copy = {
+      en: {
+        head: "Check-in summary from Niobium:",
+        failed: "Didn't work (please fix first):",
+        instead: "try instead",
+        decided: "Decisions made:",
+        notes: "Notes for you:",
+        works: (n: number, list: string) => `Confirmed working (${n}): ${list}.`,
+        tail: "Use the niobium-context skill and continue.",
+      },
+      pl: {
+        head: "Podsumowanie przeglądu z Niobium:",
+        failed: "Nie działa (popraw najpierw):",
+        instead: "spróbuj zamiast tego",
+        decided: "Podjęte decyzje:",
+        notes: "Notatki dla Ciebie:",
+        works: (n: number, list: string) => `Potwierdzone jako działające (${n}): ${list}.`,
+        tail: "Użyj skilla niobium-context i kontynuuj.",
+      },
+      de: {
+        head: "Zusammenfassung aus Niobium:",
+        failed: "Funktioniert nicht (bitte zuerst beheben):",
+        instead: "stattdessen probieren",
+        decided: "Getroffene Entscheidungen:",
+        notes: "Notizen für dich:",
+        works: (n: number, list: string) => `Als funktionierend bestätigt (${n}): ${list}.`,
+        tail: "Nutze den Skill niobium-context und mach weiter.",
+      },
+      es: {
+        head: "Resumen del repaso en Niobium:",
+        failed: "No funciona (corrige esto primero):",
+        instead: "prueba en su lugar",
+        decided: "Decisiones tomadas:",
+        notes: "Notas para ti:",
+        works: (n: number, list: string) => `Confirmado que funciona (${n}): ${list}.`,
+        tail: "Usa el skill niobium-context y continúa.",
+      },
+    }[code];
+    const lines = [copy.head, ""];
     const failed = activeLog.filter((x) => x.kind === "failed");
     const decided = activeLog.filter((x) => x.kind === "decided");
     const notes = activeLog.filter((x) => x.kind === "note");
     const works = activeLog.filter((x) => x.kind === "works");
     if (failed.length) {
-      lines.push("Didn't work (please fix first):");
+      lines.push(copy.failed);
       for (const f of failed) {
         const why = f.detail ? `: ${f.detail}` : "";
-        const tryInstead = f.instead ? ` (try instead: ${f.instead})` : "";
+        const tryInstead = f.instead ? ` (${copy.instead}: ${f.instead})` : "";
         lines.push(`- ${f.title}${why}${tryInstead}`);
       }
       lines.push("");
     }
     if (decided.length) {
-      lines.push("Decisions made:");
+      lines.push(copy.decided);
       for (const d of decided) lines.push(`- ${d.title}: ${d.detail}`);
       lines.push("");
     }
     if (notes.length) {
-      lines.push("Notes for you:");
+      lines.push(copy.notes);
       for (const n of notes) lines.push(`- ${n.title}`);
       lines.push("");
     }
     if (works.length) {
-      lines.push(`Confirmed working (${works.length}): ${works.map((w) => w.title).join(", ")}.`);
+      lines.push(copy.works(works.length, works.map((w) => w.title).join(", ")));
       lines.push("");
     }
-    lines.push("Please read niobium/STATE.md, niobium/RULES.md, any waiting notes and new decisions, then continue.");
+    lines.push(copy.tail);
     return lines.join("\n");
-  }, [activeLog]);
+  }, [activeLog, code]);
 
   const launch = async () => {
     try {
@@ -190,7 +229,7 @@ function ChangeStep({ e, failing, setFailing, onFailed }: { e: Entry; failing: b
         <p className="hint">{agentName(e.agent)}, {ago(e.created)}</p>
         <h2 className="huge">{e.title}</h2>
         {part.what(e) && <div className="lead soft"><Markdown text={part.what(e)} /></div>}
-        {failing ? <WentWrong e={e} back={() => setFailing(false)} sent={onFailed} /> : <Steps id={e.id} list={steps(part.check(e))} />}
+        {failing ? <WentWrong e={e} promptAfter={false} back={() => setFailing(false)} sent={onFailed} /> : <Steps id={e.id} list={steps(part.check(e))} />}
       </div>
       {shot && <div className="pane"><Picture url={shot.url!} alt={t("Screenshot from the agent")} /></div>}
     </div>
