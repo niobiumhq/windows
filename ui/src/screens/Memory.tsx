@@ -24,12 +24,12 @@ export function Memory({ snap }: { snap: Snapshot }) {
   const of = (k: Entry["kind"]) => snap.entries.filter((e) => e.kind === k);
   return (
     <Page title={t("Memory")} sub={t(SUB[tab])} actions={<Segmented label={t("Show")} value={tab} onChange={(memory) => set({ memory })} options={[{ value: "decisions", label: t("Decisions") }, { value: "graveyard", label: t("Didn't work") }, { value: "rules", label: t("Red lines") }, { value: "thoughts", label: t("Thoughts") }]} />}>
-      <motion.div key={tab} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={spring.move}>
+      <div key={tab}>
         {tab === "decisions" && <Decisions all={of("decision")} />}
         {tab === "graveyard" && <Graveyard all={of("attempt")} />}
         {tab === "rules" && <Rules snap={snap} />}
         {tab === "thoughts" && <Thoughts all={of("note")} snap={snap} />}
-      </motion.div>
+      </div>
     </Page>
   );
 }
@@ -44,7 +44,7 @@ function Decisions({ all }: { all: Entry[] }) {
           <button type="button" data-from={`mem-${e.id}`} data-open={e.status === "open" || undefined} onClick={() => open(e.id, "mem")}>
             <span>{e.title}</span>
             <b>{e.fields.choice || t("Waiting for you")}</b>
-            <small>{part.chosen(e) ? <Inline text={part.chosen(e).split("\n")[0]} /> : e.status === "open" ? t("Asked by {agent}, {when}", { agent: agentName(e.agent), when: ago(e.created) }) : ago(e.created)}{builtText(e, get().snap?.entries ?? []) && ` · ${builtText(e, get().snap?.entries ?? [])}`}</small>
+            <small>{part.chosen(e) ? <Inline text={part.chosen(e).split("\n")[0]} /> : e.status === "open" ? t("Asked by {agent}, {when}", { agent: agentName(e.agent), when: ago(e.created) }) : ago(e.created)}{builtText(e, get().snap?.entries ?? []) && `, ${builtText(e, get().snap?.entries ?? [])}`}</small>
           </button>
           <IconButton label={t("Delete decision “{title}”", { title: e.title })} title={t("Delete")} icon={Trash2} className="mem-del" onClick={() => remove(e, t("Removed from the notes."))} />
         </div>

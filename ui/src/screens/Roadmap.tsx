@@ -97,7 +97,7 @@ function Add({ none }: { none: boolean }) {
       <div>
         <Plus size={20} strokeWidth={1.75} aria-hidden />
         <input placeholder={none ? tr("What should happen next?") : tr("Add to the plan")} aria-label={tr("New task")} value={title} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void add()} />
-        {title.trim() && <motion.span initial={{ opacity: 0, scale: 0.7 }} animate={{ opacity: 1, scale: 1 }} transition={spring.pop}><Button tone="accent" onClick={() => void add()}>{tr("Add")}</Button></motion.span>}
+        {title.trim() && <motion.span initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={spring.pop}><Button tone="accent" onClick={() => void add()}>{tr("Add")}</Button></motion.span>}
       </div>
       <Fold open={!!title.trim()}>
         <div className="how">
@@ -123,7 +123,7 @@ function Ring({ t }: { t: Entry }) {
   };
   return (
     <button type="button" className="tick" role="checkbox" aria-checked={on} aria-label={tr("Done: {title}", { title: t.title })} onClick={flip}>
-      <AnimatePresence initial={false}>{on && <motion.span initial={{ scale: 0.2 }} animate={{ scale: 1 }} exit={{ scale: 0.2, opacity: 0 }} transition={spring.pop}><Check size={12} strokeWidth={3} aria-hidden /></motion.span>}</AnimatePresence>
+      <AnimatePresence initial={false}>{on && <motion.span initial={{ scale: 0.88 }} animate={{ scale: 1 }} exit={{ scale: 0.88, opacity: 0 }} transition={spring.pop}><Check size={12} strokeWidth={3} aria-hidden /></motion.span>}</AnimatePresence>
     </button>
   );
 }

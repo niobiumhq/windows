@@ -83,6 +83,7 @@ export const SCREENS: Dict = {
   "This works once the project has a saved history. You can start one in Settings.": ["Zadziała, gdy projekt będzie miał zapisaną historię. Możesz ją założyć w Ustawieniach.", "Das geht, sobald das Projekt einen gespeicherten Verlauf hat. Du kannst ihn in den Einstellungen anlegen.", "Funciona cuando el proyecto tiene un historial guardado. Puedes iniciarlo en Ajustes."],
   "Find a file": ["Znajdź plik", "Datei suchen", "Buscar un archivo"],
   "Only files with notes": ["Tylko pliki z notatkami", "Nur Dateien mit Notizen", "Solo archivos con notas"],
+  "Showing first 400 of {n} files. Type to narrow down.": ["Pokazuję pierwsze 400 z {n} plików. Wpisz nazwę, żeby zawęzić.", "Zeige die ersten 400 von {n} Dateien. Tippen zum Eingrenzen.", "Mostrando los primeros 400 de {n} archivos. Escribe para filtrar."],
   "Show all files": ["Pokaż wszystkie pliki", "Alle Dateien zeigen", "Ver todos los archivos"],
   "No file has “{q}” in its name.": ["Żaden plik nie ma w nazwie „{q}”.", "Kein Dateiname enthält „{q}“.", "Ningún archivo tiene «{q}» en el nombre."],
   "Why is it like this?": ["Dlaczego tak jest?", "Warum ist das so?", "¿Por qué es así?"],

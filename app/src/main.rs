@@ -408,7 +408,11 @@ fn main() {
             // NIOBIUM_DATA gives a test its own copy of the app's data, away from the person's.
             let data = match std::env::var_os("NIOBIUM_DATA") {
                 Some(folder) => PathBuf::from(folder),
-                None => app.path().app_data_dir()?,
+                None => {
+                    let dir = app.path().app_data_dir()?;
+                    migrate_legacy_data(&dir);
+                    dir
+                }
             };
             let saved: Value = std::fs::read(data.join("settings.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or(json!({}));
             let init_lang = saved["language"].as_str().unwrap_or("en").to_string();
@@ -478,4 +482,31 @@ fn main() {
 
 async fn tokio_sleep(d: Duration) {
     let _ = tauri::async_runtime::spawn_blocking(move || std::thread::sleep(d)).await;
+}
+
+/// One-time migration from the previous app identifier so existing users keep their settings,
+/// known projects, verdicts, and semantic journals seamlessly.
+fn migrate_legacy_data(new_dir: &Path) {
+    if new_dir.exists() {
+        return;
+    }
+    let Some(parent) = new_dir.parent() else { return };
+    let old_dir = parent.join("io.github.natekk8.niobium-context");
+    if !old_dir.is_dir() {
+        return;
+    }
+    fn copy_tree(src: &Path, dst: &Path) {
+        let _ = std::fs::create_dir_all(dst);
+        let Ok(entries) = std::fs::read_dir(src) else { return };
+        for entry in entries.flatten() {
+            let from = entry.path();
+            let to = dst.join(entry.file_name());
+            if from.is_dir() {
+                copy_tree(&from, &to);
+            } else if from.is_file() {
+                let _ = std::fs::copy(&from, &to);
+            }
+        }
+    }
+    copy_tree(&old_dir, new_dir);
 }

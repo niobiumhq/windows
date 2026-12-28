@@ -7,7 +7,7 @@ default-members = ["core", "bridge"]
 version = "0.1.0"
 edition = "2021"
 license = "MIT"
-repository = "https://github.com/niobiumorg/windows"
+repository = "https://github.com/niobiumhq/windows"
 
 [workspace.dependencies]
 serde = { version = "1", features = ["derive"] }
