@@ -3,11 +3,14 @@ niobium: 1
 id: 20261226-1512-support-more-ai-tools-q7hy
 title: Which AI coding tools should Niobium set up automatically?
 agent: antigravity
-status: open
+status: decided
 files:
   - core/src/installer.rs
   - ui/src/screens/Setup.tsx
   - ui/src/screens/Settings.tsx
+choice: Auto-detect tools in the project, with checkboxes for the rest
+decided_by: human
+decided: 2026-12-26
 ---
 ## Why it matters
 Right now Setup wires up Claude Code, Codex and Antigravity. If you also try Cursor, GitHub Copilot or Gemini CLI on a project, those tools may read the lines in `AGENTS.md`, but Setup adds nothing made for them.

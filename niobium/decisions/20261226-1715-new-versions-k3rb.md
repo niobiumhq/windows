@@ -3,9 +3,12 @@ niobium: 1
 id: 20261226-1715-new-versions-k3rb
 title: How should people learn about a new version?
 agent: claude
-status: open
+status: decided
 files:
   - ui/src/screens/Settings.tsx
+choice: A button that opens the releases page
+decided_by: human
+decided: 2026-12-26
 ---
 ## Why it matters
 The app never goes online, so it cannot tell anyone that a fix is out.

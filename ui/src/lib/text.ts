@@ -141,3 +141,25 @@ export const STATUS: Record<string, string> = {
 };
 export const statusText = (e: Entry) => (e.claimed ? "Claimed, not confirmed by you" : (STATUS[e.status] ?? e.status));
 export const KIND: Record<string, string> = { change: "Change", task: "Task", decision: "Decision", attempt: "Tried", note: "Thought" };
+
+
+/** Maps raw file paths to up to 3 calm plain-words area badges for Change pages. */
+export function areaBadges(files: string[]): string[] {
+  const out: string[] = [];
+  const add = (label: string) => {
+    if (!out.includes(label) && out.length < 3) out.push(label);
+  };
+  for (const raw of files) {
+    const f = raw.replace(/\\/g, "/").toLowerCase();
+    if (f.endsWith(".css") || f.includes("styles") || f.includes("theme") || f.includes("icon")) add("Look & layout");
+    else if (f.includes("screens/") || f.includes("pages/") || f.includes("views/")) add("Screens");
+    else if (f.includes("parts/") || f.includes("components/")) add("Components");
+    else if (f.includes("test") || f.includes("spec")) add("Tests");
+    else if (f.startsWith("app/") || f.includes("tauri")) add("Desktop app");
+    else if (f.startsWith("core/") || f.includes("lib/") || f.includes("api")) add("Core logic");
+    else if (f.startsWith("skill/") || f.includes("agents")) add("Agent skill");
+    else if (f.startsWith("niobium/")) add("Project memory");
+    else add("Project files");
+  }
+  return out;
+}

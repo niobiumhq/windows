@@ -3,9 +3,12 @@ niobium: 1
 id: 20261226-1717-fewer-home-nudges-q2vh
 title: Should Home show fewer extra reminders?
 agent: claude
-status: open
+status: decided
 files:
   - ui/src/screens/Home.tsx
+choice: Only warnings that protect you
+decided_by: human
+decided: 2026-12-26
 ---
 ## Why it matters
 Besides your three piles, Home can warn about missing notes, old tests, crossed red lines and more. Too many and you stop reading them.

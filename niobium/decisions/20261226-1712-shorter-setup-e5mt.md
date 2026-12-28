@@ -3,9 +3,12 @@ niobium: 1
 id: 20261226-1712-shorter-setup-e5mt
 title: Should setting up a project be one screen?
 agent: claude
-status: open
+status: decided
 files:
   - ui/src/screens/Setup.tsx
+choice: One screen with good defaults
+decided_by: human
+decided: 2026-12-26
 ---
 ## Why it matters
 Setup asks several questions before you see anything. Someone trying the app for the first time may give up.

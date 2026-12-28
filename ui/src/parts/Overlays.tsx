@@ -2,10 +2,12 @@ import { AnimatePresence, motion } from "motion/react";
 import { ArrowUp, Check, CircleAlert, Clock, FileText, History, FolderOpen, House, Library, ListTodo, MoonStar, Settings2, Share, SquarePen, X, type LucideIcon } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { spring } from "../lib/motion";
-import { act, dropToast, go, open, saveSettings, set, useStore } from "../lib/store";
+import { act, dropToast, get, go, open, refresh, saveSettings, set, useStore } from "../lib/store";
+import { call } from "../lib/api";
 import { KIND, statusText } from "../lib/text";
 import type { Entry, Snapshot } from "../lib/types";
 import { pickProject } from "../screens/Setup";
+import { PastedPreview, usePasteImage, type PastedImage } from "./Answer";
 import { IconButton, Mark, useDialog } from "./ui";
 
 /** Every short message appears in one place: a dark shape that drops out of the bar. */
@@ -124,32 +126,48 @@ export function Composer() {
 function Write() {
   const ref = useRef<HTMLDivElement>(null);
   const [text, setText] = useState("");
+  const paste = usePasteImage();
   const close = () => set({ thought: false });
   useDialog(ref, close);
   const send = async () => {
-    if (text.trim() && (await act("add_note", { text }, "Sent. Your next agent reads it first."))) close();
+    const body = text.trim() || (paste.image ? "Screenshot attached" : "");
+    if (!body) return;
+    const r = await act("add_note", { text: body }, "Sent. Your next agent reads it first.");
+    if (r) {
+      if (paste.image && r.id) {
+        const path = get().snap?.root;
+        if (path) {
+          await call("attach_proof", { path, id: r.id, name: paste.image.name, data: paste.image.base64 }).catch(() => {});
+          await refresh();
+        }
+      }
+      paste.clear();
+      close();
+    }
   };
   return (
-    <motion.div ref={ref} role="dialog" aria-modal aria-label="A thought for the next agent" className="composer glass" initial={{ opacity: 0, scale: 0.3 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.4, transition: spring.quick }} transition={spring.move}>
+    <motion.div ref={ref} role="dialog" aria-modal aria-label="A thought for the next agent" className="composer glass" onPaste={paste.onPaste} initial={{ opacity: 0, scale: 0.3 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.4, transition: spring.quick }} transition={spring.move}>
       <h2>To the next agent</h2>
-      <ThoughtField autoFocus text={text} setText={setText} send={() => void send()} />
+      <PastedPreview image={paste.image} clear={paste.clear} />
+      <ThoughtField autoFocus text={text} setText={setText} hasImage={!!paste.image} send={() => void send()} />
     </motion.div>
   );
 }
 
-export function ThoughtField({ text, setText, send, autoFocus }: { text: string; setText: (t: string) => void; send: () => void; autoFocus?: boolean }) {
+export function ThoughtField({ text, setText, send, autoFocus, hasImage }: { text: string; setText: (t: string) => void; send: () => void; autoFocus?: boolean; hasImage?: boolean; image?: PastedImage | null }) {
+  const ready = !!text.trim() || !!hasImage;
   return (
     <div className="write">
       <textarea
         data-autofocus={autoFocus || undefined}
         rows={1}
         aria-label="Your thought"
-        placeholder="What did you notice?"
+        placeholder="What did you notice? (Ctrl+V pastes a screenshot)"
         value={text}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && (e.preventDefault(), send())}
       />
-      <motion.button type="button" aria-label="Send" disabled={!text.trim()} animate={{ scale: text.trim() ? 1 : 0.8, opacity: text.trim() ? 1 : 0.35 }} whileTap={{ scale: 0.88 }} transition={spring.pop} onClick={send}>
+      <motion.button type="button" aria-label="Send" disabled={!ready} animate={{ scale: ready ? 1 : 0.8, opacity: ready ? 1 : 0.35 }} whileTap={{ scale: 0.88 }} transition={spring.pop} onClick={send}>
         <ArrowUp size={18} strokeWidth={2.8} aria-hidden />
       </motion.button>
     </div>

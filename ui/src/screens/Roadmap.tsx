@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, Reorder, useDragControls } from "motion/react";
-import { Check, Copy, GripVertical, Plus } from "lucide-react";
+import { Check, Copy, GripVertical, Plus, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { call } from "../lib/api";
 import { spring } from "../lib/motion";
@@ -7,7 +7,7 @@ import { act, open, toast, useStore } from "../lib/store";
 import { suggest } from "../lib/planner";
 import { agentName, ago, part, plan, SIZE, typeName } from "../lib/text";
 import type { Entry, Snapshot } from "../lib/types";
-import { Button, Fold, IconButton, Mark, Moves, Page, Segmented, Status, useCopy } from "../parts/ui";
+import { Button, Fold, IconButton, Mark, Moves, Page, Segmented, Status, useCopy, useKeys } from "../parts/ui";
 import { Kinds } from "./Detail";
 
 export function Roadmap({ snap }: { snap: Snapshot }) {
@@ -15,9 +15,21 @@ export function Roadmap({ snap }: { snap: Snapshot }) {
   const now = [...p.doing, ...p.check];
   const [order, setOrder] = useState(p.todo.map((t) => t.id));
   const [all, setAll] = useState(false);
+  const [kb, setKb] = useState<number>(-1);
   const live = p.todo.map((t) => t.id).join();
   useEffect(() => setOrder(live ? live.split(",") : []), [live]);
   const byId = new Map(p.todo.map((t) => [t.id, t]));
+  const visible = [...now, ...order.map((id) => byId.get(id)).filter((x): x is Entry => !!x), ...p.done.slice(0, all ? 500 : 5)];
+  const focusedId = kb >= 0 && kb < visible.length ? visible[kb].id : null;
+  const free = () => !document.querySelector("[aria-modal]");
+  useKeys({
+    j: () => free() && visible.length && setKb((i) => Math.min(visible.length - 1, i + 1)),
+    ArrowDown: () => free() && visible.length && setKb((i) => Math.min(visible.length - 1, i + 1)),
+    k: () => free() && visible.length && setKb((i) => Math.max(0, i < 0 ? 0 : i - 1)),
+    ArrowUp: () => free() && visible.length && setKb((i) => Math.max(0, i < 0 ? 0 : i - 1)),
+    Enter: () => free() && focusedId && open(focusedId, "plan"),
+    Delete: () => free() && focusedId && void act("delete_entry", { id: focusedId }, "Removed from the plan."),
+  });
   const save = (ids: string[]) => ids.join() !== live && void act("reorder", { ids });
   const shift = (i: number, d: number) => {
     const n = [...order];
@@ -32,7 +44,7 @@ export function Roadmap({ snap }: { snap: Snapshot }) {
       {now.length > 0 && (
         <section className="part">
           <h2>Now</h2>
-          {now.map((t) => <Row key={t.id} t={t} />)}
+          {now.map((t) => <Row key={t.id} t={t} focused={t.id === focusedId} />)}
         </section>
       )}
       <section className="part">
@@ -42,7 +54,7 @@ export function Roadmap({ snap }: { snap: Snapshot }) {
             <AnimatePresence initial={false}>
               {order.map((id, i) => {
                 const t = byId.get(id);
-                return t && <Drag key={id} t={t} root={snap.root} onDrop={() => save(order)} shift={(d) => shift(i, d)} first={i === 0} last={i === order.length - 1} />;
+                return t && <Drag key={id} t={t} focused={t.id === focusedId} root={snap.root} onDrop={() => save(order)} shift={(d) => shift(i, d)} first={i === 0} last={i === order.length - 1} />;
               })}
             </AnimatePresence>
           </Reorder.Group>
@@ -52,7 +64,7 @@ export function Roadmap({ snap }: { snap: Snapshot }) {
       {p.done.length > 0 && (
         <section className="part">
           <h2>Done</h2>
-          {p.done.slice(0, all ? 500 : 5).map((t) => <Row key={t.id} t={t} />)}
+          {p.done.slice(0, all ? 500 : 5).map((t) => <Row key={t.id} t={t} focused={t.id === focusedId} />)}
           {p.done.length > 5 && !all && <button type="button" className="link" onClick={() => setAll(true)}>Show all {p.done.length}</button>}
         </section>
       )}
@@ -103,7 +115,8 @@ function Ring({ t }: { t: Entry }) {
 
 function Info({ t }: { t: Entry }) {
   const profiles = useStore((x) => x.settings.profiles);
-  const s = t.status === "todo" ? suggest(t, profiles) : null;
+  const entries = useStore((x) => x.snap?.entries ?? []);
+  const s = t.status === "todo" ? suggest(t, profiles, entries) : null;
   return (
     <span className="grow">
       <b>{t.title}</b>
@@ -114,23 +127,25 @@ function Info({ t }: { t: Entry }) {
   );
 }
 
-function Row({ t }: { t: Entry }) {
+function Row({ t, focused }: { t: Entry; focused?: boolean }) {
   return (
-    <div className="task">
-      {t.status === "done" ? <Ring t={t} /> : <Mark e={t} size={24} />}
+    <div className={`task ${focused ? "kb-focus" : ""}`}>
+      {t.status === "done" || t.status === "needs-check" ? <Ring t={t} /> : <Mark e={t} size={24} />}
       <button type="button" className="line" data-from={`plan-${t.id}`} onClick={() => open(t.id, "plan")}><Info t={t} />{(t.status !== "done" || t.claimed) && <Status entry={t} />}</button>
+      <IconButton label={`Delete “${t.title}”`} title="Delete task" icon={Trash2} size={16} className="row-del" onClick={() => void act("delete_entry", { id: t.id }, "Removed from the plan.")} />
     </div>
   );
 }
 
-function Drag({ t, root, onDrop, shift, first, last }: { t: Entry; root: string; onDrop: () => void; shift: (d: number) => void; first: boolean; last: boolean }) {
+function Drag({ t, focused, root, onDrop, shift, first, last }: { t: Entry; focused?: boolean; root: string; onDrop: () => void; shift: (d: number) => void; first: boolean; last: boolean }) {
   const controls = useDragControls();
   const [copied, copy] = useCopy(() => call<string>("start_prompt", { path: root, id: t.id }).catch((x) => (toast(x.message, "bad"), "")), () => toast("Start prompt copied. Paste it into your agent.", "plain"));
   return (
-    <Reorder.Item value={t.id} dragListener={false} dragControls={controls} onDragEnd={onDrop} className="task task-row" style={{ borderRadius: 14 }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} whileDrag={{ scale: 1.02, boxShadow: "0 18px 40px -12px rgba(0,0,0,.32)", backgroundColor: "var(--card)", zIndex: 3 }} transition={spring.move}>
+    <Reorder.Item value={t.id} dragListener={false} dragControls={controls} onDragEnd={onDrop} className={`task task-row ${focused ? "kb-focus" : ""}`} style={{ borderRadius: 14 }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} whileDrag={{ scale: 1.02, boxShadow: "0 18px 40px -12px rgba(0,0,0,.32)", backgroundColor: "var(--card)", zIndex: 3 }} transition={spring.move}>
       <Ring t={t} />
       <button type="button" className="line" data-from={`plan-${t.id}`} onClick={() => open(t.id, "plan")}><Info t={t} /></button>
       <IconButton label={`Copy the start prompt for “${t.title}”`} title="Copy start prompt" icon={copied ? Check : Copy} size={17} className={first ? "stay" : ""} onClick={() => void copy()} />
+      <IconButton label={`Delete “${t.title}”`} title="Delete task" icon={Trash2} size={16} className="row-del" onClick={() => void act("delete_entry", { id: t.id }, "Removed from the plan.")} />
       <span className="grip" title="Drag to change the order" onPointerDown={(e) => controls.start(e)}><GripVertical size={17} aria-hidden /></span>
       <Moves first={first} last={last} onUp={() => shift(-1)} onDown={() => shift(1)} name={t.title} />
     </Reorder.Item>

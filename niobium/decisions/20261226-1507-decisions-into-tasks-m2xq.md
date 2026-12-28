@@ -3,12 +3,15 @@ niobium: 1
 id: 20261226-1507-decisions-into-tasks-m2xq
 title: What should happen right after you answer a decision card?
 agent: antigravity
-status: open
+status: decided
 files:
   - core/src/project.rs
   - ui/src/screens/Home.tsx
   - ui/src/screens/Detail.tsx
   - skill/SKILL.md
+choice: Agents treat every new decision as waiting work
+decided_by: human
+decided: 2026-12-26
 ---
 ## Why it matters
 When you pick a new feature or direction on a decision card, today it is only saved in Memory. Nothing puts it onto the Plan for the next agent unless you type a task by hand.

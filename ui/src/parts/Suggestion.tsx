@@ -5,7 +5,8 @@ import type { Entry } from "../lib/types";
 /** The model planner's advice, always with its reason. */
 export function SuggestionLine({ task, full }: { task: Entry; full?: boolean }) {
   const profiles = useStore((s) => s.settings.profiles);
-  const s = suggest(task, profiles);
+  const entries = useStore((s) => s.snap?.entries ?? []);
+  const s = suggest(task, profiles, entries);
   if (!s) return <p className="suggest"><button type="button" className="link" onClick={() => go("settings")}>Which AI should do this?</button>{full && " Say which tools you use, and Niobium suggests one for each task."}</p>;
   const name = [s.profile.name, s.profile.model].filter(Boolean).join(", ");
   return (

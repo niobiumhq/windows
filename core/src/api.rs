@@ -2,7 +2,7 @@
 //! bridge both call `handle`, so tests exercise exactly what ships.
 use crate::error::{Error, Result};
 use crate::project::App;
-use crate::{fsx, git::Git, installer, sample, secrets, share, trust};
+use crate::{fsx, git::Git, installer, secrets, share, trust};
 use base64::Engine;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
@@ -102,7 +102,21 @@ pub fn handle(app: &App, cmd: &str, args: &Value) -> Result<Value> {
     let a = Args(args);
     match cmd {
         "boot" => {
-            let projects: Vec<Value> = known(app).iter().map(|p| json!({ "root": p.root, "name": p.name, "opened": p.opened, "exists": Path::new(&p.root).is_dir() })).collect();
+            // Remove any legacy Habit Garden sample entries and folder.
+            let samples_dir = app.data.join("samples");
+            if samples_dir.is_dir() {
+                let _ = std::fs::remove_dir_all(&samples_dir);
+            }
+            let mut k = known(app);
+            let before = k.len();
+            k.retain(|p| {
+                let low = p.root.to_lowercase().replace('\\', "/");
+                !(low.contains("/samples/habit garden") || p.name.starts_with("Habit Garden"))
+            });
+            if k.len() != before {
+                let _ = fsx::write_atomic(&known_file(app), &serde_json::to_vec_pretty(&k).unwrap());
+            }
+            let projects: Vec<Value> = k.iter().map(|p| json!({ "root": p.root, "name": p.name, "opened": p.opened, "exists": Path::new(&p.root).is_dir() })).collect();
             let settings: Value = std::fs::read(app.data.join("settings.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or(json!({}));
             ok(json!({ "projects": projects, "settings": settings, "version": env!("CARGO_PKG_VERSION"), "os": std::env::consts::OS }))
         }
@@ -120,7 +134,6 @@ pub fn handle(app: &App, cmd: &str, args: &Value) -> Result<Value> {
             fsx::write_atomic(&known_file(app), &serde_json::to_vec_pretty(&k).unwrap())?;
             ok(true)
         }
-        "sample" => ok(sample::create(app)?.to_string_lossy()),
 
         // Onboarding
         "inspect" => {
@@ -134,6 +147,7 @@ pub fn handle(app: &App, cmd: &str, args: &Value) -> Result<Value> {
                 "has_git": g.is_some(), "git": s.git,
                 "git_program": installer::git_program(),
                 "about": share::guess_about(&r),
+                "detected_tools": installer::detect_tools(&r),
             }))
         }
         "start_history" => start_history(&a.root()?),
@@ -240,6 +254,7 @@ pub fn handle(app: &App, cmd: &str, args: &Value) -> Result<Value> {
         "edit_task" => ok(app.edit_task(&a.root()?, &a.s("id"), a.opt("title"), a.opt("size"), a.opt("type"), a.opt("status"))?),
         "reorder" => ok(app.reorder(&a.root()?, &a.get::<Vec<String>>("ids")?)?),
         "delete_entry" => ok(app.delete_entry(&a.root()?, &a.s("id"))?),
+        "prune_done" => ok(app.prune_done(&a.root()?, args["days"].as_i64().unwrap_or(14))?),
         "set_rules" => ok(app.set_rules(&a.root()?, &a.get::<Vec<String>>("rules")?)?),
         "attach_proof" => {
             let b = base64::engine::general_purpose::STANDARD.decode(a.s("data")).map_err(|_| Error::new("bad-request", "That file didn't arrive in one piece."))?;
@@ -269,6 +284,34 @@ pub fn handle(app: &App, cmd: &str, args: &Value) -> Result<Value> {
             ok(true)
         }
         "hide_secret" => ok(app.hide_secret(&a.root()?, &a.s("id"))?),
+        "git_sync" => {
+            let r = a.root()?;
+            let mut pull = std::process::Command::new("git");
+            pull.args(["pull", "--no-rebase", "--no-edit"]).current_dir(&r);
+            #[cfg(windows)]
+            {
+                use std::os::windows::process::CommandExt;
+                pull.creation_flags(0x0800_0000);
+            }
+            let out = pull.output().map_err(|e| Error::new("git", format!("Couldn't run Git: {e}")))?;
+            if !out.status.success() {
+                let msg = String::from_utf8_lossy(&out.stderr).trim().to_string();
+                return Err(Error::new("git", if msg.is_empty() { "Couldn't pull updates from Git.".into() } else { msg }));
+            }
+            let mut push = std::process::Command::new("git");
+            push.args(["push"]).current_dir(&r);
+            #[cfg(windows)]
+            {
+                use std::os::windows::process::CommandExt;
+                push.creation_flags(0x0800_0000);
+            }
+            let out2 = push.output().map_err(|e| Error::new("git", format!("Couldn't run Git: {e}")))?;
+            if !out2.status.success() {
+                let msg = String::from_utf8_lossy(&out2.stderr).trim().to_string();
+                return Err(Error::new("git", if msg.is_empty() { "Couldn't send your notes with Git.".into() } else { msg }));
+            }
+            ok(true)
+        }
 
         // Sharing
         "passport" => ok(app.passport(&a.root()?, &a.get("parts")?)?),

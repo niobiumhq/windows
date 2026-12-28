@@ -1,4 +1,4 @@
-import { AnimatePresence, motion, useReducedMotionConfig } from "motion/react";
+import { motion, useReducedMotionConfig } from "motion/react";
 import { Check, ChevronRight, Minus, Undo2, X } from "lucide-react";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { asError, call, isDesktop } from "../lib/api";
@@ -8,6 +8,7 @@ import { ago, plural } from "../lib/text";
 import type { ApiError, FilePlan, InstallOptions, InstallPlan, Inspect, Review } from "../lib/types";
 import { Button, CopyButton, Fold, IconButton, Switch } from "../parts/ui";
 import { COMMON_RULES } from "./Memory";
+import { useResolvedDark } from "./Settings";
 
 export async function pickProject() {
   try {
@@ -18,18 +19,10 @@ export async function pickProject() {
   }
 }
 
-export async function openSample() {
-  try {
-    await openProject(await call<string>("sample"));
-  } catch (e) {
-    complain(e);
-  }
-}
-
-/** The three strokes of the sign, drawn like handwriting: what was, why, what comes next. */
+/** Theme-aware Niobium 3-plate Monolith N mark: light style in Light Mode, bright titanium in Dark Mode. */
 export function Sign({ size = 200, done }: { size?: number; done?: boolean }) {
   const calm = useReducedMotionConfig();
-  const draw = (delay: number, duration: number) => ({ initial: { pathLength: calm || done ? 1 : 0 }, animate: { pathLength: 1 }, transition: { duration, delay, ease: [0.45, 0, 0.2, 1] as const } });
+  const isDark = useResolvedDark();
   const ref = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     if (calm) return;
@@ -42,26 +35,25 @@ export function Sign({ size = 200, done }: { size?: number; done?: boolean }) {
   }, [calm]);
   return (
     <span className="sign" ref={ref} aria-hidden>
-      <motion.i initial={{ opacity: done || calm ? 0.4 : 0, scale: done || calm ? 1 : 0.6 }} animate={{ opacity: 0.4, scale: 1 }} transition={{ duration: 0.9, delay: 0.85 }} />
-    <svg width={size} height={size} viewBox="220 170 584 684" fill="none" strokeWidth="128" strokeLinecap="round" aria-hidden>
-      <defs>
-        <linearGradient id="sa" x1="300" y1="250" x2="420" y2="790" gradientUnits="userSpaceOnUse"><stop stopColor="#57d3c6" /><stop offset=".55" stopColor="#3b8ff3" /><stop offset="1" stopColor="#2f4fe0" /></linearGradient>
-        <linearGradient id="sb" x1="330" y1="280" x2="700" y2="760" gradientUnits="userSpaceOnUse"><stop stopColor="#4a7dfb" /><stop offset=".5" stopColor="#9a5ae0" /><stop offset="1" stopColor="#e0559b" /></linearGradient>
-        <linearGradient id="sc" x1="700" y1="240" x2="700" y2="790" gradientUnits="userSpaceOnUse"><stop stopColor="#ffc765" /><stop offset=".6" stopColor="#f78a5c" /><stop offset="1" stopColor="#e0559b" /></linearGradient>
-      </defs>
-      <motion.path stroke="url(#sa)" d="M330 726V298" {...draw(0.1, 0.4)} />
-      <motion.path stroke="url(#sc)" d="M694 726V298" {...draw(0.86, 0.4)} />
-      <motion.path stroke="url(#sb)" d="M330 298l364 428" {...draw(0.46, 0.44)} />
-    </svg>
+      <motion.i initial={{ opacity: done || calm ? 0.35 : 0, scale: done || calm ? 1 : 0.7 }} animate={{ opacity: 0.35, scale: 1 }} transition={spring.move} />
+      <motion.img
+        src={isDark ? "/icon.svg" : "/icon-light.svg"}
+        alt=""
+        width={size}
+        height={size}
+        initial={calm || done ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.88 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={spring.open}
+        style={{ borderRadius: Math.round(size * 0.22), position: "relative" }}
+      />
     </span>
   );
 }
 
 export function Welcome() {
   const boot = useStore((s) => s.boot);
-  const [busy, setBusy] = useState(false);
   const known = boot?.projects ?? [];
-  const wait = (i: number) => (known.length ? arrive(i) : { ...arrive(i), transition: { ...spring.move, delay: 1 + i * 0.07 } });
+  const wait = (i: number) => (known.length ? arrive(i) : { ...arrive(i), transition: { ...spring.move, delay: 0.7 + i * 0.06 } });
   return (
     <main className="alone center">
       <div className="flow">
@@ -69,7 +61,6 @@ export function Welcome() {
         <motion.h1 className="huge" {...wait(0)}>Your project remembers</motion.h1>
         <motion.p className="lead" {...wait(1)}>What changed, why, and what comes next. Kept inside your project, so any AI agent can pick up where the last one stopped.</motion.p>
         <motion.div className="acts" {...wait(2)}>
-          <Button size="big" disabled={busy} onClick={() => (setBusy(true), void openSample().finally(() => setBusy(false)))}>{busy ? "Planting…" : "Try the sample"}</Button>
           <Button size="big" tone="accent" onClick={() => void pickProject()}>Choose your project</Button>
         </motion.div>
         {!isDesktop && <PathField />}
@@ -97,7 +88,7 @@ function PathField() {
 
 // ---------------------------------------------------------------- setting up
 
-const START: InstallOptions = { name: "", about: "", first_task: "", rules: ["Don't add libraries without asking me."], claude: true, codex_antigravity: true, instructions: true, key_guard: false, private: false, removed: {} };
+const START: InstallOptions = { name: "", about: "", first_task: "", rules: ["Don't add libraries without asking me."], claude: true, codex_antigravity: true, cursor: false, copilot: false, gemini: false, instructions: true, key_guard: false, private: false, removed: {} };
 
 export function Setup({ path }: { path: string }) {
   const [info, setInfo] = useState<Inspect | null>(null);
@@ -106,37 +97,43 @@ export function Setup({ path }: { path: string }) {
   useEffect(() => void load(), [load]);
   if (stop) return <main className="alone center"><div className="flow"><h1 className="title">This folder can't be opened</h1><p className="lead">{stop.message}</p><div className="acts"><Button size="big" onClick={() => set({ setup: null })}>Back</Button></div></div></main>;
   if (!info) return null;
-  return info.tracked && !info.approved ? <Trust info={info} /> : <Steps info={info} reload={load} />;
+  return info.tracked && !info.approved ? <Trust info={info} /> : <OneScreenSetup info={info} reload={load} />;
 }
 
-const slide = {
-  enter: (d: number) => ({ opacity: 0, x: 120 * d }),
-  here: { opacity: 1, x: 0 },
-  leave: (d: number) => ({ opacity: 0, x: -120 * d }),
-};
-
-function Steps({ info, reload }: { info: Inspect; reload: () => Promise<void> }) {
-  const [step, setStep] = useState(0);
-  const [dir, setDir] = useState(1);
-  const [o, setO] = useState<InstallOptions>({ ...START, name: info.name, about: info.about });
+/** One calm screen with good defaults and auto-detected AI tools. Every added line stays visible before writing. */
+function OneScreenSetup({ info, reload }: { info: Inspect; reload: () => Promise<void> }) {
+  const detected = info.detected_tools ?? [];
+  const hasAny = detected.length > 0;
+  const [o, setO] = useState<InstallOptions>({
+    ...START,
+    name: info.name,
+    about: info.about,
+    claude: !hasAny || detected.includes("claude"),
+    codex_antigravity: !hasAny || detected.includes("codex_antigravity"),
+    cursor: detected.includes("cursor"),
+    copilot: detected.includes("copilot"),
+    gemini: detected.includes("gemini"),
+  });
+  const [more, setMore] = useState(false);
+  const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
   const [plan, setPlan] = useState<InstallPlan | null>(null);
   const [stop, setStop] = useState<ApiError | null>(null);
-  const move = (n: number) => (setDir(n > step ? 1 : -1), setStep(n));
-  // Lines are left out by number, so a new list of rules starts with all of them.
   const put = (p: Partial<InstallOptions>) => setO((x) => ({ ...x, ...p, ...(p.rules && { removed: { ...x.removed, "niobium/RULES.md": [] } }) }));
 
   useEffect(() => {
-    if (step !== 2 && step !== 3) return;
-    call<InstallPlan>("install_plan", { path: info.root, options: o }).then((p) => (setPlan(p), setStop(null)), (e) => (setStop(asError(e)), setPlan(null)));
-  }, [step, o, info]);
+    call<InstallPlan>("install_plan", { path: info.root, options: o }).then(
+      (p) => (setPlan(p), setStop(null)),
+      (e) => (setStop(asError(e)), setPlan(null)),
+    );
+  }, [o, info]);
 
   const install = async () => {
     if (!plan) return;
     setBusy(true);
     try {
       await call("install", { path: info.root, options: o, fingerprint: plan.fingerprint });
-      move(4);
+      setDone(true);
     } catch (e) {
       complain(e);
       setPlan(await call<InstallPlan>("install_plan", { path: info.root, options: o }).catch(() => null));
@@ -144,33 +141,49 @@ function Steps({ info, reload }: { info: Inspect; reload: () => Promise<void> })
     setBusy(false);
   };
 
-  const pages = [
-    <About key="a" o={o} put={put} />,
-    <Rules key="r" o={o} put={put} />,
-    <Choices key="c" o={o} put={put} info={info} plan={plan} reload={reload} />,
-    <Preview key="p" o={o} put={put} plan={plan} stop={stop} />,
-    <Finished key="f" root={info.root} />,
-  ];
+  if (done) {
+    return <main className="alone"><div className="flow steps-flow"><Finished root={info.root} /></div></main>;
+  }
+
   return (
     <main className="alone">
-      <div className="flow steps-flow">
-        <AnimatePresence mode="popLayout" initial={false} custom={dir}>
-          <motion.div key={step} custom={dir} variants={slide} initial="enter" animate="here" exit="leave" transition={spring.move}>
-            {pages[step]}
-          </motion.div>
-        </AnimatePresence>
+      <div className="flow steps-flow setup-one">
+        <Title sub="Name your project, pick your AI tools, and review the files below. You can change red lines and details any time.">Set up Niobium</Title>
+        <div className="form">
+          <label>Name<input value={o.name} onChange={(e) => put({ name: e.target.value })} /></label>
+          <label>In one sentence<input autoFocus placeholder="What this project is for (optional)" value={o.about} onChange={(e) => put({ about: e.target.value })} /></label>
+        </div>
+
+        <h2 className="sub">AI tools {hasAny && <span className="soft">· detected in this folder</span>}</h2>
+        <div className="group">
+          <Toggle title="Claude Code" text={detected.includes("claude") ? "Detected · adds skill to .claude/skills" : "Adds skill to .claude/skills"} on={o.claude} set={(claude) => put({ claude })} />
+          <Toggle title="Codex and Antigravity" text={detected.includes("codex_antigravity") ? "Detected · adds skill to .agents/skills" : "Adds skill to .agents/skills"} on={o.codex_antigravity} set={(codex_antigravity) => put({ codex_antigravity })} />
+          <Toggle title="Cursor" text={detected.includes("cursor") ? "Detected · adds .cursor/rules/niobium.mdc" : "Adds .cursor/rules/niobium.mdc"} on={!!o.cursor} set={(cursor) => put({ cursor })} />
+          <Toggle title="GitHub Copilot" text={detected.includes("copilot") ? "Detected · adds .github/copilot-instructions.md" : "Adds .github/copilot-instructions.md"} on={!!o.copilot} set={(copilot) => put({ copilot })} />
+          <Toggle title="Gemini CLI" text={detected.includes("gemini") ? "Detected · adds GEMINI.md" : "Adds GEMINI.md"} on={!!o.gemini} set={(gemini) => put({ gemini })} />
+          <Toggle title="Shared AGENTS.md" text="A few lines in AGENTS.md so “continue” is enough" on={o.instructions} set={(instructions) => put({ instructions })} />
+        </div>
+
+        <div>
+          <button type="button" className="link" aria-expanded={more} onClick={() => setMore(!more)}>{more ? "Hide extra options" : "Red lines, first task, and history options"}</button>
+          <Fold open={more}>
+            <div className="setup-extra">
+              <div className="form">
+                <label>First task (optional)<input placeholder="What should happen next?" value={o.first_task} onChange={(e) => put({ first_task: e.target.value })} /></label>
+              </div>
+              <Rules o={o} put={put} />
+              <HistoryOptions o={o} put={put} info={info} plan={plan} reload={reload} />
+            </div>
+          </Fold>
+        </div>
+
+        <Preview o={o} put={put} plan={plan} stop={stop} />
       </div>
-      {step < 4 && (
-        <footer className="assist glass">
-          <Button size="big" tone="quiet" aria-label="Back" onClick={() => (step ? move(step - 1) : set({ setup: null }))}>{step ? "Back" : "Cancel"}</Button>
-          <div className="dots" role="img" aria-label={`Step ${step + 1} of 4`}>{[0, 1, 2, 3].map((i) => <motion.i key={i} animate={{ width: i === step ? 22 : 7, opacity: i <= step ? 1 : 0.25 }} transition={spring.quick} />)}</div>
-          {step < 3 ? (
-            <Button size="big" tone="accent" disabled={step === 0 && !o.name.trim()} onClick={() => move(step + 1)}>Continue</Button>
-          ) : (
-            <Button size="big" tone="accent" disabled={busy || !plan} onClick={() => void install()}>{busy ? "Adding…" : plan?.files.length ? `Add ${plural(plan.files.length, "file")}` : "Finish"}</Button>
-          )}
-        </footer>
-      )}
+      <footer className="assist glass">
+        <Button size="big" tone="quiet" aria-label="Back" onClick={() => set({ setup: null })}>Cancel</Button>
+        <span className="grow" />
+        <Button size="big" tone="accent" disabled={busy || !plan || !o.name.trim()} onClick={() => void install()}>{busy ? "Adding…" : plan?.files.length ? `Add ${plural(plan.files.length, "file")}` : "Finish"}</Button>
+      </footer>
     </main>
   );
 }
@@ -180,26 +193,13 @@ const Title = ({ children, sub }: { children: ReactNode; sub: ReactNode }) => (
   <header className="ask"><h1 className="huge">{children}</h1><p className="lead">{sub}</p></header>
 );
 
-function About({ o, put }: P) {
-  return (
-    <>
-      <Title sub="Agents read this first, so they know what they are working on.">What are you building?</Title>
-      <div className="form">
-        <label>Name<input value={o.name} onChange={(e) => put({ name: e.target.value })} /></label>
-        <label>In one sentence<input autoFocus placeholder="A habit tracker where every habit is a plant" value={o.about} onChange={(e) => put({ about: e.target.value })} /></label>
-        <label>What should happen next?<input placeholder="Add a page where I can rename habits (optional)" value={o.first_task} onChange={(e) => put({ first_task: e.target.value })} /></label>
-      </div>
-    </>
-  );
-}
-
 function Rules({ o, put }: P) {
   const [text, setText] = useState("");
   const add = () => text.trim() && (put({ rules: [...o.rules, text.trim()] }), setText(""));
   const own = o.rules.filter((r) => !COMMON_RULES.includes(r));
   return (
     <>
-      <Title sub="These are your red lines. Every agent has to respect them, and you can change them at any time.">What must agents never do?</Title>
+      <h2 className="sub">Red lines</h2>
       <div className="group">
         {[...COMMON_RULES, ...own].map((r) => {
           const on = o.rules.includes(r);
@@ -223,7 +223,7 @@ const Toggle = ({ title, text, on, set: change, disabled }: { title: string; tex
   <div className="item"><span className="grow"><b>{title}</b><small>{text}</small></span><Switch label={title} on={on} onChange={change} disabled={disabled} /></div>
 );
 
-function Choices({ o, put, info, plan, reload }: P & { info: Inspect; plan: InstallPlan | null; reload: () => Promise<void> }) {
+function HistoryOptions({ o, put, info, plan, reload }: P & { info: Inspect; plan: InstallPlan | null; reload: () => Promise<void> }) {
   const [busy, setBusy] = useState(false);
   const start = async () => {
     setBusy(true);
@@ -238,12 +238,6 @@ function Choices({ o, put, info, plan, reload }: P & { info: Inspect; plan: Inst
   };
   return (
     <>
-      <Title sub="They all share the same memory, so you can switch whenever you like.">Which agents do you use?</Title>
-      <div className="group">
-        <Toggle title="Claude Code" text="Adds a skill to .claude/skills" on={o.claude} set={(claude) => put({ claude })} />
-        <Toggle title="Codex and Antigravity" text="Adds a skill to .agents/skills" on={o.codex_antigravity} set={(codex_antigravity) => put({ codex_antigravity })} />
-        <Toggle title="Instruction file" text="A few lines in AGENTS.md, so that the word “continue” is enough" on={o.instructions} set={(instructions) => put({ instructions })} />
-      </div>
       <h2 className="sub">History</h2>
       {!info.has_git ? (
         <div className="slip wait">

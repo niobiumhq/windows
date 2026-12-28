@@ -3,11 +3,14 @@ niobium: 1
 id: 20261226-1506-launch-agent-directly-k8vn
 title: Should Niobium open your AI agent directly instead of only copying a prompt?
 agent: antigravity
-status: open
+status: decided
 files:
   - app/src/main.rs
   - ui/src/screens/Home.tsx
   - ui/src/screens/Settings.tsx
+choice: Open your chosen agent tool in one click
+decided_by: human
+decided: 2026-12-26
 ---
 ## Why it matters
 Right now every task starts with copying a prompt, switching windows, opening your agent in the right folder and pasting it. That adds friction dozens of times a week.

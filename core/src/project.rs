@@ -645,20 +645,32 @@ impl App {
         tx.write(&e.path, Some(text), d.render());
 
         let all = self.entries(root)?;
+        let mut linked_ids: Vec<String> = vec![];
+        if !e.task.is_empty() {
+            linked_ids.push(e.task.clone());
+        }
+        for tid in d.list("tasks") {
+            if !tid.is_empty() && !linked_ids.contains(&tid) {
+                linked_ids.push(tid);
+            }
+        }
         let task = all.iter().find(|t| t.kind == Kind::Task && !e.task.is_empty() && t.id == e.task);
         let mut verdicts = vec![];
         let mut attempt = None;
         let reason = if reason.trim().is_empty() { "It didn't work when tested. No details were given." } else { reason.trim() };
 
         if works {
-            if let Some(t) = task {
-                let open = all.iter().any(|c| c.kind == Kind::Change && c.task == t.id && c.id != e.id && c.status == "needs-check");
-                if !open {
-                    let tt = fsx::read_text(&fsx::safe_join(root, &t.path)?)?;
-                    let mut d = Doc::parse(&tt);
-                    d.set("status", "done");
-                    tx.write(&t.path, Some(tt), d.render());
-                    verdicts.push((t.id.clone(), Some(Verdict { status: "done".into(), at: now_stamp(), ..Default::default() })));
+            for tid in &linked_ids {
+                if let Some(t) = all.iter().find(|t| t.kind == Kind::Task && t.id == *tid) {
+                    let open = all.iter().any(|c| c.kind == Kind::Change && c.task == t.id && c.id != e.id && c.status == "needs-check");
+                    if !open {
+                        let tt = fsx::read_text(&fsx::safe_join(root, &t.path)?)?;
+                        let mut td = Doc::parse(&tt);
+                        td.set("status", "done");
+                        td.set("completed", &now_stamp());
+                        tx.write(&t.path, Some(tt), td.render());
+                        verdicts.push((t.id.clone(), Some(Verdict { status: "done".into(), at: now_stamp(), ..Default::default() })));
+                    }
                 }
             }
         } else {
@@ -841,6 +853,9 @@ impl App {
         }
         if let Some(s) = status.filter(|s| ["todo", "doing", "needs-check", "done"].contains(s)) {
             d.set("status", s);
+            if s == "done" {
+                d.set("completed", &now_stamp());
+            }
             let v = (s == "done").then(|| Verdict { status: "done".into(), at: now_stamp(), ..Default::default() });
             verdicts.push((e.id.clone(), v));
         }
@@ -872,6 +887,46 @@ impl App {
         let mut tx = Tx::new();
         tx.delete(&e.path, text);
         self.finish(root, tx, &format!("Remove note: {}", e.title), vec![], None)
+    }
+
+    /// Removes human-confirmed done tasks older than `days` days.
+    pub fn prune_done(&self, root: &Path, days: i64) -> Result<usize> {
+        if days <= 0 {
+            return Ok(0);
+        }
+        let _g = self.acting.lock().unwrap();
+        let cutoff = chrono::Local::now().date_naive() - chrono::Duration::days(days);
+        let rec = self.record(root);
+        let all = self.entries(root)?;
+        let mut paths = vec![];
+        let mut tx = Tx::new();
+        for e in all {
+            if e.kind != Kind::Task || e.status != "done" {
+                continue;
+            }
+            // Only prune tasks the human confirmed as done.
+            let confirmed = rec.verdicts.get(&e.id).map(|v| v.status == "done").unwrap_or(false);
+            if !confirmed && e.fields.get("from").map(String::as_str) != Some("human") {
+                continue;
+            }
+            let stamp = e.fields.get("completed").or_else(|| rec.verdicts.get(&e.id).map(|v| &v.at)).map(String::as_str).unwrap_or(&e.created);
+            let Some(day) = stamp.get(..10).and_then(|s| chrono::NaiveDate::parse_from_str(s, "%Y-%m-%d").ok()) else {
+                continue;
+            };
+            if day <= cutoff {
+                if let Ok(text) = fsx::read_text(&fsx::safe_join(root, &e.path)?) {
+                    paths.push(e.path.clone());
+                    tx.delete(&e.path, text);
+                }
+            }
+        }
+        if paths.is_empty() {
+            return Ok(0);
+        }
+        let n = paths.len();
+        installer::backup(&self.data, root, &paths)?;
+        self.finish(root, tx, "Plan: clean up old done tasks", vec![], None)?;
+        Ok(n)
     }
 
     /// Replaces the list of rules and leaves the human's other text alone.

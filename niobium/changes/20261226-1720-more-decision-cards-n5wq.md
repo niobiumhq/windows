@@ -6,9 +6,10 @@ task: 20261226-1709-propose-changes-b8ft
 agent: claude
 size: S
 type: research
-status: needs-check
+status: works
 proof:
   - niobium/proof/20261226-1720-more-decision-cards-n5wq/check.txt
+checked: 2026-12-26T21:25
 ---
 ## What changed
 Eight new questions wait in Decide. Five older cards now promise less where they said too much. Later, answered cards and cards about the way of working were removed at your request, so 17 are open. No app code changed.

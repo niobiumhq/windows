@@ -1,0 +1,22 @@
+# Test Proof — 20261226-2210-plan-tasks-and-decisions-k8mn
+
+## Rust workspace (`cargo test --workspace`)
+- niobium-core unit tests: 20 passed, 0 failed
+- core/tests/installer.rs: 21 passed, 0 failed (includes `detects_and_installs_extra_ai_tools`)
+- core/tests/loop.rs: 19 passed, 0 failed (includes `prune_done_removes_only_old_confirmed_done_tasks`)
+- core/tests/undo.rs: 13 passed, 0 failed
+- niobium-context (app) & niobium-bridge: compiled cleanly, 0 errors
+- Total Rust tests: 73 passed, 0 failed
+
+## UI build & unit tests (`ui`: `npm run build` & `npm test`)
+- `tsc --noEmit && vite build`: 0 errors, built in 438ms
+- `vitest run src`: 8 passed, 0 failed (includes `learns from real works vs failed verdicts`)
+
+## Remote branch cleanup
+Deleted 6 merged branches on origin:
+- antigravity/niobium-brand-icons
+- antigravity/product-decision-cards
+- claude/determined-ride-1810yl
+- claude/name-niobium
+- claude/notes-and-sync
+- review/second-pair-of-eyes

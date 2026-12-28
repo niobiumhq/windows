@@ -27,7 +27,7 @@ export type State = {
   fatal: ApiError | null;
 };
 
-export const DEFAULTS: Settings = { theme: "system", motion: "system", profiles: [], quick: false };
+export const DEFAULTS: Settings = { theme: "system", motion: "system", profiles: [], quick: false, pruneDays: 14, notify: false, launchTool: "", minimizeToTray: true, autoSync: true };
 
 let state: State = {
   boot: null,
@@ -99,6 +99,30 @@ export async function openProject(path: string) {
   set({ setup: null, snap: r.snapshot, away: r.away, audit: null, screen: "home", detail: null, palette: false });
   void refreshBoot();
   void refreshAudit();
+  if (state.settings.pruneDays > 0) {
+    void call<number>("prune_done", { path, days: state.settings.pruneDays }).then((n) => {
+      if (n > 0) void refresh();
+    }).catch(() => {});
+  }
+  if (state.settings.autoSync && r.snapshot.git.available) {
+    scheduleAutoSync(path);
+  }
+}
+
+let syncTimer: ReturnType<typeof setTimeout> | undefined;
+let syncInFlight = false;
+function scheduleAutoSync(path: string, delay = 1200) {
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(() => {
+    if (syncInFlight || !state.settings.autoSync || state.snap?.root !== path) return;
+    syncInFlight = true;
+    void call("git_sync", { path })
+      .then(() => refresh())
+      .catch(() => {})
+      .finally(() => {
+        syncInFlight = false;
+      });
+  }, delay);
 }
 
 export async function refreshBoot() {
@@ -151,7 +175,17 @@ export function watch() {
     busy = true;
     try {
       const rev = await call<string>("revision", { path: s.root });
-      if (state.snap?.root === s.root && rev !== state.snap.revision) await refresh();
+      if (state.snap?.root === s.root && rev !== state.snap.revision) {
+        const before = state.snap.entries.filter((e) => (e.kind === "change" && (e.status === "needs-check" || e.claimed)) || (e.kind === "decision" && e.status === "open")).length;
+        await refresh();
+        const after = state.snap?.entries.filter((e) => (e.kind === "change" && (e.status === "needs-check" || e.claimed)) || (e.kind === "decision" && e.status === "open")).length ?? 0;
+        if (after > before && state.settings.notify) {
+          const diff = after - before;
+          const body = diff === 1 ? "1 new item is ready for your check in Niobium." : `${diff} new items are ready for your check in Niobium.`;
+          if (isDesktop) void call("notify", { title: state.snap?.name ?? "Niobium", body }).catch(() => {});
+          else if ("Notification" in window && Notification.permission === "granted") new Notification(state.snap?.name ?? "Niobium", { body });
+        }
+      }
     } catch {
       // Shown by the next real action.
     } finally {
@@ -189,6 +223,9 @@ export async function act(cmd: string, args: Record<string, unknown>, done?: str
           }
         : undefined;
       toast(done, "ok", { undo });
+    }
+    if (state.settings.autoSync && state.snap?.git.available) {
+      scheduleAutoSync(path, 2500);
     }
     return receipt ?? { token: "", in_history: true };
   } catch (e) {

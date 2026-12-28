@@ -1,6 +1,5 @@
 mod common;
 use common::*;
-use niobium_core::sample;
 use serde_json::{json, Value};
 
 const A: &str = "20260101-1000-a-aaaa";
@@ -263,7 +262,15 @@ fn proof_stays_in_its_folder() {
     for bad in [".env", "niobium/proof/../../.env", "niobium/proof/../STATE.md"] {
         assert!(w.call("proof", json!({ "file": bad })).is_err(), "{bad}");
     }
-    let png = base64::Engine::encode(&base64::engine::general_purpose::STANDARD, include_bytes!("../assets/sample/weekly.png"));
+    // Minimal 1x1 PNG image bytes for proof attachment test.
+    const ONE_PX_PNG: &[u8] = &[
+        0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52,
+        0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x06, 0x00, 0x00, 0x00, 0x1F, 0x15, 0xC4,
+        0x89, 0x00, 0x00, 0x00, 0x0A, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9C, 0x63, 0x00, 0x01, 0x00, 0x00,
+        0x05, 0x00, 0x01, 0x0D, 0x0A, 0x2D, 0xB4, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4E, 0x44, 0xAE,
+        0x42, 0x60, 0x82,
+    ];
+    let png = base64::Engine::encode(&base64::engine::general_purpose::STANDARD, ONE_PX_PNG);
     w.ok("attach_proof", json!({ "id": A, "name": "My shot.png", "data": png }));
     assert_eq!(w.ok("proof_files", json!({ "id": A })).as_array().unwrap().len(), 2);
     assert_eq!(w.err("attach_proof", json!({ "id": A, "name": "x.exe", "data": png })).code, "image");
@@ -314,31 +321,6 @@ fn explains_a_file() {
 }
 
 #[test]
-fn the_sample_tells_a_complete_story() {
-    let w = World::bare();
-    let root = sample::create(&w.app).unwrap();
-    let w = World { root, ..w };
-    let s = w.snap();
-    assert!(s["approved"].as_bool().unwrap());
-    let count = |k: &str, st: &str| kind(&s, k).iter().filter(|e| e["status"] == st).count();
-    assert_eq!((count("change", "needs-check"), count("change", "works"), count("change", "undone")), (2, 3, 1));
-    assert_eq!((count("decision", "open"), count("task", "todo")), (1, 3));
-    assert!(kind(&s, "change").iter().all(|e| e["claimed"] == false && e.get("problem").is_none() && e.get("secrets").is_none()));
-    let a = w.ok("audit", json!({}));
-    assert_eq!((a["missing"].as_array().unwrap().len(), a["leaks"].as_array().unwrap().len(), a["crossings"].as_array().unwrap().len()), (0, 0, 0), "{a}");
-    assert_eq!(a["stale"].as_array().unwrap().len(), 1);
-    // Everything waiting for a check can really be undone.
-    for c in kind(&s, "change").iter().filter(|e| e["status"] == "needs-check") {
-        assert_eq!(w.ok("undo_plan", json!({ "id": c["id"] }))["possible"], true, "{}", c["title"]);
-    }
-    let p = w.ok("passport", json!({ "parts": {} }));
-    let p = p.as_str().unwrap();
-    assert!(p.contains("Red lines") && p.contains("On this computer") && p.contains("Next: Rename a habit."), "{p}");
-    assert!(w.ok("film", json!({})).as_array().unwrap().len() >= 8);
-    w.clean();
-}
-
-#[test]
 fn a_thousand_entries_load_quickly() {
     let w = World::ready();
     for i in 0..1000 {
@@ -354,4 +336,30 @@ fn a_thousand_entries_load_quickly() {
     println!("cold {cold:?}, warm {:?}", t.elapsed());
     // A generous limit for slow, unoptimised test machines.
     assert!(cold.as_secs_f32() < 4.0, "{cold:?}");
+}
+
+
+#[test]
+fn prune_done_removes_only_old_confirmed_done_tasks() {
+    let w = World::ready();
+    w.task("old-done", "Old finished task");
+    w.ok("edit_task", json!({ "id": "old-done", "status": "done" }));
+    // Backdate its completed field to 40 days ago.
+    let old_text = w.read("niobium/roadmap/old-done.md").replace("completed: ", "completed: 2020-01-01 # ");
+    w.write("niobium/roadmap/old-done.md", &old_text);
+    w.task("new-done", "Fresh finished task");
+    w.ok("edit_task", json!({ "id": "new-done", "status": "done" }));
+    w.task("still-todo", "Still pending");
+    // Unconfirmed agent-claimed done task must NOT be pruned.
+    w.write("niobium/roadmap/20200101-1000-claimed-xxxx.md", "---\nniobium: 1\nid: 20200101-1000-claimed-xxxx\ntitle: Agent claimed done\nstatus: done\ncompleted: 2020-01-01\n---\n");
+
+    let pruned = w.ok("prune_done", json!({ "days": 14 }));
+    assert_eq!(pruned, 1);
+    assert!(!w.has("niobium/roadmap/old-done.md"));
+    assert!(w.has("niobium/roadmap/new-done.md"));
+    assert!(w.has("niobium/roadmap/still-todo.md"));
+    assert!(w.has("niobium/roadmap/20200101-1000-claimed-xxxx.md"));
+    // Git status exposes current branch offline.
+    let s = w.snap();
+    assert_eq!(s["git"]["branch"], "main");
 }

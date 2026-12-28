@@ -4,7 +4,7 @@ id: 20261226-1729-use-name-niobium-h6ks
 title: Call the app Niobium
 size: S
 type: text
-status: needs-check
+status: done
 agent: claude
 order: 21
 ---

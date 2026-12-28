@@ -37,6 +37,10 @@ pub struct GitStatus {
     pub unsaved: Vec<String>,
     pub busy: Option<String>,
     pub notes_private: bool,
+    /// Current local branch name, if on a branch.
+    pub branch: Option<String>,
+    /// Local commits not yet pushed to upstream (offline ref check).
+    pub ahead: usize,
 }
 
 fn trailer(msg: &str, key: &str) -> Vec<String> {
@@ -111,13 +115,36 @@ impl Git {
     }
 
     pub fn status(&self) -> Result<GitStatus> {
+        let (branch, ahead) = self.local_sync_status();
         Ok(GitStatus {
             available: true,
             has_commits: self.head()?.is_some(),
             unsaved: self.unsaved(false)?,
             busy: self.busy(),
             notes_private: self.notes_ignored(),
+            branch,
+            ahead,
         })
+    }
+
+    /// Reads local Git refs only (never touches the network).
+    fn local_sync_status(&self) -> (Option<String>, usize) {
+        let Ok(head) = self.repo.head() else { return (None, 0) };
+        if !head.is_branch() {
+            return (None, 0);
+        }
+        let name: Option<String> = head.shorthand().ok().map(String::from);
+        let ahead = name
+            .as_deref()
+            .and_then(|n| self.repo.find_branch(n, git2::BranchType::Local).ok())
+            .and_then(|b| b.upstream().ok())
+            .and_then(|up| {
+                let local_oid = head.target()?;
+                let up_oid = up.get().target()?;
+                self.repo.graph_ahead_behind(local_oid, up_oid).ok().map(|(a, _)| a)
+            })
+            .unwrap_or(0);
+        (name, ahead)
     }
 
     pub fn notes_ignored(&self) -> bool {

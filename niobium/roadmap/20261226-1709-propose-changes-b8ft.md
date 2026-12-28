@@ -4,7 +4,7 @@ id: 20261226-1709-propose-changes-b8ft
 title: Propose what to add, change and remove
 size: S
 type: research
-status: needs-check
+status: done
 agent: claude
 order: 19
 ---

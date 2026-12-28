@@ -4,7 +4,7 @@ id: 20261226-1515-product-decision-cards-c6ym
 title: Propose next features, changes and trims as decision cards
 size: S
 type: research
-status: needs-check
+status: done
 agent: antigravity
 order: 19
 ---

@@ -3,10 +3,13 @@ niobium: 1
 id: 20261226-1505-polish-and-english-ui-p4rk
 title: Should Niobium speak Polish as well as English?
 agent: antigravity
-status: open
+status: decided
 files:
   - ui/src/lib/text.ts
   - ui/src/screens/Settings.tsx
+choice: Keep English only for now
+decided_by: human
+decided: 2026-12-26
 ---
 ## Why it matters
 Every screen, button and message in the app is currently English only, even though you can write your own thoughts and tasks in Polish.

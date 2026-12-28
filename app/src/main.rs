@@ -5,13 +5,26 @@
 use base64::Engine;
 use niobium_core::{api, error::Error, project::App};
 use serde_json::{json, Value};
-use std::{path::PathBuf, sync::Arc, time::Duration};
-use tauri::{AppHandle, Manager, Theme, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
+use std::{
+    path::PathBuf,
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        Arc,
+    },
+    time::Duration,
+};
+use tauri::{
+    menu::{Menu, MenuItem},
+    tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
+    window::Color,
+    AppHandle, Manager, Theme, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent,
+};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 use tauri_plugin_opener::OpenerExt;
 
 const QUICK: &str = "Ctrl+Alt+N";
+static MINIMIZE_TO_TRAY: AtomicBool = AtomicBool::new(true);
 
 /// The only thing the interface can ask for.
 #[tauri::command]
@@ -30,6 +43,8 @@ async fn call(app: AppHandle, cmd: String, args: Value) -> Result<Value, Error> 
             app.opener().open_url(url.as_str(), None::<&str>).map_err(plain)?;
             Ok(json!(true))
         }
+        "launch_agent" => launch_agent(&app, &args),
+        "notify" => send_notification(&args),
         "shell_settings" => shell_settings(&app, &args["settings"]),
         "hide_quick" => {
             if let Some(w) = app.get_webview_window("quick") {
@@ -48,6 +63,67 @@ fn plain(e: impl std::fmt::Display) -> Error {
     Error::new("system", format!("Windows couldn't do that: {e}"))
 }
 
+fn launch_agent(app: &AppHandle, args: &Value) -> Result<Value, Error> {
+    let root = api::opened(&app.state::<Arc<App>>(), args["path"].as_str().unwrap_or(""))?;
+    let tool = args["tool"].as_str().unwrap_or("").trim();
+    if tool.is_empty() {
+        return Err(Error::new("tool", "Choose your AI tool in Settings first."));
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        let dir = root.to_string_lossy().to_string();
+        let spawn_cmd = |program: &str, cmd_args: &[&str]| {
+            std::process::Command::new(program)
+                .args(cmd_args)
+                .current_dir(&root)
+                .creation_flags(0x0800_0000)
+                .spawn()
+        };
+        let res = match tool {
+            "VS Code" => spawn_cmd("cmd", &["/C", "code", &dir]),
+            "Cursor" => spawn_cmd("cmd", &["/C", "cursor", &dir]),
+            "Antigravity" => spawn_cmd("cmd", &["/C", "antigravity", &dir]),
+            "Claude Code" => std::process::Command::new("cmd").args(["/C", "start", "Claude Code", "powershell", "-NoExit", "-Command", "claude"]).current_dir(&root).spawn(),
+            "Codex" => std::process::Command::new("cmd").args(["/C", "start", "Codex", "powershell", "-NoExit", "-Command", "codex"]).current_dir(&root).spawn(),
+            "Terminal" => std::process::Command::new("cmd").args(["/C", "start", "powershell", "-NoExit"]).current_dir(&root).spawn(),
+            _ => return Err(Error::new("tool", format!("Unknown tool: {tool}."))),
+        };
+        res.map_err(|_| Error::new("tool", format!("Couldn't open {tool}. Check that it is installed on this computer.")))?;
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = (root, tool);
+    }
+    Ok(json!(true))
+}
+
+fn send_notification(args: &Value) -> Result<Value, Error> {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        let title = args["title"].as_str().unwrap_or("Niobium").replace('\'', "''").replace('\n', " ");
+        let body = args["body"].as_str().unwrap_or("New work is waiting for your check.").replace('\'', "''").replace('\n', " ");
+        let script = format!(
+            "[Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] | Out-Null; \
+             [Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom.XmlDocument, ContentType = WindowsRuntime] | Out-Null; \
+             $xml = New-Object Windows.Data.Xml.Dom.XmlDocument; \
+             $xml.LoadXml('<toast><visual><binding template=\"ToastText02\"><text id=\"1\">{title}</text><text id=\"2\">{body}</text></binding></visual></toast>'); \
+             $toast = [Windows.UI.Notifications.ToastNotification]::new($xml); \
+             [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('Niobium').Show($toast)"
+        );
+        let _ = std::process::Command::new("powershell")
+            .args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", &script])
+            .creation_flags(0x0800_0000)
+            .spawn();
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = args;
+    }
+    Ok(json!(true))
+}
+
 fn save_file(app: &AppHandle, args: &Value) -> Result<Value, Error> {
     let name = args["name"].as_str().unwrap_or("file");
     let ext = name.rsplit('.').next().unwrap_or("");
@@ -64,8 +140,19 @@ fn shell_settings(app: &AppHandle, s: &Value) -> Result<Value, Error> {
         Some("dark") => Some(Theme::Dark),
         _ => None,
     };
+    let bg = match theme {
+        Some(Theme::Dark) => Some(Color(17, 17, 20, 255)),
+        Some(Theme::Light) => Some(Color(245, 245, 247, 255)),
+        _ => None,
+    };
     for w in app.webview_windows().values() {
         let _ = w.set_theme(theme);
+        if let Some(c) = bg {
+            let _ = w.set_background_color(Some(c));
+        }
+    }
+    if let Some(tray) = s["minimizeToTray"].as_bool() {
+        MINIMIZE_TO_TRAY.store(tray, Ordering::Relaxed);
     }
     let keys = app.global_shortcut();
     let on = s["quick"].as_bool().unwrap_or(false);
@@ -184,6 +271,38 @@ fn main() {
                 b = b.transparent(true).effects(EffectsBuilder::new().effect(Effect::Mica).build()).initialization_script("window.__NIOBIUM_MICA__ = true");
             }
             let w = guarded(b).build()?;
+            // System tray icon so closing the window can keep Niobium quietly available.
+            let open_i = MenuItem::with_id(app, "open", "Open Niobium", true, None::<&str>)?;
+            let quit_i = MenuItem::with_id(app, "quit", "Quit Niobium", true, None::<&str>)?;
+            let menu = Menu::with_items(app, &[&open_i, &quit_i])?;
+            let mut tray = TrayIconBuilder::new()
+                .menu(&menu)
+                .tooltip("Niobium")
+                .show_menu_on_left_click(false)
+                .on_menu_event(|app, e| match e.id.as_ref() {
+                    "open" => {
+                        if let Some(win) = app.get_webview_window("main") {
+                            let _ = win.unminimize();
+                            let _ = win.show();
+                            let _ = win.set_focus();
+                        }
+                    }
+                    "quit" => app.exit(0),
+                    _ => {}
+                })
+                .on_tray_icon_event(|tray, event| {
+                    if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = event {
+                        if let Some(win) = tray.app_handle().get_webview_window("main") {
+                            let _ = win.unminimize();
+                            let _ = win.show();
+                            let _ = win.set_focus();
+                        }
+                    }
+                });
+            if let Some(icon) = app.default_window_icon() {
+                tray = tray.icon(icon.clone());
+            }
+            let _ = tray.build(app);
             // If the page never reports back, an empty window still beats none.
             tauri::async_runtime::spawn(async move {
                 tokio_sleep(Duration::from_secs(4)).await;
@@ -192,8 +311,15 @@ fn main() {
             Ok(())
         })
         .on_window_event(|w, e| {
-            if w.label() == "main" && matches!(e, WindowEvent::Destroyed) {
-                w.app_handle().exit(0);
+            if w.label() == "main" {
+                match e {
+                    WindowEvent::CloseRequested { api, .. } if MINIMIZE_TO_TRAY.load(Ordering::Relaxed) => {
+                        api.prevent_close();
+                        let _ = w.hide();
+                    }
+                    WindowEvent::Destroyed => w.app_handle().exit(0),
+                    _ => {}
+                }
             }
         })
         .invoke_handler(tauri::generate_handler![call])

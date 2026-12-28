@@ -3,12 +3,15 @@ niobium: 1
 id: 20261226-1508-screenshots-in-thoughts-j5wf
 title: Should you be able to paste a screenshot into a thought or a "Doesn't work" report?
 agent: antigravity
-status: open
+status: decided
 files:
   - core/src/project.rs
   - ui/src/parts/Answer.tsx
   - ui/src/parts/Overlays.tsx
   - ui/src/screens/Quick.tsx
+choice: Allow pasting screenshots with Ctrl+V
+decided_by: human
+decided: 2026-12-26
 ---
 ## Why it matters
 When something looks broken on screen, pasting a quick screenshot is much faster and clearer for an AI agent than trying to describe the layout bug in words.

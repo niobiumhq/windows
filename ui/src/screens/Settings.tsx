@@ -29,12 +29,48 @@ export function Settings({ snap }: { snap: Snapshot }) {
         <div className="group">
           <div className="item"><span className="grow"><b>Motion</b><small>Automatic follows the animation setting of Windows.</small></span><Segmented label="Motion" value={s.motion} onChange={(motion) => saveSettings({ motion })} options={[{ value: "system", label: "Automatic" }, { value: "full", label: "Full" }, { value: "reduced", label: "Reduced" }]} /></div>
           {isDesktop && <div className="item"><span className="grow"><b>Quick thought</b><small>While Niobium is open, Ctrl+Alt+N in any app writes to the next agent.</small></span><Switch label="Quick thought" on={s.quick} onChange={(quick) => saveSettings({ quick })} /></div>}
+          {isDesktop && <div className="item"><span className="grow"><b>Keep running in tray when closed</b><small>Closing the window tucks Niobium into the Windows tray so Ctrl+Alt+N and notifications stay active.</small></span><Switch label="Keep running in tray when closed" on={s.minimizeToTray} onChange={(minimizeToTray) => saveSettings({ minimizeToTray })} /></div>}
+          <div className="item"><span className="grow"><b>Auto-sync with Git</b><small>Automatically pulls and pushes your notes in the background when you open a project or make changes.</small></span><Switch label="Auto-sync with Git" on={s.autoSync} onChange={(autoSync) => saveSettings({ autoSync })} /></div>
+          <div className="item">
+            <span className="grow"><b>Calm notifications</b><small>Let you know when an agent finishes work or asks a question while Niobium is open.</small></span>
+            <Switch
+              label="Calm notifications"
+              on={s.notify}
+              onChange={(notify) => {
+                if (notify && !isDesktop && "Notification" in window && Notification.permission === "default") void Notification.requestPermission();
+                saveSettings({ notify });
+              }}
+            />
+          </div>
+          <div className="item">
+            <span className="grow"><b>Clean up done tasks</b><small>Automatically remove confirmed done tasks from the Plan after a while.</small></span>
+            <Segmented
+              label="Clean up done tasks"
+              value={String(s.pruneDays)}
+              onChange={(v) => saveSettings({ pruneDays: Number(v) })}
+              options={[{ value: "0", label: "Never" }, { value: "7", label: "7 days" }, { value: "14", label: "14 days" }, { value: "30", label: "30 days" }]}
+            />
+          </div>
+          {isDesktop && (
+            <div className="item">
+              <span className="grow"><b>Open agent in one click</b><small>Copies the prompt and opens your chosen tool straight into this project folder.</small></span>
+              <select className="field tool-pick" aria-label="Agent tool to launch" value={s.launchTool} onChange={(e) => saveSettings({ launchTool: e.target.value })}>
+                <option value="">Copy only</option>
+                <option value="Antigravity">Antigravity</option>
+                <option value="Claude Code">Claude Code</option>
+                <option value="Codex">Codex</option>
+                <option value="Cursor">Cursor</option>
+                <option value="VS Code">VS Code</option>
+                <option value="Terminal">Terminal</option>
+              </select>
+            </div>
+          )}
         </div>
       </section>
       <Planner profiles={s.profiles} />
       <Project snap={snap} />
       <footer className="about">
-        <img src="/icon.svg" alt="" width={44} height={44} />
+        <ThemeLogo size={44} />
         <p><b>Niobium {boot?.version}</b><br />Free and open source under the MIT licence. No account, no tracking.</p>
         <Button size="small" onClick={() => void call("open_url", { url: "https://github.com/natekk8/context/releases" }).catch(complain)}>Look for updates</Button>
       </footer>
@@ -56,7 +92,7 @@ function Planner({ profiles }: { profiles: Profile[] }) {
   return (
     <section className="part">
       <h2>Model planner</h2>
-      <p className="soft">Say which AI tools you use and what each is good at. Niobium then suggests one for every task. When two fit equally well, the higher one wins.</p>
+      <p className="soft">Say which AI tools you use and what each is good at. Niobium learns from your real “Works” verdicts and uses your order as the tie-breaker.</p>
       {profiles.length > 0 && (
         <div className="group">
           <AnimatePresence initial={false}>
@@ -200,22 +236,41 @@ function Delete({ snap, close }: { snap: Snapshot; close: () => void }) {
   );
 }
 
+/** Returns whether the resolved UI theme is dark. */
+export function useResolvedDark() {
+  const { theme } = useStore((s) => s.settings);
+  const [sysDark, setSysDark] = useState(() => matchMedia("(prefers-color-scheme: dark)").matches);
+  useEffect(() => {
+    const d = matchMedia("(prefers-color-scheme: dark)");
+    const f = () => setSysDark(d.matches);
+    d.addEventListener("change", f);
+    return () => d.removeEventListener("change", f);
+  }, []);
+  return theme === "system" ? sysDark : theme === "dark";
+}
+
+export function ThemeLogo({ size = 44 }: { size?: number }) {
+  const isDark = useResolvedDark();
+  return <img src={isDark ? "/icon.svg" : "/icon-light.svg"} alt="" width={size} height={size} />;
+}
+
 /** Applies the theme and motion choice to the page and the native window. */
 export function useAppearance() {
-  const { theme, motion } = useStore((s) => s.settings);
-  const [dark, setDark] = useState(() => matchMedia("(prefers-color-scheme: dark)").matches);
+  const { motion } = useStore((s) => s.settings);
+  const isDark = useResolvedDark();
   const [calm, setCalm] = useState(() => matchMedia("(prefers-reduced-motion: reduce)").matches);
   useEffect(() => {
-    const [d, c] = [matchMedia("(prefers-color-scheme: dark)"), matchMedia("(prefers-reduced-motion: reduce)")];
-    const f = () => (setDark(d.matches), setCalm(c.matches));
-    d.addEventListener("change", f);
+    const c = matchMedia("(prefers-reduced-motion: reduce)");
+    const f = () => setCalm(c.matches);
     c.addEventListener("change", f);
-    return () => (d.removeEventListener("change", f), c.removeEventListener("change", f));
+    return () => c.removeEventListener("change", f);
   }, []);
   const reduced = motion === "reduced" || (motion === "system" && calm);
   useEffect(() => {
-    document.documentElement.dataset.theme = theme === "system" ? (dark ? "dark" : "light") : theme;
+    document.documentElement.dataset.theme = isDark ? "dark" : "light";
     document.documentElement.dataset.motion = reduced ? "reduced" : "full";
-  }, [theme, dark, reduced]);
+    const link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+    if (link) link.href = isDark ? "/icon.svg" : "/icon-light.svg";
+  }, [isDark, reduced]);
   return reduced;
 }

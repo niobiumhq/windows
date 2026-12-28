@@ -2,9 +2,12 @@
 niobium: 1
 id: 20261226-1452-who-sends-notes-h3vn
 title: Should the app itself send your notes to GitHub?
-status: open
+status: decided
 files:
   - core/src/git.rs
+choice: A Sync button in the app
+decided_by: human
+decided: 2026-12-26
 ---
 ## Why it matters
 Your red lines say the app never uses the network. Sending notes from the app would cross that.

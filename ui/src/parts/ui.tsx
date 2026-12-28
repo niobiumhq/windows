@@ -5,6 +5,7 @@ import { copyText } from "../lib/api";
 import { spring } from "../lib/motion";
 import { statusText } from "../lib/text";
 import type { Entry } from "../lib/types";
+import { BlurText } from "./Bits";
 
 type Tone = "accent" | "ok" | "bad" | "quiet" | "";
 type Size = "big" | "small" | "";
@@ -94,7 +95,7 @@ export function Segmented<T extends string>({ value, onChange, options, label }:
 export function Switch({ on, onChange, label, disabled }: { on: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean }) {
   return (
     <button type="button" role="switch" aria-checked={on} aria-label={label} disabled={disabled} className="switch" onClick={() => onChange(!on)}>
-      <motion.i layout transition={spring.quick} />
+      <motion.i initial={false} animate={{ x: on ? 18 : 0 }} transition={spring.quick} />
     </button>
   );
 }
@@ -244,7 +245,7 @@ export function Page({ title, sub, actions, wide, children }: { title: string; s
       <div className={`inner ${wide ? "wide" : ""}`}>
         <header className="head">
           <div>
-            <h1 className="title">{title}</h1>
+            <BlurText text={title} className="title" />
             {sub && <p>{sub}</p>}
           </div>
           {actions}

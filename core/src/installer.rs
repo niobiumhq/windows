@@ -23,6 +23,9 @@ pub struct Options {
     pub rules: Vec<String>,
     pub claude: bool,
     pub codex_antigravity: bool,
+    pub cursor: bool,
+    pub copilot: bool,
+    pub gemini: bool,
     pub instructions: bool,
     /// Optional check that stops commits containing keys.
     pub key_guard: bool,
@@ -41,6 +44,9 @@ impl Default for Options {
             rules: vec![],
             claude: true,
             codex_antigravity: true,
+            cursor: false,
+            copilot: false,
+            gemini: false,
             instructions: true,
             key_guard: false,
             private: false,
@@ -241,6 +247,27 @@ fn guard_path(root: &Path) -> Option<PathBuf> {
     }
 }
 
+/// Detects which AI coding tools already have config files or folders in this project.
+pub fn detect_tools(root: &Path) -> Vec<&'static str> {
+    let mut found = vec![];
+    if root.join(".claude").exists() || actual(root, "CLAUDE.md").is_some() {
+        found.push("claude");
+    }
+    if root.join(".agents").exists() {
+        found.push("codex_antigravity");
+    }
+    if root.join(".cursor").exists() || root.join(".cursorrules").exists() {
+        found.push("cursor");
+    }
+    if root.join(".github/copilot-instructions.md").exists() {
+        found.push("copilot");
+    }
+    if root.join(".gemini").exists() || actual(root, "GEMINI.md").is_some() {
+        found.push("gemini");
+    }
+    found
+}
+
 pub fn git_program() -> bool {
     let mut c = std::process::Command::new("git");
     c.arg("--version");
@@ -325,6 +352,26 @@ pub fn plan(root: &Path, o: &Options) -> Result<Plan> {
             let before = if p.is_file() { Some(fsx::read_text(&resolve(root, &p)?)?) } else { None };
             let after = with_block(before.as_deref(), &text).map_err(|e| e.with(vec![path.clone()]))?;
             add(&path, "instructions", &why, after, lines, before);
+        }
+    }
+
+    for (on, path, why, prefix) in [
+        (o.cursor, ".cursor/rules/niobium.mdc", "Teaches Cursor how to use the project's memory.", Some("---\ndescription: Niobium project memory\nalwaysApply: true\n---\n\n")),
+        (o.copilot, ".github/copilot-instructions.md", "Teaches GitHub Copilot how to use the project's memory.", None),
+        (o.gemini, "GEMINI.md", "Teaches Gemini CLI how to use the project's memory.", None),
+    ] {
+        if on {
+            let (text, lines) = cut(BLOCK, removed(path));
+            if lines.iter().all(|l| !l.kept) {
+                continue;
+            }
+            let p = root.join(path);
+            let before = if p.is_file() { Some(fsx::read_text(&resolve(root, &p)?)?) } else { None };
+            let after = match (before.as_deref(), prefix) {
+                (None, Some(hdr)) => format!("{hdr}{START}\n{}\n{END}\n", text.trim_end()),
+                _ => with_block(before.as_deref(), &text).map_err(|e| e.with(vec![path.into()]))?,
+            };
+            add(path, "instructions", why, after, lines, before);
         }
     }
 

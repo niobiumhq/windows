@@ -4,7 +4,7 @@ id: 20261226-0201-try-on-windows-h2vk
 title: Try the app on a real Windows 11 computer
 size: S
 type: research
-status: todo
+status: done
 order: 20
 ---
 ## Done when

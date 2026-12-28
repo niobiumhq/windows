@@ -1,26 +1,26 @@
 import type { Transition } from "motion/react";
 
 /**
- * Springs, not curves. A spring can be interrupted and turned around at any
- * moment without a jump, which is most of what makes motion feel physical.
- * `visualDuration` is the time until something looks settled.
+ * One unified spring family across the whole app: crisp, responsive, and
+ * interruptible without jittery bounce.
  */
 export const spring = {
   /** Under the finger. */
   press: { type: "spring", visualDuration: 0.12, bounce: 0 },
-  /** Small parts: a thumb, a tick, a fold. */
-  quick: { type: "spring", visualDuration: 0.22, bounce: 0 },
+  /** Small parts: a switch, a thumb, a fold. */
+  quick: { type: "spring", visualDuration: 0.2, bounce: 0 },
   /** Things that change place. */
-  move: { type: "spring", visualDuration: 0.34, bounce: 0.14 },
+  move: { type: "spring", visualDuration: 0.25, bounce: 0.04 },
   /** A page growing out of what was clicked, and going back into it. */
-  open: { type: "spring", visualDuration: 0.36, bounce: 0.06 },
-  close: { type: "spring", visualDuration: 0.3, bounce: 0 },
-  pop: { type: "spring", visualDuration: 0.28, bounce: 0.36 },
+  open: { type: "spring", visualDuration: 0.26, bounce: 0.02 },
+  close: { type: "spring", visualDuration: 0.22, bounce: 0 },
+  /** Badges and confirmation ticks. */
+  pop: { type: "spring", visualDuration: 0.22, bounce: 0.14 },
 } satisfies Record<string, Transition>;
 
-/** Content that settles after the surface that carries it. */
+/** Content that settles smoothly after its container. */
 export const arrive = (i = 0) => ({
-  initial: { opacity: 0, y: 14 },
+  initial: { opacity: 0, y: 10 },
   animate: { opacity: 1, y: 0 },
-  transition: { ...spring.move, delay: 0.06 + Math.min(i, 7) * 0.035 },
+  transition: { ...spring.move, delay: Math.min(i, 6) * 0.024 },
 });

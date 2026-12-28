@@ -1,12 +1,13 @@
 import { animate, AnimatePresence, motion, useReducedMotionConfig } from "motion/react";
-import { ArrowUpRight, Check, ChevronLeft, ChevronRight, History, X } from "lucide-react";
+import { ArrowUpRight, Check, ChevronLeft, ChevronRight, History, RefreshCw, Rocket, X } from "lucide-react";
 import { type PointerEvent, type ReactNode, useEffect, useRef, useState } from "react";
-import { call } from "../lib/api";
+import { call, isDesktop } from "../lib/api";
 import { spring } from "../lib/motion";
-import { act, get, go, open, refresh, set, toast, useStore } from "../lib/store";
+import { act, complain, get, go, open, refresh, set, toast, useStore } from "../lib/store";
 import { agentName, ago, nextTask, options, part, plan, plural, SIZE, steps, typeName, waiting } from "../lib/text";
 import type { Audit, Entry, Snapshot } from "../lib/types";
 import { Sides, Steps, WentWrong } from "../parts/Answer";
+import { BlurText, SpotlightCard } from "../parts/Bits";
 import { Inline, Markdown } from "../parts/Markdown";
 import { Light } from "../parts/Light";
 import { Picture, useProof } from "../parts/Proof";
@@ -54,15 +55,42 @@ export function Home({ snap }: { snap: Snapshot }) {
     page.current?.scrollTo({ top: 0, behavior: calm ? "auto" : "smooth" });
   };
 
+  const sideBranch = snap.git.branch && !["main", "master"].includes(snap.git.branch) ? snap.git.branch : null;
+  const ahead = snap.git.ahead ?? 0;
+  const unsentParts = [
+    ahead > 0 ? `${plural(ahead, "change")} not sent to other computers yet` : "",
+    sideBranch ? `Working on a side copy (${sideBranch})` : "",
+  ].filter(Boolean);
+
+  const [syncing, setSyncing] = useState(false);
+  const doSync = async () => {
+    if (syncing) return;
+    setSyncing(true);
+    try {
+      await call("git_sync", { path: snap.root });
+      await refresh();
+      toast("Notes synced with Git.", "ok");
+    } catch (err) {
+      complain(err);
+    }
+    setSyncing(false);
+  };
+
   return (
     <div ref={page} className="page home" tabIndex={-1}>
       <div className="inner wide">
         <header className="hello">
           <div className="topline">
-            <h1 className="title">Where did we leave off?</h1>
+            <BlurText text="Where did we leave off?" className="title" />
             {snap.entries.some(inHistory) && <Button icon={History} title="Go back in time (T)" onClick={() => set({ travel: true })}>Go back in time</Button>}
           </div>
           <p><Inline text={now} />{last && <span> {agentName(last.agent)} was here {ago(last.created)}.</span>}</p>
+          {unsentParts.length > 0 && (
+            <div className="unsent-row">
+              <span className="unsent-line">{unsentParts.join(" · ")}</span>
+              {ahead > 0 && <Button size="small" icon={RefreshCw} disabled={syncing} onClick={() => void doSync()}>{syncing ? "Syncing…" : "Sync"}</Button>}
+            </div>
+          )}
           <AnimatePresence>
             {away.length > 0 && (
               <motion.div className="away" exit={{ opacity: 0, height: 0, marginTop: 0 }} transition={spring.quick}>
@@ -255,12 +283,12 @@ function DecideStage({ e, pager }: { e: Entry; pager: ReactNode }) {
       {part.why(e) && <div className="soft"><Markdown text={part.why(e)} /></div>}
       <div className="versus">
         {opts.slice(0, 3).map((o) => (
-          <motion.div key={o.name} className="option" animate={{ opacity: chosen && chosen !== o.name ? 0.25 : 1, scale: chosen ? (chosen === o.name ? 1.02 : 0.96) : 1 }} transition={spring.move} data-on={chosen === o.name || undefined}>
+          <SpotlightCard key={o.name} className="option" data-on={chosen === o.name || undefined} style={{ opacity: chosen && chosen !== o.name ? 0.25 : 1, transform: chosen ? (chosen === o.name ? "scale(1.02)" : "scale(0.96)") : undefined, transition: "opacity 0.25s, transform 0.25s" }}>
             <h3>{o.name}</h3>
             <Sides o={o} />
             <span className="grow" />
             <Button aria-label={`Choose: ${o.name}`} icon={chosen === o.name ? Check : undefined} tone={chosen === o.name ? "accent" : ""} onClick={() => void choose(o.name)}>{chosen === o.name ? "Chosen" : "Choose this"}</Button>
-          </motion.div>
+          </SpotlightCard>
         ))}
       </div>
       <p className="hint">{part.advice(e) && <><b>{agentName(e.agent)} suggests</b> <Inline text={part.advice(e)} /> </>}<button type="button" className="link" onClick={() => open(e.id, "home")}>{opts.length > 3 ? `See all ${opts.length} options` : "Answer in your own words"}</button></p>
@@ -271,8 +299,20 @@ function DecideStage({ e, pager }: { e: Entry; pager: ReactNode }) {
 function NextStage({ e, snap, pager }: { e: Entry; snap: Snapshot; pager: ReactNode }) {
   const [prompt, setPrompt] = useState("");
   const [sent, setSent] = useState(0);
+  const launchTool = useStore((s) => s.settings.launchTool);
   const load = () => call<string>("start_prompt", { path: snap.root, id: e.id });
   useEffect(() => void load().then(setPrompt, () => setPrompt("")), [e.id, snap.revision]);
+  const launch = async () => {
+    try {
+      const text = await load();
+      await navigator.clipboard.writeText(text).catch(() => {});
+      await call("launch_agent", { path: snap.root, tool: launchTool });
+      setSent((n) => n + 1);
+      toast(`Copied prompt and opened ${launchTool}.`, "ok");
+    } catch (err) {
+      complain(err);
+    }
+  };
   return (
     <>
       <div className="pane paper" aria-hidden>
@@ -290,6 +330,7 @@ function NextStage({ e, snap, pager }: { e: Entry; snap: Snapshot; pager: ReactN
         </div>
         <div className="acts one">
           <CopyButton size="big" label="Copy start prompt" text={() => load().catch((x) => (toast(x.message, "bad"), ""))} onDone={() => (setSent((n) => n + 1), toast("Paste it into your agent.", "plain"))} />
+          {isDesktop && launchTool && <Button size="big" icon={Rocket} onClick={() => void launch()}>Open {launchTool}</Button>}
         </div>
       </div>
     </>
@@ -329,9 +370,8 @@ function First() {
   );
 }
 
-/** Things agents did that the person should know about. Calm, never red by default. */
+/** Only warnings that protect you stay on Home; non-protective reminders live in History. */
 function Worth({ audit, snap }: { audit: Audit; snap: Snapshot }) {
-  const root = snap.root;
   const dismiss = (key: string) => void act("dismiss", { key });
   const rows: ReactNode[] = [];
   const add = (k: string, title: string, text: ReactNode, actions: ReactNode, bad = false) =>
@@ -346,15 +386,6 @@ function Worth({ audit, snap }: { audit: Audit; snap: Snapshot }) {
     add(l.key, "A password or key is in the project's history", `${l.label} (${l.masked}) in ${l.file}. Replace it with a new one, because old versions keep it.`, <><Button size="small" onClick={() => dismiss(l.key)}>I replaced it</Button><CopyButton size="small" label="Get help" text={() => call<string>("helper_prompt", { kind: "leak", detail: `${l.label} in ${l.file}, commit “${l.title}”` })} /></>, true);
   for (const c of audit.crossings.slice(0, 3))
     add(c.key, "A red line was crossed", <>“{c.title}” changed {c.files.slice(0, 2).join(", ")}{c.files.length > 2 && ` and ${c.files.length - 2} more`}. Your rule: {c.rule.replace(/`/g, "")}</>, <><Button size="small" onClick={() => dismiss(c.key)}>That's fine</Button>{c.id && <Button size="small" tone="accent" onClick={() => open(c.id!)}>Look</Button>}</>, true);
-  if (audit.missing.length) {
-    const m = audit.missing;
-    const list = m.slice(0, 20).map((x) => `- ${x.hash.slice(0, 10)} ${x.title}`).join("\n");
-    add("missing", `${plural(m.length, "change has", "changes have")} no notes`, `“${m[0].title}”${m.length > 1 ? ` and ${m.length - 1} more` : ""}. An agent may have skipped the skill.`, <><Button size="small" onClick={async () => { for (const x of m) await call("dismiss", { path: root, key: x.hash }); await refresh(); }}>It was me</Button><CopyButton size="small" label="Ask for notes" text={() => call<string>("helper_prompt", { kind: "missing", detail: list })} /></>);
-  }
-  for (const s of audit.stale) {
-    const e = snap.entries.find((x) => x.id === s.id);
-    if (e) add(`stale-${s.id}`, `Does “${e.title}” still work?`, `You tested it, but “${s.by[0]}”${s.by.length > 1 ? ` and ${s.by.length - 1} more` : ""} changed the same files later.`, <><Button size="small" onClick={() => void act("recheck", { id: e.id }, "Back on your list to check.")}>Check again</Button><Button size="small" tone="accent" onClick={() => void act("still_works", { id: e.id })}>Still works</Button></>);
-  }
   if (!rows.length) return null;
   return (
     <section className="worth">

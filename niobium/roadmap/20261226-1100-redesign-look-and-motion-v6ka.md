@@ -4,7 +4,7 @@ id: 20261226-1100-redesign-look-and-motion-v6ka
 title: A new look and new motion for the whole app
 size: L
 type: ui
-status: needs-check
+status: done
 agent: claude-code
 order: 15
 ---

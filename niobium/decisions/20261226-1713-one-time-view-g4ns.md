@@ -3,10 +3,13 @@ niobium: 1
 id: 20261226-1713-one-time-view-g4ns
 title: Should Go back in time and Build film become one place?
 agent: claude
-status: open
+status: decided
 files:
   - ui/src/screens/Travel.tsx
   - ui/src/screens/Share.tsx
+choice: One place with a Save film button
+decided_by: human
+decided: 2026-12-26
 ---
 ## Why it matters
 Both replay the history of your project, in two different places.

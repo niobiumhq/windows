@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ago, dayName, options, steps } from "./text";
+import { ago, areaBadges, dayName, options, steps } from "./text";
 import { suggest } from "./planner";
 import { lookUp } from "./glossary";
 import type { Entry, Profile } from "./types";
@@ -23,6 +23,19 @@ describe("planner", () => {
   });
   it("is honest when nothing fits", () => {
     expect(suggest({ size: "S", type: "data" }, [a])?.why).toContain("closest");
+  });
+  it("learns from real works vs failed verdicts", () => {
+    const x = p({ name: "AgentX", sizes: ["S", "M"], types: ["ui"] });
+    const y = p({ name: "AgentY", sizes: ["S", "M"], types: ["ui"] });
+    const history = [
+      { kind: "change", status: "failed", claimed: false, agent: "AgentX", type: "ui", task: "" },
+      { kind: "change", status: "failed", claimed: false, agent: "AgentX", type: "ui", task: "" },
+      { kind: "change", status: "works", claimed: false, agent: "AgentY", type: "ui", task: "" },
+      { kind: "change", status: "works", claimed: false, agent: "AgentY", type: "ui", task: "" },
+    ] as unknown as Entry[];
+    const res = suggest({ size: "S", type: "ui" }, [x, y], history);
+    expect(res?.profile.name).toBe("AgentY");
+    expect(res?.why).toContain("Worked 2 of 2 times");
   });
 });
 
@@ -49,5 +62,8 @@ describe("text", () => {
   it("explains jargon", () => {
     expect(lookUp("Databases")).toContain("information");
     expect(lookUp("flower")).toBeUndefined();
+  });
+  it("maps file paths to calm area badges", () => {
+    expect(areaBadges(["ui/src/styles.css", "ui/src/screens/Home.tsx", "core/src/git.rs", "app/src/main.rs"])).toEqual(["Look & layout", "Screens", "Core logic"]);
   });
 });

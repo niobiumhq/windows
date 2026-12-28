@@ -4,7 +4,7 @@ import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "re
 import { call } from "../lib/api";
 import { arrive, spring } from "../lib/motion";
 import { act, entry as find, get, open, set, useStore } from "../lib/store";
-import { agentName, ago, KIND, options, part, SIZE, steps, TYPES, typeName, waiting } from "../lib/text";
+import { agentName, ago, areaBadges, KIND, options, part, SIZE, steps, TYPES, typeName, waiting } from "../lib/text";
 import type { Entry } from "../lib/types";
 import { Sides, Steps, WentWrong } from "../parts/Answer";
 import { Markdown } from "../parts/Markdown";
@@ -106,16 +106,19 @@ function FullPage({ e, from, fails }: { e: Entry; from: string; fails: boolean }
 
   const back = { home: "Home", timeline: "History", roadmap: "Plan", memory: "Memory", files: "Files", share: "Share", settings: "Settings" }[screen];
   return (
-    <div ref={ref} className="full" role="dialog" aria-modal aria-label={e.title} tabIndex={-1} style={here ? undefined : { pointerEvents: "none" }}>
-      <div ref={inside} className="full-in">
-        <div key={e.id} className="full-page">
-          {e.kind === "change" ? <Change e={e} fails={fails} /> : e.kind === "decision" ? <Decision e={e} /> : e.kind === "task" ? <Task e={e} /> : <Plain e={e} />}
+    <>
+      <motion.div className="full-backdrop" initial={{ opacity: 0 }} animate={{ opacity: here ? 1 : 0 }} transition={spring.quick} aria-hidden />
+      <div ref={ref} className="full" role="dialog" aria-modal aria-label={e.title} tabIndex={-1} style={here ? undefined : { pointerEvents: "none" }}>
+        <div ref={inside} className="full-in">
+          <div key={e.id} className="full-page">
+            {e.kind === "change" ? <Change e={e} fails={fails} /> : e.kind === "decision" ? <Decision e={e} /> : e.kind === "task" ? <Task e={e} /> : <Plain e={e} />}
+          </div>
+          <div className="edge" aria-hidden />
+          <motion.button type="button" className="back glass" aria-label="Close" title={`${from === "travel" ? "Back" : `Back to ${back}`} (Esc)`} whileTap={{ scale: 0.95 }} transition={spring.press} onClick={close}><ChevronLeft size={19} strokeWidth={2.4} aria-hidden />{from === "travel" ? "Back" : back}</motion.button>
+          <More e={e} />
         </div>
-        <div className="edge" aria-hidden />
-        <motion.button type="button" className="back glass" aria-label="Close" title={`${from === "travel" ? "Back" : `Back to ${back}`} (Esc)`} whileTap={{ scale: 0.95 }} transition={spring.press} onClick={close}><ChevronLeft size={19} strokeWidth={2.4} aria-hidden />{from === "travel" ? "Back" : back}</motion.button>
-        <More e={e} />
       </div>
-    </div>
+    </>
   );
 }
 
@@ -133,11 +136,17 @@ const Sect = ({ title, children, i = 0 }: { title: string; children: ReactNode; 
 );
 
 function Head({ e, children }: { e: Entry; children?: ReactNode }) {
+  const areas = e.kind === "change" ? areaBadges(e.files) : [];
   return (
     <header className="full-head">
       <p className="state"><Mark e={e} /><Status entry={e} /></p>
       {children ?? <h2 className="huge">{e.title}</h2>}
       <p className="soft">{e.kind === "note" ? `You, ${ago(e.created)}` : `${e.agent ? `${agentName(e.agent)}, ` : "Added "}${ago(e.created)}`}</p>
+      {areas.length > 0 && (
+        <div className="area-badges" aria-label="Areas touched">
+          {areas.map((a) => <span key={a} className="area-badge">{a}</span>)}
+        </div>
+      )}
       {e.problem && <p className="slip wait">{e.problem}</p>}
       {!!e.secrets?.length && (
         <div className="slip bad">

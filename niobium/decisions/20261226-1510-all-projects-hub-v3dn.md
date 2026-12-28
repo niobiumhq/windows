@@ -3,11 +3,14 @@ niobium: 1
 id: 20261226-1510-all-projects-hub-v3dn
 title: Should the welcome screen show what is waiting across all your projects?
 agent: antigravity
-status: open
+status: decided
 files:
   - core/src/api.rs
   - ui/src/screens/Setup.tsx
   - ui/src/App.tsx
+choice: Keep the simple project list
+decided_by: human
+decided: 2026-12-26
 ---
 ## Why it matters
 When you run AI agents on several projects at once, today you have to open each project one by one just to see whether something is ready to check or decide.

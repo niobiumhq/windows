@@ -5,9 +5,10 @@ title: Replace app icons and add Niobium vector logos
 agent: antigravity
 size: S
 type: ui
-status: needs-check
+status: works
 proof:
   - niobium/proof/20261226-1514-niobium-brand-icons-b7kq/icon-preview.png
+checked: 2026-12-26T21:24
 ---
 ## What changed
 The app now uses the new **Niobium (Nb 41)** anodized three-plate `N` mark everywhere an app icon or logo is needed:
