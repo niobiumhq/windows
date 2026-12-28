@@ -115,6 +115,10 @@ impl App {
         }
         std::fs::remove_dir_all(&dir)?;
         installer::set_private(root, false)?;
+        if let Ok(Some(g)) = Git::open(root) {
+            g.remove_journal();
+        }
+        journal::forget(&self.data, root);
         trust::forget(&self.data, root);
         self.sessions.lock().unwrap_or_else(|e| e.into_inner()).remove(root);
         self.receipts.lock().unwrap_or_else(|e| e.into_inner()).retain(|_, t| t.root != root);

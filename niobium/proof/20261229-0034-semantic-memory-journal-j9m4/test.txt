@@ -1,0 +1,2 @@
+cargo clippy --workspace --all-targets -- -D warnings: ok (0 warnings)
+cargo test -p niobium-core --test answers --test undo --test loop: 40 passed, 0 failed (answers: 6, loop: 21, undo: 13)

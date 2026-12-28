@@ -15,8 +15,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::SystemTime;
 
-mod answers;
 mod cleanup;
+mod journal;
 mod plan;
 mod proof;
 mod verdicts;
@@ -461,10 +461,10 @@ impl App {
         if !root.is_dir() {
             return Err(Error::new("gone", "This project folder has moved or was deleted."));
         }
-        let restored = if self.record(root).approved && root.join("niobium").is_dir() { self.put_back(root) } else { 0 };
-        let revision = self.revision(root);
         let tracked = root.join("niobium").is_dir();
         let rec = self.record(root);
+        let restored = if rec.approved && tracked { self.put_back(root) } else { 0 };
+        let revision = self.revision(root);
         let git = Git::open(root)?;
         let status = match &git {
             Some(g) => g.status()?,
@@ -613,7 +613,9 @@ impl App {
                 None => std::fs::remove_file(&p)?,
             }
         }
-        self.save_record(root, &r)
+        self.save_record(root, &r)?;
+        journal::clear_paths(&self.data, root, &[path.to_string()]);
+        Ok(())
     }
 
     pub fn dismiss(&self, root: &Path, key: &str) -> Result<()> {
@@ -654,9 +656,8 @@ impl App {
         if let Some((_, _, Some(t))) = tx.edits.iter().find(|e| e.0 == "niobium/RULES.md") {
             rec.guards.insert("niobium/RULES.md".into(), t.clone());
         }
-        answers::remember(&mut rec, &tx.edits);
         self.save_record(root, &rec)?;
-        answers::keep_copy(root);
+        journal::record(&self.data, root, &tx.edits);
         let token = fsx::random_hex(8);
         self.receipts.lock().unwrap_or_else(|e| e.into_inner()).insert(token.clone(), Taken { root: root.into(), edits: tx.edits, verdicts: old });
         Ok(Receipt { token, id })
@@ -677,9 +678,9 @@ impl App {
         if let Some((_, _, Some(x))) = back.iter().find(|e| e.0 == "niobium/RULES.md") {
             rec.guards.insert("niobium/RULES.md".into(), x.clone());
         }
-        rec.answers.retain(|p, _| !back.iter().any(|e| &e.0 == p));
         self.save_record(&t.root, &rec)?;
-        answers::keep_copy(&t.root);
+        let cleared: Vec<String> = back.iter().map(|e| e.0.clone()).collect();
+        journal::clear_paths(&self.data, &t.root, &cleared);
         Ok(())
     }
 
@@ -785,7 +786,10 @@ impl App {
         if let Some(tid) = reset_task {
             r.verdicts.remove(&tid);
         }
-        self.save_record(root, &r)
+        self.save_record(root, &r)?;
+        let cleared: Vec<String> = notes.iter().map(|(p, _)| p.clone()).collect();
+        journal::clear_paths(&self.data, root, &cleared);
+        Ok(())
     }
 
     /// Saves everything that is lying around, so undo becomes possible.
