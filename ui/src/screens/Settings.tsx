@@ -78,6 +78,7 @@ export function Settings({ snap }: { snap: Snapshot }) {
                 <option value="Claude Code">Claude Code</option>
                 <option value="Codex">Codex</option>
                 <option value="Cursor">Cursor</option>
+                <option value="Gemini CLI">Gemini CLI</option>
                 <option value="VS Code">VS Code</option>
                 <option value="Terminal">Terminal</option>
               </select>
@@ -91,7 +92,7 @@ export function Settings({ snap }: { snap: Snapshot }) {
       <footer className="about">
         <ThemeLogo size={48} />
         <p><b>Niobium {boot?.version}</b><br />{t("Free and open source under the MIT licence. No account, no tracking.")}</p>
-        <Button size="small" onClick={() => void call("open_url", { url: "https://github.com/niobiumorg/windows/releases" }).catch(complain)}>{t("Look for updates")}</Button>
+        <Button size="small" onClick={() => void call("open_url", { url: "https://github.com/niobiumhq/windows/releases" }).catch(complain)}>{t("Look for updates")}</Button>
       </footer>
     </Page>
   );

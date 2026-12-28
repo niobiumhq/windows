@@ -45,7 +45,7 @@ export function Home({ snap }: { snap: Snapshot }) {
 
   const last = snap.entries.find((x) => x.agent);
   const now = snap.state.sections.find((s) => s.title.toLowerCase() === "where we are")?.body.split("\n\n")[0] || snap.state.about;
-  const sentences = now.split(/(?<=[.!?])\s+/);
+  const sentences = now.split(/(?<=[.!?])\s+(?=\p{Lu})/u);
   const [more, setMore] = useState(false);
   const queued = piles.check.length + piles.decide.length;
   const page = useRef<HTMLDivElement>(null);
@@ -241,16 +241,20 @@ function DecideStage({ e, pager }: { e: Entry; pager: ReactNode }) {
       {pager}
       <h2>{e.title}</h2>
       {part.why(e) && <div className="soft"><Markdown text={part.why(e)} /></div>}
-      <div className="versus">
-        {opts.slice(0, 3).map((o) => (
-          <motion.div key={o.name} className="option" data-on={chosen === o.name || undefined} animate={{ opacity: chosen && chosen !== o.name ? 0.3 : 1, scale: chosen && chosen !== o.name ? 0.98 : 1 }} transition={spring.quick}>
-            <h3>{o.name}</h3>
-            <Sides o={o} />
-            <span className="grow" />
-            <Button aria-label={t("Choose: {name}", { name: o.name })} icon={chosen === o.name ? Check : undefined} tone={chosen === o.name ? "accent" : ""} onClick={() => void choose(o.name)}>{chosen === o.name ? t("Chosen") : t("Choose this")}</Button>
-          </motion.div>
-        ))}
-      </div>
+      {opts.length > 0 ? (
+        <div className="versus">
+          {opts.slice(0, 3).map((o) => (
+            <motion.div key={o.name} className="option" data-on={chosen === o.name || undefined} animate={{ opacity: chosen && chosen !== o.name ? 0.3 : 1, scale: chosen && chosen !== o.name ? 0.98 : 1 }} transition={spring.quick}>
+              <h3>{o.name}</h3>
+              <Sides o={o} />
+              <span className="grow" />
+              <Button aria-label={t("Choose: {name}", { name: o.name })} icon={chosen === o.name ? Check : undefined} tone={chosen === o.name ? "accent" : ""} onClick={() => void choose(o.name)}>{chosen === o.name ? t("Chosen") : t("Choose this")}</Button>
+            </motion.div>
+          ))}
+        </div>
+      ) : (
+        <div className="acts"><Button size="big" tone="accent" onClick={() => open(e.id, "home")}>{t("Answer in your own words")}</Button></div>
+      )}
       <p className="hint">{part.advice(e) && <><b>{t("{agent} suggests", { agent: agentName(e.agent) })}</b> <Inline text={part.advice(e)} /> </>}<button type="button" className="link" onClick={() => open(e.id, "home")}>{opts.length > 3 ? t("See all {n} options", { n: opts.length }) : t("Answer in your own words")}</button></p>
     </div>
   );
@@ -344,7 +348,7 @@ function Newest({ snap }: { snap: Snapshot }) {
   ].filter(Boolean);
   const calm = [
     sync.error ? "" : sync.busy ? t("Getting the newest version…") : sync.checking ? t("Checking for updates…") : sync.at ? t("Newest version checked {when}", { when: ago(new Date(sync.at).toISOString()) }) : "",
-    branch && !["main", "master"].includes(branch) ? t("This is a side branch ({branch}), not the main one", { branch }) : "",
+    branch && !["main", "master", "dev", "develop"].includes(branch) ? t("This is a side branch ({branch}), not the main one", { branch }) : "",
   ].filter(Boolean);
   if (!alone.length && !calm.length && !snap.git.upstream) return null;
   return (

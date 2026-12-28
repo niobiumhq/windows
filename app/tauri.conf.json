@@ -1,7 +1,7 @@
 {
   "$schema": "../ui/node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "Niobium",
-  "identifier": "io.github.natekk8.niobium-context",
+  "identifier": "io.github.niobiumhq.windows",
   "build": {
     "beforeBuildCommand": { "script": "npm run build", "cwd": "../ui" },
     "beforeDevCommand": { "script": "npm run dev", "cwd": "../ui" },
@@ -20,7 +20,7 @@
     "active": true,
     "targets": ["nsis"],
     "publisher": "Niobium",
-    "homepage": "https://github.com/niobiumorg/windows",
+    "homepage": "https://github.com/niobiumhq/windows",
     "license": "MIT",
     "licenseFile": "../LICENSE",
     "copyright": "MIT licence",

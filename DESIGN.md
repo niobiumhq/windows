@@ -96,8 +96,9 @@ Lucide only, stroke 1.75, at 16 or 20. An icon next to text aligns with the midd
 
 Springs only, from `ui/src/lib/motion.ts`. Motion shows where something came from or went. It is never a wait.
 
-- Something done often (press, hover, tab, key) answers within 120 ms.
-- Things that move settle within about 300 ms, with at most a hint of bounce.
+- High-frequency navigation (switching tabs in the sidebar, opening Find with `Ctrl+K`, reading detail sections) responds immediately with no decorative entrance or stagger delay.
+- Something done often (press, hover, toggle) answers within 120 ms; hover transitions apply only on fine-pointer devices (`@media (hover: hover) and (pointer: fine)`).
+- Things that move settle within about 300 ms, with crisp scales (starting at `0.88` to `0.94`, never from `0.2`) and at most a hint of bounce (`<= 0.16`).
 - Only the *Now* dot moves by itself, slowly.
 - Reduced motion turns all of it off, and nothing may depend on it.
 

@@ -27,10 +27,11 @@ pub fn open_tool(tool: &str, root: &Path) -> Result<Command> {
             // A folder name cannot hold a quote mark, so it stays one value inside these.
             c.raw_arg(format!("/C {program} \"%NIOBIUM_DIR%\"")).env("NIOBIUM_DIR", root).creation_flags(NO_WINDOW);
         }
-        "Claude Code" | "Codex" | "Terminal" => {
+        "Claude Code" | "Codex" | "Gemini CLI" | "Terminal" => {
             let (title, run) = match tool {
                 "Claude Code" => ("Claude Code", " -Command claude"),
                 "Codex" => ("Codex", " -Command codex"),
+                "Gemini CLI" => ("Gemini CLI", " -Command gemini"),
                 _ => ("", ""),
             };
             c.raw_arg(format!("/C start \"{title}\" \"%NIOBIUM_SHELL%\" -NoExit{run}")).env("NIOBIUM_SHELL", system32("WindowsPowerShell\\v1.0\\powershell.exe"));
@@ -55,7 +56,7 @@ const TOAST: &str = "[Windows.UI.Notifications.ToastNotificationManager, Windows
 /// The last line of a notification: put it on the screen. Windows only shows it
 /// under the name the installer registered, the `identifier` in tauri.conf.json.
 pub const SHOW: &str = "$toast = [Windows.UI.Notifications.ToastNotification]::new($xml); \
-    [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('io.github.natekk8.niobium-context').Show($toast)";
+    [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('io.github.niobiumhq.windows').Show($toast)";
 
 /// One line of ordinary text, short enough for the environment and legal in XML.
 fn one_line(text: &str) -> String {

@@ -2,7 +2,7 @@ import { motion } from "motion/react";
 import { ChevronRight, FileText, Folder, FolderOpen, Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { call } from "../lib/api";
-import { arrive, radius, spring } from "../lib/motion";
+import { radius, spring } from "../lib/motion";
 import { complain, entry, open, useStore } from "../lib/store";
 import { part } from "../lib/text";
 import { locale, t, tn } from "../lib/i18n";
@@ -10,7 +10,7 @@ import type { Entry, FileStory, Snapshot } from "../lib/types";
 import { Inline } from "../parts/Markdown";
 import { Empty, Mark, Page, Reading, Status } from "../parts/ui";
 
-let last = "";
+const lastByRoot = new Map<string, string>();
 
 type TreeNode = {
   name: string;
@@ -57,7 +57,7 @@ function buildTree(list: [string, number][]): TreeNode[] {
 export function Files({ snap }: { snap: Snapshot }) {
   const [files, setFiles] = useState<[string, number][] | null>(null);
   const [q, setQ] = useState("");
-  const [file, setFile] = useState(last);
+  const [file, setFile] = useState(() => lastByRoot.get(snap.root) ?? "");
   const [story, setStory] = useState<FileStory | null>(null);
   const [openDirs, setOpenDirs] = useState<Record<string, boolean>>({});
   const revision = useStore((s) => s.snap?.revision);
@@ -72,7 +72,7 @@ export function Files({ snap }: { snap: Snapshot }) {
 
   useEffect(() => {
     if (!file) return;
-    last = file;
+    lastByRoot.set(snap.root, file);
     // Expand parent directories of the selected file.
     const parts = file.split("/");
     if (parts.length > 1) {
@@ -94,12 +94,13 @@ export function Files({ snap }: { snap: Snapshot }) {
   }, [file, snap.root, revision]);
 
   const [every, setEvery] = useState(false);
-  const shown = useMemo(() => {
+  const { shown, totalMatched } = useMemo(() => {
     const w = q.toLowerCase().trim();
     const noted = (files ?? []).filter(([, n]) => n > 0);
     // Searching looks everywhere. So does a project where nothing is noted yet.
     const pool = w || every || !noted.length ? [...(files ?? [])].sort((x, y) => y[1] - x[1]) : noted;
-    return pool.filter(([p]) => p.toLowerCase().includes(w)).slice(0, 400);
+    const matched = pool.filter(([p]) => p.toLowerCase().includes(w));
+    return { shown: matched.slice(0, 400), totalMatched: matched.length };
   }, [files, q, every]);
 
   const tree = useMemo(() => buildTree(shown), [shown]);
@@ -144,6 +145,7 @@ export function Files({ snap }: { snap: Snapshot }) {
         <button type="button" className="link" aria-pressed={every} onClick={() => setEvery(!every)}>{every ? t("Only files with notes") : t("Show all files")}</button>
         <nav aria-label={t("Files")} className="tree">
           {renderNodes(tree)}
+          {totalMatched > 400 && <p className="hint">{t("Showing first 400 of {n} files. Type to narrow down.", { n: totalMatched })}</p>}
           {files && !shown.length && <p className="soft">{t("No file has “{q}” in its name.", { q })}</p>}
         </nav>
       </div>
@@ -153,22 +155,22 @@ export function Files({ snap }: { snap: Snapshot }) {
           {!story && <Reading>{t("Reading the project's files")}</Reading>}
           {story && story.file === file && (
             <div key={file}>
-              <motion.div {...arrive(0)}>
+              <div>
                 <h2 className="title">{file.slice(slash)}</h2>
                 <p className="soft">
                   {slash > 0 && <span className="mono">{file.slice(0, slash)} </span>}
                   {story.changes.length + story.decisions.length === 0 ? t("No agent has explained this file yet.") : t("Shaped by {list}.", { list: [story.decisions.length && tn(story.decisions.length, "{n} decision", "{n} decisions"), story.changes.length && tn(story.changes.length, "{n} change", "{n} changes")].filter(Boolean).join(` ${t("and")} `) })}
                 </p>
-              </motion.div>
-              {story.rules.map((r) => <motion.p key={r} {...arrive(1)} className="ruled"><b>{t("Red line")}</b><span><Inline text={r} /></span></motion.p>)}
-              <Group title={t("Decisions behind it")} list={pick(story.decisions)} text={(e) => part.chosen(e) || part.why(e)} i={1} />
-              <Group title={t("What changed it")} list={pick(story.changes)} text={(e) => part.why(e) || part.what(e)} i={3} />
-              <Group title={t("Tried and dropped")} list={pick(story.attempts)} text={part.failed} i={5} />
+              </div>
+              {story.rules.map((r) => <p key={r} className="ruled"><b>{t("Red line")}</b><span><Inline text={r} /></span></p>)}
+              <Group title={t("Decisions behind it")} list={pick(story.decisions)} text={(e) => part.chosen(e) || part.why(e)} />
+              <Group title={t("What changed it")} list={pick(story.changes)} text={(e) => part.why(e) || part.what(e)} />
+              <Group title={t("Tried and dropped")} list={pick(story.attempts)} text={part.failed} />
               {(story.unknown > 0 || story.first) && (
-                <motion.p {...arrive(6)} className="hint">
+                <p className="hint">
                   {story.first && t("First appeared in “{title}”, {date}.", { title: story.first.title, date: new Date(story.first.time * 1000).toLocaleDateString(locale(), { month: "long", day: "numeric", year: "numeric" }) })}
                   {story.unknown > 0 && ` ${tn(story.unknown, "{n} older change without notes.", "{n} older changes without notes.")}`}
-                </motion.p>
+                </p>
               )}
             </div>
           )}
@@ -178,10 +180,10 @@ export function Files({ snap }: { snap: Snapshot }) {
   );
 }
 
-function Group({ title, list, text, i }: { title: string; list: Entry[]; text: (e: Entry) => string; i: number }) {
+function Group({ title, list, text }: { title: string; list: Entry[]; text: (e: Entry) => string }) {
   if (!list.length) return null;
   return (
-    <motion.section className="part" {...arrive(i)}>
+    <section className="part">
       <h2>{title}</h2>
       {list.map((e) => (
         <button key={e.id} type="button" className={`line ${e.status === "undone" ? "undone" : ""}`} data-from={`file-${e.id}`} onClick={() => open(e.id, "file")}>
@@ -193,6 +195,6 @@ function Group({ title, list, text, i }: { title: string; list: Entry[]; text: (
           </span>
         </button>
       ))}
-    </motion.section>
+    </section>
   );
 }

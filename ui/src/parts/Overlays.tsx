@@ -41,7 +41,13 @@ function fold(s: string) {
 
 export function Finder({ snap }: { snap: Snapshot }) {
   const on = useStore((s) => s.palette);
-  return <AnimatePresence>{on && [<Veil key="v" close={() => set({ palette: false })} />, <Find key="f" snap={snap} />]}</AnimatePresence>;
+  if (!on) return null;
+  return (
+    <>
+      <div className="veil" onClick={() => set({ palette: false })} />
+      <Find snap={snap} />
+    </>
+  );
 }
 
 function Find({ snap }: { snap: Snapshot }) {
@@ -91,7 +97,7 @@ function Find({ snap }: { snap: Snapshot }) {
     ref.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" });
   }, [cur]);
   return (
-    <motion.div ref={ref} className="finder glass" role="dialog" aria-modal aria-label={t("Find anything")} initial={{ opacity: 0, scale: 0.96, y: -8, x: "-50%" }} animate={{ opacity: 1, scale: 1, y: 0, x: "-50%" }} exit={{ opacity: 0, scale: 0.97, x: "-50%", transition: { duration: 0.12 } }} transition={spring.open}>
+    <div ref={ref} className="finder glass" role="dialog" aria-modal aria-label={t("Find anything")} style={{ transform: "translateX(-50%)" }}>
       <input
         data-autofocus
         role="combobox"
@@ -118,7 +124,7 @@ function Find({ snap }: { snap: Snapshot }) {
         ))}
       </ul>
       {!hits.length && <p className="none">{t("Nothing matches “{q}”.", { q })}</p>}
-    </motion.div>
+    </div>
   );
 }
 

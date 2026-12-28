@@ -120,7 +120,7 @@ function Shell({ snap }: { snap: Snapshot }) {
           <nav aria-label={t("Main")}>
             {NAV.map(({ id, label, icon }) => (
               <Place key={id} label={t(label)} icon={icon} on={screen === id} onClick={() => go(id)}>
-                {id === "home" && todo > 0 && <motion.b key={todo} className="count" initial={{ scale: 0.4 }} animate={{ scale: 1 }} transition={spring.pop} aria-hidden>{todo}</motion.b>}
+                {id === "home" && todo > 0 && <motion.b key={todo} className="count" initial={{ scale: 0.88 }} animate={{ scale: 1 }} transition={spring.pop} aria-hidden>{todo}</motion.b>}
               </Place>
             ))}
           </nav>
@@ -133,7 +133,7 @@ function Shell({ snap }: { snap: Snapshot }) {
           </nav>
         </div>
         <main>
-          <motion.div key={screen} className="screen" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={spring.quick}>
+          <div key={screen} className="screen">
             {screen === "home" && <Home snap={snap} />}
             {screen === "timeline" && <Timeline snap={snap} />}
             {screen === "roadmap" && <Roadmap snap={snap} />}
@@ -141,7 +141,7 @@ function Shell({ snap }: { snap: Snapshot }) {
             {screen === "files" && <Files snap={snap} />}
             {screen === "share" && <ShareScreen snap={snap} />}
             {screen === "settings" && <Settings snap={snap} />}
-          </motion.div>
+          </div>
         </main>
       </div>
       <Travel snap={snap} />

@@ -223,13 +223,7 @@ fn rule_of(line: &str) -> Option<Rule> {
     if r.is_empty() {
         return None;
     }
-    let paths = r
-        .split('`')
-        .skip(1)
-        .step_by(2)
-        .map(|p| p.trim().replace('\\', "/").trim_start_matches("./").to_string())
-        .filter(|p| !p.is_empty() && !p.contains(' ') && (p.contains('/') || p.contains('.')))
-        .collect();
+    let paths = r.split('`').skip(1).step_by(2).map(|p| p.trim().replace('\\', "/").trim_start_matches("./").to_string()).filter(|p| p.len() >= 2 && !p.contains(' ')).collect();
     Some(Rule { text: r.to_string(), paths })
 }
 
@@ -865,12 +859,13 @@ impl App {
                     None => {
                         let mut v = vec![];
                         for (f, t) in g.added_text(oid).unwrap_or_default() {
-                            if let Some(x) = secrets::scan(&t).into_iter().next() {
-                                let file = g.to_project(&f).unwrap_or(f);
-                                v.push(Leak { key: format!("leak:{}:{file}", c.hash), file, label: x.label, masked: x.masked, title: c.title.clone() });
+                            let file = g.to_project(&f).unwrap_or(f);
+                            for (idx, x) in secrets::scan(&t).into_iter().enumerate() {
+                                let key = if idx == 0 { format!("leak:{}:{file}", c.hash) } else { format!("leak:{}:{file}:{idx}", c.hash) };
+                                v.push(Leak { key, file: file.clone(), label: x.label, masked: x.masked, title: c.title.clone() });
                             }
                         }
-                        v.sort_by(|a, b| a.file.cmp(&b.file));
+                        v.sort_by(|a, b| a.file.cmp(&b.file).then_with(|| a.key.cmp(&b.key)));
                         self.sessions.lock().unwrap_or_else(|e| e.into_inner()).entry(root.into()).or_default().leaks.insert(oid, v.clone());
                         v
                     }
@@ -881,7 +876,7 @@ impl App {
 
         // Tested, then changed: later work touched most of what a confirmed change is made of.
         let pos: HashMap<&str, usize> = log.iter().enumerate().map(|(i, c)| (c.hash.as_str(), i)).collect();
-        for e in entries.iter().filter(|e| e.kind == Kind::Change && e.status == "works").take(12) {
+        for e in entries.iter().filter(|e| e.kind == Kind::Change && e.status == "works").take(40) {
             let Some(at) = rec.verdicts.get(&e.id).and_then(|v| v.head.as_deref()).and_then(|h| pos.get(h)) else { continue };
             let code = |c: &CommitInfo| -> Vec<String> { self.touched(root, &g, c.oid.unwrap()).iter().filter(|p| !g.is_note(p)).filter_map(|p| g.to_project(p)).collect() };
             let own: HashSet<String> = log.iter().filter(|c| c.ids.contains(&e.id)).flat_map(code).collect();

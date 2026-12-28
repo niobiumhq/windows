@@ -143,8 +143,8 @@ function More({ e }: { e: Entry }) {
   );
 }
 
-const Sect = ({ title, children, i = 0 }: { title: string; children: ReactNode; i?: number }) => (
-  <motion.section className="sect" {...arrive(i)}><h3>{title}</h3>{children}</motion.section>
+const Sect = ({ title, children }: { title: string; children: ReactNode; i?: number }) => (
+  <section className="sect"><h3>{title}</h3>{children}</section>
 );
 
 function Head({ e, children }: { e: Entry; children?: ReactNode }) {
@@ -288,7 +288,7 @@ function Decision({ e }: { e: Entry }) {
           const on = pick === o.name;
           return isOpen ? (
             <button key={o.name} type="button" role="radio" aria-checked={on} className="option" data-on={on || undefined} onClick={() => setPick(o.name)}>
-              <span className="ring">{on && <motion.span initial={{ scale: 0.3 }} animate={{ scale: 1 }} transition={spring.pop}><Check size={14} strokeWidth={3} aria-hidden /></motion.span>}</span>
+              <span className="ring">{on && <motion.span initial={{ scale: 0.88 }} animate={{ scale: 1 }} transition={spring.pop}><Check size={14} strokeWidth={3} aria-hidden /></motion.span>}</span>
               <h3>{o.name}</h3>
               <Sides o={o} />
             </button>

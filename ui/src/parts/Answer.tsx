@@ -68,7 +68,7 @@ export function Steps({ list, id }: { list: string[]; id?: string }) {
         return (
           <li key={i}>
             <button type="button" role="checkbox" aria-checked={on} onClick={() => setDone(on ? done.filter((x) => x !== i) : [...done, i])}>
-              <span className="n">{on ? <motion.span initial={{ scale: 0.3 }} animate={{ scale: 1 }} transition={spring.pop}><Check size={12} strokeWidth={3} aria-hidden /></motion.span> : i + 1}</span>
+              <span className="n">{on ? <motion.span initial={{ scale: 0.88 }} animate={{ scale: 1 }} transition={spring.pop}><Check size={12} strokeWidth={3} aria-hidden /></motion.span> : i + 1}</span>
               <span className="md"><Inline text={s} /></span>
             </button>
           </li>

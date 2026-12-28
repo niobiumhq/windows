@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "motion/react";
-import { X } from "lucide-react";
+import { Columns2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { call, fileToBase64 } from "../lib/api";
@@ -7,7 +7,7 @@ import { radius, spring } from "../lib/motion";
 import { act, get } from "../lib/store";
 import { waiting } from "../lib/text";
 import type { Entry } from "../lib/types";
-import { IconButton, useDialog } from "./ui";
+import { Button, IconButton, useDialog } from "./ui";
 import { t } from "../lib/i18n";
 
 export type ProofItem = { file: string; kind: "image" | "text" | "other"; url?: string; text?: string };
@@ -70,11 +70,14 @@ export function Picture({ url, alt, id }: { url: string; alt: string; id?: strin
 export function Proof({ entry, editable }: { entry: Entry; editable?: boolean }) {
   const items = useProof(entry);
   const [zoom, setZoom] = useState<ProofItem | null>(null);
+  const [compare, setCompare] = useState(false);
+  const [split, setSplit] = useState(50);
   const [busy, setBusy] = useState(false);
   const [over, setOver] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const [hero, ...more] = items?.filter((i) => i.kind === "image") ?? [];
   const texts = items?.filter((i) => i.kind === "text") ?? [];
+  const canCompare = !!hero && more.length > 0;
 
   const add = async (files: Iterable<File>) => {
     setBusy(true);
@@ -111,11 +114,30 @@ export function Proof({ entry, editable }: { entry: Entry; editable?: boolean })
         void add([...e.dataTransfer.files]);
       }}
     >
-      {hero && <button type="button" className="hero" aria-label={t("Enlarge {name}", { name: nice(hero.file) })} onClick={() => setZoom(hero)}><Picture url={hero.url!} alt={nice(hero.file)} id={`shot-${hero.file}`} /></button>}
-      {more.length > 0 && (
-        <div className="shots">
-          {more.map((i) => <button key={i.file} type="button" aria-label={t("Enlarge {name}", { name: nice(i.file) })} onClick={() => setZoom(i)}><Picture url={i.url!} alt={nice(i.file)} id={`shot-${i.file}`} /></button>)}
+      {canCompare && compare ? (
+        <div className="compare">
+          <div className="compare-stage">
+            <img src={more[0].url!} alt={nice(more[0].file)} className="compare-base" />
+            <img src={hero.url!} alt={nice(hero.file)} className="compare-top" style={{ clipPath: `inset(0 ${100 - split}% 0 0)` }} />
+            <i className="compare-line" style={{ left: `${split}%` }} aria-hidden />
+            <input type="range" className="compare-range" min={0} max={100} value={split} aria-label={t("Compare slider")} onChange={(e) => setSplit(Number(e.target.value))} />
+          </div>
+          <div className="compare-bar">
+            <small>{nice(hero.file)}</small>
+            <Button size="small" tone="quiet" icon={Columns2} onClick={() => setCompare(false)}>{t("Exit compare")}</Button>
+            <small>{nice(more[0].file)}</small>
+          </div>
         </div>
+      ) : (
+        <>
+          {hero && <button type="button" className="hero" aria-label={t("Enlarge {name}", { name: nice(hero.file) })} onClick={() => setZoom(hero)}><Picture url={hero.url!} alt={nice(hero.file)} id={`shot-${hero.file}`} /></button>}
+          {canCompare && <div className="acts"><Button size="small" tone="quiet" icon={Columns2} onClick={() => setCompare(true)}>{t("Compare before and after")}</Button></div>}
+          {more.length > 0 && (
+            <div className="shots">
+              {more.map((i) => <button key={i.file} type="button" aria-label={t("Enlarge {name}", { name: nice(i.file) })} onClick={() => setZoom(i)}><Picture url={i.url!} alt={nice(i.file)} id={`shot-${i.file}`} /></button>)}
+            </div>
+          )}
+        </>
       )}
       {texts.map((x) => (
         <figure key={x.file}>

@@ -2,17 +2,22 @@
 niobium: 1
 project: Niobium
 about: A Windows app that keeps an AI-coded project's memory in plain files and helps a person check, undo and understand the work.
-updated: 2026-12-28
-agent: claude-code
+updated: 2026-12-29
+agent: antigravity
 next: 20261228-1749-try-installer-on-windows-t4in
 ---
 ## Where we are
-Aplikacja działa i ma cztery języki. Nic nie zostało jeszcze wydane, wersja to 0.1.0.
+Aplikacja działa w czterech językach (wersja 0.1.0, przed pierwszym wydaniem). Identyfikator aplikacji został zmieniony na `io.github.niobiumhq.windows` (z automatyczną migracją danych z `io.github.natekk8.niobium-context`), a organizacja na `niobiumhq`.
 
-W `dev` czekają na Twoje sprawdzenie: odpowiedzi, które wracają po cofnięciu przez agenta, wybór ikony, przycisk o fałszywym alarmie i drobne poprawki z przeglądu.
+W `dev` czekają na Twoje sprawdzenie wszystkie pięć etapów dużego porządku i ulepszeń UX:
+1. Naprawy błędów rdzenia i UX (`prune_done` z odzyskiwaniem, PNG alfa w zrzutach, bezpieczne naprawianie instrukcji, podwójne wklejanie, CheckIn, Plan, Ustawienia).
+2. Nowa pamięć semantyczna (`events.jsonl` + ukryty ref Git `refs/niobium/journal` zamiast gałęzi `niobium-memory`).
+3. Natywny watcher plików w Rust z powiadomieniami działającymi także w zasobniku, język menu zasobnika od startu oraz ciche sprawdzanie aktualizacji (`check_updates`) bez automatycznego scalania.
+4. Odchudzone i zlokalizowane prompty (EN/PL/DE/ES) oraz natychmiastowy pasek kopiowania promptu po kliknięciu „Nie działa”.
+5. Rebrand na `niobiumhq`, usunięcie AI-slop i zbędnych animacji (natychmiastowe `Ctrl+K` i przełączanie zakładek), suwak porównania zrzutów przed/po oraz przełącznik projektów w Szybkiej myśli.
 
 ## What is next
-Sprawdzić te poprawki, telewizor i instalator na czystym Windowsie. Przed wydaniem zdecydować o identyfikatorze aplikacji (zawiera dawne `natekk8`).
+Sprawdzić wpisy w `dev`, przetestować aplikację i instalator na czystym Windowsie, a następnie scalić `dev` do `main`.
 
 ## Watch out
 - Zasady gałęzi i pull requestów są w `AGENTS.md`, zakazy w `niobium/RULES.md`.

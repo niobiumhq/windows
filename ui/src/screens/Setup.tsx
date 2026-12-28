@@ -1,6 +1,6 @@
 import { motion, useReducedMotionConfig } from "motion/react";
 import { Check, ChevronRight, Minus, Undo2, X } from "lucide-react";
-import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { asError, call, isDesktop } from "../lib/api";
 import { arrive, spring } from "../lib/motion";
 import { complain, openProject, refreshBoot, set, toast, useStore } from "../lib/store";
@@ -25,25 +25,15 @@ export async function pickProject() {
 export function Sign({ size = 200, done }: { size?: number; done?: boolean }) {
   const calm = useReducedMotionConfig();
   const isDark = useResolvedDark();
-  const ref = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    if (calm) return;
-    const on = (e: PointerEvent) => {
-      ref.current?.style.setProperty("--h", (e.clientX / innerWidth - 0.5).toFixed(3));
-      ref.current?.style.setProperty("--v", (e.clientY / innerHeight - 0.5).toFixed(3));
-    };
-    window.addEventListener("pointermove", on);
-    return () => window.removeEventListener("pointermove", on);
-  }, [calm]);
   return (
-    <span className="brand" ref={ref} aria-hidden>
-      <motion.i initial={{ opacity: done || calm ? 1 : 0, scale: done || calm ? 1 : 0.7 }} animate={{ opacity: 1, scale: 1 }} transition={spring.move} />
+    <span className="brand" aria-hidden>
+      <motion.i initial={{ opacity: done || calm ? 1 : 0, scale: done || calm ? 1 : 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={spring.move} />
       <motion.img
         src={isDark ? "/icon.svg" : "/icon-light.svg"}
         alt=""
         width={size}
         height={size}
-        initial={calm || done ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.88 }}
+        initial={calm || done ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.92 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={spring.open}
         style={{ borderRadius: Math.round(size * 0.22), position: "relative" }}
