@@ -29,6 +29,7 @@ export function Settings({ snap }: { snap: Snapshot }) {
         </div>
         <div className="group">
           <div className="item"><span className="grow"><b>{t("Language")}</b><small>{t("Automatic follows the language of Windows.")}</small></span><select className="field tool-pick" aria-label={t("Language")} value={s.language ?? "system"} onChange={(e) => saveSettings({ language: e.target.value })}><option value="system">{t("Automatic")} ({NAMES[resolve("system")]})</option>{LANGS.map((l) => <option key={l} value={l}>{NAMES[l]}</option>)}</select></div>
+          {isDesktop && <div className="item"><span className="grow"><b>{t("Size")}</b><small>{t("Automatic makes everything bigger on a television or a 4K screen.")}</small></span><select className="field tool-pick" aria-label={t("Size")} value={s.scale} onChange={(e) => saveSettings({ scale: e.target.value })}><option value="auto">{t("Automatic")}</option>{[100, 125, 150, 175, 200].map((p) => <option key={p} value={String(p)}>{p}%</option>)}</select></div>}
           <div className="item"><span className="grow"><b>{t("Motion")}</b><small>{t("Automatic does what Windows does.")}</small></span><Segmented label={t("Motion")} value={s.motion} onChange={(motion) => saveSettings({ motion })} options={[{ value: "system", label: t("Automatic") }, { value: "full", label: t("Full") }, { value: "reduced", label: t("Reduced") }]} /></div>
         </div></div>
       </section>

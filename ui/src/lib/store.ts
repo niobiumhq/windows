@@ -32,7 +32,7 @@ export type State = {
   fatal: ApiError | null;
 };
 
-export const DEFAULTS: Settings = { theme: "system", motion: "system", profiles: [], quick: false, pruneDays: 14, notify: false, launchTool: "", minimizeToTray: true, autoSync: true };
+export const DEFAULTS: Settings = { theme: "system", motion: "system", profiles: [], quick: false, pruneDays: 14, notify: false, launchTool: "", scale: "auto", minimizeToTray: true, autoSync: true };
 
 /** The last attempt to get the newest version, so it is never silent. */
 export type Sync = { at?: number; error?: string; busy?: boolean };

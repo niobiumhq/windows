@@ -272,6 +272,7 @@ export const SCREENS: Dict = {
   "Red lines, first task, and history options": ["Czerwone linie, pierwsze zadanie i historia", "Rote Linien, erste Aufgabe und Verlauf", "Líneas rojas, primera tarea e historial"],
   "First task (optional)": ["Pierwsze zadanie (opcjonalnie)", "Erste Aufgabe (optional)", "Primera tarea (opcional)"],
   "Finish": ["Zakończ", "Fertigstellen", "Finalizar"],
+  "Automatic makes everything bigger on a television or a 4K screen.": ["Automatycznie powiększa wszystko na telewizorze i ekranie 4K.", "Automatisch wird auf dem Fernseher und 4K-Bildschirm alles größer.", "Automático lo agranda todo en un televisor o una pantalla 4K."],
   "Add {n} files": [["Dodaj {n} plik", "Dodaj {n} pliki", "Dodaj {n} plików"], ["{n} Datei hinzufügen", "{n} Dateien hinzufügen"], ["Añadir {n} archivo", "Añadir {n} archivos"]],
   "Add your own": ["Dodaj własną", "Eigene hinzufügen", "Añade la tuya"],
   "Add your own red line": ["Dodaj własną czerwoną linię", "Eigene rote Linie hinzufügen", "Añadir tu propia línea roja"],

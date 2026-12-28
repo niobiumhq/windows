@@ -8,7 +8,7 @@ use serde_json::{json, Value};
 use std::{
     path::PathBuf,
     sync::{
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicBool, AtomicU32, Ordering},
         Arc,
     },
     time::Duration,
@@ -25,6 +25,21 @@ use tauri_plugin_opener::OpenerExt;
 
 const QUICK: &str = "Ctrl+Alt+N";
 static MINIMIZE_TO_TRAY: AtomicBool = AtomicBool::new(true);
+/// The size chosen in Settings, in percent. 0 means it follows the window.
+static SCALE: AtomicU32 = AtomicU32::new(0);
+
+fn fit(app: &AppHandle) {
+    let Some(w) = app.get_webview_window("main") else { return };
+    let (Ok(size), Ok(factor)) = (w.inner_size(), w.scale_factor()) else { return };
+    // A minimised window has no size.
+    if size.width == 0 || size.height == 0 {
+        return;
+    }
+    let size = size.to_logical::<f64>(factor);
+    let chosen = Some(SCALE.load(Ordering::Relaxed)).filter(|p| *p > 0).map(|p| f64::from(p) / 100.0);
+    #[cfg(windows)]
+    let _ = w.set_zoom(niobium_core::desktop::zoom(size.width, size.height, chosen));
+}
 
 /// The only thing the interface can ask for.
 #[tauri::command]
@@ -135,6 +150,8 @@ fn shell_settings(app: &AppHandle, s: &Value, words: &Value) -> Result<Value, Er
     if let Some(tray) = s["minimizeToTray"].as_bool() {
         MINIMIZE_TO_TRAY.store(tray, Ordering::Relaxed);
     }
+    SCALE.store(s["scale"].as_str().and_then(|p| p.parse().ok()).unwrap_or(0), Ordering::Relaxed);
+    fit(app);
     let keys = app.global_shortcut();
     let on = s["quick"].as_bool().unwrap_or(false);
     if on && !keys.is_registered(QUICK) {
@@ -288,6 +305,7 @@ fn main() {
                         let _ = w.hide();
                     }
                     WindowEvent::Destroyed => w.app_handle().exit(0),
+                    WindowEvent::Resized(_) | WindowEvent::ScaleFactorChanged { .. } => fit(w.app_handle()),
                     _ => {}
                 }
             }
