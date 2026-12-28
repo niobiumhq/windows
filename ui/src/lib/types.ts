@@ -76,7 +76,8 @@ export type InstallOptions = {
   first_task: string;
   rules: string[];
   claude: boolean;
-  codex_antigravity: boolean;
+  codex: boolean;
+  antigravity: boolean;
   cursor?: boolean;
   copilot?: boolean;
   gemini?: boolean;
@@ -95,6 +96,8 @@ export type Inspect = {
   git_program: boolean;
   about: string;
   detected_tools?: string[];
+  /** Tools found on this computer, app and command line counted as one. */
+  installed_tools?: { id: string; app: boolean; cli: boolean }[];
 };
 export type Review = { rules: string; instructions: [string, string][]; entries: number };
 export type FileStory = {

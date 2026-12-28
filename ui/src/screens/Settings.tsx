@@ -155,7 +155,7 @@ function Project({ snap }: { snap: Snapshot }) {
   const [keep, setKeep] = useState<string[]>([]);
   const [stop, setStop] = useState<ApiError | null>(null);
   const [del, setDel] = useState(false);
-  const options: InstallOptions = { name: snap.name, about: snap.state.about, first_task: "", rules: [], claude: true, codex_antigravity: true, instructions: true, key_guard: false, private: false, removed: {} };
+  const options: InstallOptions = { name: snap.name, about: snap.state.about, first_task: "", rules: [], claude: true, codex: true, antigravity: true, instructions: true, key_guard: false, private: false, removed: {} };
   const look = async (m: "update" | "remove", force = false) => {
     if (!force && mode === m) return setMode(null);
     setStop(null);
