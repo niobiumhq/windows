@@ -91,6 +91,7 @@ export const APP: Dict = {
   "Review": ["Przejrzyj", "Ansehen", "Revisar"],
   "A password or key is in the project's history": ["W historii projektu jest hasło lub klucz", "Im Verlauf des Projekts steht ein Passwort oder Schlüssel", "Hay una contraseña o clave en el historial del proyecto"],
   "{label} ({masked}) in {file}. Replace it with a new one, because old versions keep it.": ["{label} ({masked}) w {file}. Wymień go na nowy, bo stare wersje go zachowują.", "{label} ({masked}) in {file}. Ersetze ihn durch einen neuen, denn alte Versionen behalten ihn.", "{label} ({masked}) en {file}. Cámbiala por una nueva, porque las versiones antiguas la conservan."],
+  "It's not a real key": ["To nie jest prawdziwy klucz", "Das ist kein echter Schlüssel", "No es una clave real"],
   "I replaced it": ["Już wymienione", "Habe ich ersetzt", "Ya la he cambiado"],
   "Get help": ["Poproś o pomoc", "Hilfe holen", "Pedir ayuda"],
   "A red line was crossed": ["Przekroczono czerwoną linię", "Eine rote Linie wurde überschritten", "Se ha cruzado una línea roja"],

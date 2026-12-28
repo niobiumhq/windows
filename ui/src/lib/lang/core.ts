@@ -113,6 +113,8 @@ export const CORE: Dict = {
   "Your red lines. Only you change this file.": ["Twoje czerwone linie. Tylko Ty zmieniasz ten plik.", "Deine roten Linien. Nur du änderst diese Datei.", "Tus líneas rojas. Solo tú cambias este archivo."],
   "Explains the folder to anyone who finds it.": ["Wyjaśnia folder każdemu, kto na niego trafi.", "Erklärt den Ordner allen, die ihn finden.", "Explica la carpeta a quien la encuentre."],
   "Teaches Claude Code how to use the project's memory.": ["Uczy Claude Code korzystać z pamięci projektu.", "Bringt Claude Code bei, das Projektgedächtnis zu nutzen.", "Enseña a Claude Code a usar la memoria del proyecto."],
+  "Choose an SVG or PNG file.": ["Wybierz plik SVG lub PNG.", "Wähle eine SVG- oder PNG-Datei.", "Elige un archivo SVG o PNG."],
+  "That picture is larger than 1 MB.": ["Ten obrazek jest większy niż 1 MB.", "Dieses Bild ist größer als 1 MB.", "Esa imagen ocupa más de 1 MB."],
   "Teaches Codex and Antigravity the same.": ["Uczy tego samego Codex i Antigravity.", "Bringt Codex und Antigravity dasselbe bei.", "Enseña lo mismo a Codex y Antigravity."],
   "Teaches Cursor how to use the project's memory.": ["Uczy Cursora korzystać z pamięci projektu.", "Bringt Cursor bei, das Projektgedächtnis zu nutzen.", "Enseña a Cursor a usar la memoria del proyecto."],
   "Teaches GitHub Copilot how to use the project's memory.": ["Uczy GitHub Copilot korzystać z pamięci projektu.", "Bringt GitHub Copilot bei, das Projektgedächtnis zu nutzen.", "Enseña a GitHub Copilot a usar la memoria del proyecto."],
