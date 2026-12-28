@@ -1,3 +1,0 @@
-The new browser test fails without the fix and passes with it.
-browser tests (Edge, this computer), each run 5 times: 150 passed
-cargo test --workspace: 105 passed; npm test: 9 passed; tsc clean

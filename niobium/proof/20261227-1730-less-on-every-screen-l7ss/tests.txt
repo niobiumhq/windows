@@ -1,6 +1,0 @@
-All stages together, run at the end on claude/stage9-work, 27 December.
-cargo test -p niobium-core: 105 passed
-cargo check -p niobium-context: clean
-ui: tsc clean, npm test 9 passed, build ok
-browser tests (Edge, this computer): 29 passed
-Not tested: the installer, the tray icon, 150% scaling, Narrator.

@@ -1,6 +1,0 @@
-GitHub's Windows computer, commit 609aa3e
-
-Installed: 11.7 MB, installer 5.5 MB
-Start 1: {"ready_ms":448,"version":"0.1.0"}, whole run 9312 ms
-Start 2: {"ready_ms":169,"version":"0.1.0"}, whole run 1323 ms
-Removed cleanly. Project files are untouched.
