@@ -9,10 +9,10 @@ next: 20261228-1749-try-installer-on-windows-t4in
 ## Where we are
 Aplikacja działa i ma cztery języki. Nic nie zostało jeszcze wydane, wersja to 0.1.0.
 
-Od teraz praca idzie na gałęzi `dev`, testy robimy lokalnie, a do `main` scalasz tylko Ty. GitHub Actions usunięto.
+Pierwsze poprawki po testach z drugą osobą są w `dev` i czekają na Twoje sprawdzenie: szukanie narzędzi AI, ikona projektu, większy obraz na dużych ekranach, odstępy.
 
 ## What is next
-Sprawdzić instalator na czystym Windowsie, potem prostsze ekrany konfiguracji i zaufania, a na końcu wydanie (tylko za Twoją zgodą).
+Sprawdzić te poprawki, najlepiej też na telewizorze. Potem instalator na czystym Windowsie, ekran zaufania i wydanie (tylko za Twoją zgodą).
 
 ## Watch out
 - Zasady gałęzi i pull requestów są w `AGENTS.md`, zakazy w `niobium/RULES.md`.
