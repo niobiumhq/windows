@@ -3,18 +3,20 @@ niobium: 1
 project: Niobium
 about: A Windows app that keeps an AI-coded project's memory in plain files and helps a person check, undo and understand the work.
 updated: 2026-12-29
-agent: antigravity
+agent: claude-code
 next: 20261228-1749-try-installer-on-windows-t4in
 ---
 ## Where we are
-Aplikacja działa w czterech językach (wersja 0.1.0, przed pierwszym wydaniem). Identyfikator aplikacji został zmieniony na `io.github.niobiumhq.windows` (z automatyczną migracją danych z `io.github.natekk8.niobium-context`), a organizacja na `niobiumhq`.
+Wersja 0.1.0 jest wydana jako wczesna wersja próbna: repozytorium, strona `https://niobiumhq.github.io/` i instalator są publiczne od 29 grudnia 2026. Gotowy jest też film na premierę i tekst posta na X. Strona projektu pokazuje film i link do pobrania.
 
-W `dev` czekają na Twoje sprawdzenie wszystkie etapy dużego porządku i ulepszeń UX (rdzeń, pamięć semantyczna, natywny watcher i powiadomienia, zlokalizowane prompty, rebrand na `niobiumhq`, nowe logo Memory Steps) oraz porządek w `.gitignore`.
+Aplikacja działa w czterech językach. Jej identyfikator to `io.github.niobiumhq.windows` (dane ze starego `io.github.natekk8.niobium-context` przenoszą się same).
 
-Strona internetowa została przeniesiona do osobnego prywatnego repozytorium `niobiumhq/niobiumhq.github.io` (pod adres `https://niobiumhq.github.io/`), zoptymalizowana pod SEO, AI (`robots.txt`, `sitemap.xml`, `llms.txt`, JSON-LD) i wydajność (Lighthouse 100/100/100/100, CLS 0). Nie jest jeszcze opublikowana.
+Strona ma osobne repozytorium `niobiumhq/niobiumhq.github.io`.
+
+Film leży poza repozytorium, w `D:\Projects\Niobium-film-v0.1`. W jego folderze `src` jest wszystko, z czego powstał, więc przy następnej wersji można go zrobić od nowa. Najnowszy montaż używa utworu „The Polished Hinge”; prawa do niego trzeba sprawdzić przed publikacją.
 
 ## What is next
-Sprawdzić wpisy w `dev`, przetestować aplikację i instalator na czystym Windowsie, a następnie scalić `dev` do `main`. Przy wydaniu 0.1.0 upublicznić oba repozytoria i włączyć GitHub Pages w `niobiumhq/niobiumhq.github.io`.
+Obejrzeć film i opublikować post. Przetestować instalator na czystym Windowsie.
 
 ## Watch out
 - Zasady gałęzi i pull requestów są w `AGENTS.md`, zakazy w `niobium/RULES.md`.
@@ -22,9 +24,9 @@ Sprawdzić wpisy w `dev`, przetestować aplikację i instalator na czystym Windo
 - Nowy tekst w aplikacji potrzebuje polskiego, niemieckiego i hiszpańskiego w `ui/src/lib/lang/`.
 - Wygląd trzyma się `DESIGN.md`.
 - Strona mieszka w osobnym repo `niobiumhq/niobiumhq.github.io` — gdy zmienia się aplikacja lub jej obrazy, zaktualizuj ją tam.
-- Strona i repozytorium stają się publiczne dopiero przy wydaniu, za zgodą człowieka.
+- Repozytorium jest publiczne, więc wszystko w `niobium/` widzi każdy.
 - `core` robi wszystko z plikami i Gitem, `ui` to to, co widać, `app` to okno wokół.
 - `core/src/undo.rs` i `core/src/installer.rs` dotykają cudzych projektów. Zmieniaj je tylko razem z testem.
-- Instalacji i odinstalowania na czystym komputerze nikt teraz nie sprawdza. Zrób to przed wydaniem.
+- Instalacji i odinstalowania na czystym komputerze nikt teraz nie sprawdza. Zrób to jak najszybciej, bo instalator jest już publiczny.
 - Niemieckiego i hiszpańskiego nie czytał rodzimy użytkownik.
 - Raz po dodaniu zadania i odświeżeniu Planu widać je było podwójnie (w pliku jedno). Nie udało się powtórzyć.
