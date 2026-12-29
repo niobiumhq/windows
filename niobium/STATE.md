@@ -7,7 +7,7 @@ agent: claude-code
 next: 20261228-1749-try-installer-on-windows-t4in
 ---
 ## Where we are
-Wersja 0.1.0 jest wydana jako wczesna wersja próbna: repozytorium, strona `https://niobiumhq.github.io/` i instalator są publiczne od 29 grudnia 2026. Gotowy jest też film na premierę i tekst posta na X.
+Wersja 0.1.0 jest wydana jako wczesna wersja próbna: repozytorium, strona `https://niobiumhq.github.io/` i instalator są publiczne od 29 grudnia 2026. Gotowy jest też film na premierę i tekst posta na X. Strona projektu pokazuje film i link do pobrania.
 
 Aplikacja działa w czterech językach. Jej identyfikator to `io.github.niobiumhq.windows` (dane ze starego `io.github.natekk8.niobium-context` przenoszą się same).
 
@@ -16,7 +16,7 @@ Strona ma osobne repozytorium `niobiumhq/niobiumhq.github.io`.
 Film leży poza repozytorium, w `D:\Projects\Niobium-film-v0.1`. W jego folderze `src` jest wszystko, z czego powstał, więc przy następnej wersji można go zrobić od nowa. Najnowszy montaż używa utworu „The Polished Hinge”; prawa do niego trzeba sprawdzić przed publikacją.
 
 ## What is next
-Obejrzeć film i opublikować post. Przetestować instalator na czystym Windowsie. Poprawić `README.md`, w którym nadal jest napisane, że nie ma jeszcze pliku do pobrania.
+Obejrzeć film i opublikować post. Przetestować instalator na czystym Windowsie.
 
 ## Watch out
 - Zasady gałęzi i pull requestów są w `AGENTS.md`, zakazy w `niobium/RULES.md`.
