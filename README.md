@@ -2,6 +2,12 @@
 <h1 align="center">Niobium</h1>
 <p align="center">Project memory for AI agents</p>
 <p align="center">Your AI agents forget. Your project shouldn't.</p>
+<p align="center">
+  <a href="https://niobiumhq.github.io/">Website</a> &middot;
+  <a href="https://github.com/niobiumhq/windows/releases/tag/v0.1.0">Download v0.1.0</a> &middot;
+  <a href="https://x.com/niobium_hq">X (@niobium_hq)</a> &middot;
+  <a href="LICENSE">MIT License</a>
+</p>
 
 Niobium gives a project built with AI a memory that every agent shares, and gives you a calm place to check, undo and understand their work. You don't need to know Git or code.
 
@@ -11,7 +17,7 @@ https://github.com/user-attachments/assets/9f417469-5c13-4850-9c0b-d663f769123c
 
 ![Checking a change, answering "Works", making a decision, looking at the next step and walking back through the days](docs/images/demo.webp)
 
-> **Early preview.** [Download Niobium 0.1.0 for Windows](https://github.com/niobiumhq/windows/releases/tag/v0.1.0). The installer is not code-signed yet, so Windows will warn you; [here is what to click](docs/windows.md).
+> **Early preview.** [Download Niobium 0.1.0 for Windows](https://github.com/niobiumhq/windows/releases/tag/v0.1.0). The installer is not code-signed yet, so Windows SmartScreen will warn you; [here is what to click and how to verify the file](docs/windows.md).
 
 ## How it works
 
@@ -52,7 +58,29 @@ The app speaks English, Polish, German and Spanish. It follows the language of W
 
 ## Works with
 
-Claude Code, Codex and Antigravity share one skill, and other agents that read `AGENTS.md` find the same instructions there. Setup leaves the files you already have as they are and only adds a marked block, which you can remove at any time.
+Claude Code, Codex, Antigravity, Cursor, GitHub Copilot and Gemini CLI share the same setup, and other agents that read `AGENTS.md` find the same instructions there. Setup leaves the files you already have as they are and only adds a marked block, which you can remove at any time.
+
+## Security and verification
+
+- **100% local-first:** no account, no cloud server, no telemetry or analytics.
+- **Only one network call:** checking your own Git remote for newer commits (and pulling only when you click **Get newest**).
+- **Verify downloads:** compare `Get-FileHash .\Niobium_0.1.0_x64-setup.exe -Algorithm SHA256` against `SHA256SUMS.txt` on the [release page](https://github.com/niobiumhq/windows/releases).
+- **Build provenance (SLSA):** releases tagged after `v0.1.0` are built on GitHub Actions with [Artifact Attestations](.github/workflows/release.yml) and can be verified with `gh attestation verify .\Niobium_<version>_x64-setup.exe --repo niobiumhq/windows`.
+- **Vulnerability reports:** see [SECURITY.md](SECURITY.md).
+
+## Build from source
+
+Requires [Rust](https://rustup.rs/), [Node.js](https://nodejs.org/) (20+) and the standard Windows Tauri prerequisites (MSVC build tools and WebView2).
+
+```powershell
+git clone https://github.com/niobiumhq/windows.git
+cd windows
+npm --prefix ui ci
+node scripts/third-party.mjs
+Push-Location app; ..\ui\node_modules\.bin\tauri.cmd build; Pop-Location
+```
+
+The installer appears under `target\release\bundle\nsis\`.
 
 ## Good to know
 
@@ -63,9 +91,12 @@ Claude Code, Codex and Antigravity share one skill, and other agents that read `
 
 ## Learn more
 
+- [Website & interactive demo](https://niobiumhq.github.io/)
 - [Install on Windows](docs/windows.md), including the “Windows protected your PC” message
 - [The file format](docs/format.md)
+- [Security policy](SECURITY.md)
 - [Contribute](CONTRIBUTING.md)
 - [What's new](CHANGELOG.md)
+- [Updates on X (@niobium_hq)](https://x.com/niobium_hq)
 
 [MIT licence](LICENSE). Niobium includes [work by other people](THIRD_PARTY.md). It isn't connected to Anthropic, OpenAI or Google.
