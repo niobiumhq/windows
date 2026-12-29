@@ -3,7 +3,7 @@ niobium: 1
 project: Niobium
 about: A Windows app that keeps an AI-coded project's memory in plain files and helps a person check, undo and understand the work.
 updated: 2026-12-29
-agent: antigravity
+agent: claude-code
 next: 20261228-1749-try-installer-on-windows-t4in
 ---
 ## Where we are
@@ -15,6 +15,8 @@ W `dev` czekają na Twoje sprawdzenie wszystkie pięć etapów dużego porządku
 3. Natywny watcher plików w Rust z powiadomieniami działającymi także w zasobniku, język menu zasobnika od startu oraz ciche sprawdzanie aktualizacji (`check_updates`) bez automatycznego scalania.
 4. Odchudzone i zlokalizowane prompty (EN/PL/DE/ES) oraz natychmiastowy pasek kopiowania promptu po kliknięciu „Nie działa”.
 5. Rebrand na `niobiumhq`, usunięcie AI-slop i zbędnych animacji (natychmiastowe `Ctrl+K` i przełączanie zakładek), suwak porównania zrzutów przed/po oraz przełącznik projektów w Szybkiej myśli.
+
+Aplikacja ma nowe logo (Memory Steps). Czeka na Twoje sprawdzenie.
 
 ## What is next
 Sprawdzić wpisy w `dev`, przetestować aplikację i instalator na czystym Windowsie, a następnie scalić `dev` do `main`.

@@ -36,7 +36,7 @@ export function Sign({ size = 200, done }: { size?: number; done?: boolean }) {
         initial={calm || done ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.92 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={spring.open}
-        style={{ borderRadius: Math.round(size * 0.22), position: "relative" }}
+        style={{ position: "relative" }}
       />
     </span>
   );
