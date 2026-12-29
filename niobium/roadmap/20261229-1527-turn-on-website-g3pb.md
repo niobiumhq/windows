@@ -8,6 +8,6 @@ size: S
 type: setup
 order: 6
 ---
-Strona działa pod adresem niobiumhq.github.io/windows, a przycisk pobierania prowadzi do instalatora. Dopiero po wydaniu 0.1.0 i po wyraźnej zgodzie człowieka: repozytorium musi być wtedy publiczne.
+Strona jest w osobnym repozytorium `niobiumhq/niobiumhq.github.io` i będzie działać pod adresem `https://niobiumhq.github.io/`, a przycisk pobierania prowadzi do instalatora w `niobiumhq/windows`. Dopiero po wydaniu 0.1.0 i po wyraźnej zgodzie człowieka: oba repozytoria muszą być wtedy publiczne.
 
 W README jest link do strony.
