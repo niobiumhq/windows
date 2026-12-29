@@ -16,16 +16,20 @@ W `dev` czekają na Twoje sprawdzenie wszystkie pięć etapów dużego porządku
 4. Odchudzone i zlokalizowane prompty (EN/PL/DE/ES) oraz natychmiastowy pasek kopiowania promptu po kliknięciu „Nie działa”.
 5. Rebrand na `niobiumhq`, usunięcie AI-slop i zbędnych animacji (natychmiastowe `Ctrl+K` i przełączanie zakładek), suwak porównania zrzutów przed/po oraz przełącznik projektów w Szybkiej myśli.
 
-Aplikacja ma nowe logo (Memory Steps). Czeka na Twoje sprawdzenie.
+Aplikacja ma nowe logo (Memory Steps), sprawdzone.
+
+Strona internetowa jest gotowa w folderze `site/` i czeka na sprawdzenie. Nie jest opublikowana.
 
 ## What is next
-Sprawdzić wpisy w `dev`, przetestować aplikację i instalator na czystym Windowsie, a następnie scalić `dev` do `main`.
+Sprawdzić wpisy w `dev`, przetestować aplikację i instalator na czystym Windowsie, a następnie scalić `dev` do `main`. Przy wydaniu włączyć stronę.
 
 ## Watch out
 - Zasady gałęzi i pull requestów są w `AGENTS.md`, zakazy w `niobium/RULES.md`.
 - Testy: `powershell -File scripts/check.ps1`. Na tym komputerze czasem zrywa się połączenie i test w przeglądarce trzeba powtórzyć.
 - Nowy tekst w aplikacji potrzebuje polskiego, niemieckiego i hiszpańskiego w `ui/src/lib/lang/`.
 - Wygląd trzyma się `DESIGN.md`.
+- Strona pokazuje zdjęcia aplikacji i obiecuje, co ona robi. Gdy aplikacja się zmienia, sprawdź też `site/`.
+- Strona i repozytorium stają się publiczne dopiero przy wydaniu, za zgodą człowieka.
 - `core` robi wszystko z plikami i Gitem, `ui` to to, co widać, `app` to okno wokół.
 - `core/src/undo.rs` i `core/src/installer.rs` dotykają cudzych projektów. Zmieniaj je tylko razem z testem.
 - Instalacji i odinstalowania na czystym komputerze nikt teraz nie sprawdza. Zrób to przed wydaniem.

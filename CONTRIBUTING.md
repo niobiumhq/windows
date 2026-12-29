@@ -43,10 +43,23 @@ There are no GitHub Actions: nothing runs on GitHub. Before a release, also run 
 | `core` | Everything that touches files or Git. It knows nothing about the interface, and it has most of the tests. |
 | `app` | The desktop shell, made with Tauri. One command and a few native dialogs. |
 | `ui` | The interface, made with React and Motion. |
+| `site` | The website, in the same four languages. |
 | `skill` | What agents read. Changing a word here changes what agents do, so test it with a real agent. |
 | `bridge` | Connects a browser to the core during development. It is never shipped. |
 
 [The file format](docs/format.md) explains the `niobium/` folder.
+
+## The website
+
+```sh
+cd site
+npm install
+npm run dev
+```
+
+The words are in `site/src/text/`, one file for each language. When the app looks different, draw its pictures again: `npm --prefix ui run e2e -- site-shots` and `npm test -- preview` in `site`, both with `SITE_SHOTS=1`.
+
+`npm run publish-site` builds the page and says what it would publish. With `-- --yes` it puts it on the `gh-pages` branch, where everyone sees it. Only the owner decides when.
 
 ## Rules that keep people safe
 

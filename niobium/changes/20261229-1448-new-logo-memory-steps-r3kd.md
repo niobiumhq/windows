@@ -7,10 +7,11 @@ task: 20261229-1448-new-logo-h8vt
 agent: claude-code
 size: S
 type: ui
-status: needs-check
+status: works
 proof:
   - niobium/proof/20261229-1448-new-logo-memory-steps-r3kd/welcome-dark.png
   - niobium/proof/20261229-1448-new-logo-memory-steps-r3kd/welcome-light.png
+checked: 2026-12-29T15:01
 ---
 ## Co się zmieniło
 Niobium ma nowe logo: trzy wznoszące się paski. W aplikacji jest ciemne w ciemnym motywie i jasne w jasnym. Na pasku zadań, w zasobniku i instalatorze jest ciemne.
