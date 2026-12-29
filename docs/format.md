@@ -71,4 +71,4 @@ The app adds `Niobium-Undo:` and `Niobium-Redo:` when it undoes a change or brin
 
 ## What is kept outside the project
 
-What a person has tested, approved and dismissed is recorded on their own computer, in `%APPDATA%\io.github.natekk8.niobium-context`. That is how the app can tell your click from a file that only says “works”.
+What a person has tested, approved and dismissed is recorded on their own computer, in `%APPDATA%\io.github.niobiumhq.windows`, along with an append-only event journal (`projects/<hash>.events.jsonl`, mirrored to a hidden Git ref `refs/niobium/journal` that stays out of `git branch`). That is how the app can tell your click from a file that only says “works” and restore lost answers without overwriting an agent's newer notes.

@@ -31,6 +31,8 @@ Every other length is a multiple of 4. The only exceptions are 1px hairlines and
 
 **Radius** `--r-1` 4 · `--r-2` 8 · `--r-3` 12 · `--r-4` 16 · `--r-5` 20 · `--r-full` for switches, counts and dots only. Nested corners share a centre: outer radius = inner radius + padding.
 
+**Size** On a television or a 4K screen without Windows scaling the whole app is drawn larger, up to twice, so it can be read from further away. Settings can fix the size. The measures on this page stay as they are.
+
 **Controls** 28 small · 36 normal · 44 big (one main action per screen). An icon-only button is never smaller than 28 × 28.
 
 **Widths** reading 720 · lists 880 · stage 1280, or 1520 in a window of at least 1920 by 1000. The sidebar is 232, or 64 when the window is narrower than 1040.
@@ -72,6 +74,8 @@ Numbers, dates and the time axis always use `tabular-nums`. Sentence case everyw
 
 ## 5. Icons and signs
 
+**Logo** Memory Steps: three rising bars on a squircle, black and white only. Inside the app the dark theme gets the dark tile and the light theme the light one (`ui/public/icon.svg`, `icon-light.svg`). Windows icons (taskbar, tray, installer) have one version, the dark tile (`app/icons/`).
+
 Lucide only, stroke 1.75, at 16 or 20. An icon next to text aligns with the middle of the first line. Status is never an icon from the set: it is a **sign** (`Mark`), one small family where the shape says what it is and the fill says how far it got. No emoji.
 
 ## 6. Structure
@@ -94,8 +98,9 @@ Lucide only, stroke 1.75, at 16 or 20. An icon next to text aligns with the midd
 
 Springs only, from `ui/src/lib/motion.ts`. Motion shows where something came from or went. It is never a wait.
 
-- Something done often (press, hover, tab, key) answers within 120 ms.
-- Things that move settle within about 300 ms, with at most a hint of bounce.
+- High-frequency navigation (switching tabs in the sidebar, opening Find with `Ctrl+K`, reading detail sections) responds immediately with no decorative entrance or stagger delay.
+- Something done often (press, hover, toggle) answers within 120 ms; hover transitions apply only on fine-pointer devices (`@media (hover: hover) and (pointer: fine)`).
+- Things that move settle within about 300 ms, with crisp scales (starting at `0.88` to `0.94`, never from `0.2`) and at most a hint of bounce (`<= 0.16`).
 - Only the *Now* dot moves by itself, slowly.
 - Reduced motion turns all of it off, and nothing may depend on it.
 

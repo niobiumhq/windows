@@ -5,7 +5,7 @@ import { asError, call } from "../lib/api";
 import { spring } from "../lib/motion";
 import { set } from "../lib/store";
 import type { ApiError, Snapshot } from "../lib/types";
-import { msg, t, tn } from "../lib/i18n";
+import { lang, msg, t, tn } from "../lib/i18n";
 import { Stopped } from "../parts/Film";
 import { Button, CopyButton, Page, Reading, Switch } from "../parts/ui";
 
@@ -29,9 +29,10 @@ function Passport({ snap }: { snap: Snapshot }) {
   const [parts, setParts] = useState({ done: true, decisions: true, rules: true, attempts: true, next: true });
   const [text, setText] = useState("");
   const [stop, setStop] = useState<ApiError | null>(null);
+  const code = lang();
   useEffect(() => {
-    call<string>("passport", { path: snap.root, parts }).then((t) => (setText(t), setStop(null)), (e) => setStop(asError(e)));
-  }, [snap, parts]);
+    call<string>("passport", { path: snap.root, parts, lang: code }).then((t) => (setText(t), setStop(null)), (e) => setStop(asError(e)));
+  }, [snap, parts, code]);
   if (stop) return <Stopped e={stop} />;
   if (!text) return <Reading>{t("Writing the summary")}</Reading>;
   const lines = text.split("\n");
@@ -39,7 +40,7 @@ function Passport({ snap }: { snap: Snapshot }) {
     <div className="passport">
       <motion.section className="sheet" layout="size" transition={spring.move}>
         <pre tabIndex={0} aria-label={t("Summary text")}>{lines.map((l, i) => {
-          const m = l.match(/^([A-Z][^:]{2,40}:)(.*)$/);
+          const m = l.match(/^(\p{Lu}[^:]{2,40}:)(.*)$/u);
           return <span key={i}>{m ? <><b>{m[1]}</b>{m[2]}</> : l}{"\n"}</span>;
         })}</pre>
       </motion.section>

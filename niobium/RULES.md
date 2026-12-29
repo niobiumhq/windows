@@ -1,8 +1,8 @@
-# Red lines
+# Czerwone linie
 
-Limits for every AI agent in this project. Only the human edits this file.
+Zakazy dla każdego agenta AI w tym projekcie. Ten plik zmienia tylko człowiek.
 
 - Nigdy nie publikuj nowej wersji aplikacji bez pytania mnie.
-- Nigdy nie rób commitów prosto na `main`. Pracuj na osobnej gałęzi i otwórz pull request.
-- Gdy sprawdzenia w pull requeście przejdą, scalenie zostaw mnie. Scalaj tylko wtedy, gdy ci każę.
-- Gdy sprawdzenia nie przejdą, napraw to w tym samym pull requeście, chyba że właśnie taki miał być wynik.
+- Nigdy nie rób commitów prosto na `main` ani `dev`. Pracuj na osobnej gałęzi i otwórz pull request.
+- Do `main` scalam tylko ja. Nigdy tego nie rób, napisz mi na czacie, że wersja jest gotowa.
+- Do `dev` scalaj sam, bez pytania, ale dopiero po skończonej pracy i przejściu testów.

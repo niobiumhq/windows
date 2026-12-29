@@ -1,8 +1,11 @@
-# Installs the app for the current user, starts it, uses it, removes it again, and
-# checks that a project the app never opened stays exactly as it was.
+# Run by hand on a clean computer before a release, after scripts/check.ps1.
+# Installs the app for the current user, starts it, removes it again, and checks
+# that a project on this computer stays exactly as it was.
 $ErrorActionPreference = "Stop"
 $setup = Get-ChildItem "target/release/bundle/nsis/*-setup.exe" | Select-Object -First 1
-$project = Join-Path $env:RUNNER_TEMP "my project"
+if (Test-Path (Join-Path $env:LOCALAPPDATA "Niobium/niobium-context.exe")) { throw "Niobium is installed here. This test would remove it." }
+$temp = [IO.Path]::GetTempPath()
+$project = Join-Path $temp "my project"
 New-Item -ItemType Directory -Force "$project/niobium/changes" | Out-Null
 Set-Content "$project/AGENTS.md" "Always be kind."
 Set-Content "$project/niobium/STATE.md" "---`nproject: Mine`n---"
@@ -17,7 +20,7 @@ if (-not (Test-Path (Join-Path $home_ "THIRD_PARTY.md"))) { throw "The licences 
 "Installed: {0:N1} MB, installer {1:N1} MB" -f ((Get-ChildItem $home_ -Recurse | Measure-Object Length -Sum).Sum / 1MB), ($setup.Length / 1MB)
 
 foreach ($i in 1..2) {
-  $out = Join-Path $env:RUNNER_TEMP "ready$i.json"
+  $out = Join-Path $temp "ready$i.json"
   $watch = [Diagnostics.Stopwatch]::StartNew()
   $p = Start-Process $exe "--smoke-test `"$out`"" -PassThru
   if (-not $p.WaitForExit(60000)) { $p.Kill(); throw "The app didn't report that it is ready" }
@@ -37,27 +40,6 @@ try {
 } catch { "No picture: $_" }
 Stop-Process $p -Force -ErrorAction SilentlyContinue
 Start-Sleep 2
-
-# The installed app, screen by screen, with real clicks and real files.
-# The test gets in through a debugging port. The CI computer runs as administrator,
-# where WebView2 takes that switch only from a machine policy. Never set it on a
-# person's computer.
-if ($env:CI) {
-  # A window left over from the picture would be reused, without the port.
-  Get-Process msedgewebview2 -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
-  $policy = "HKLM:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments"
-  New-Item $policy -Force | Out-Null
-  Set-ItemProperty $policy -Name "niobium-context.exe" -Value "--remote-debugging-port=9333"
-  $env:NIOBIUM_APP = $exe
-  try {
-    npm --prefix ui run e2e:app
-    if ($LASTEXITCODE -ne 0) { throw "The installed app failed its tests" }
-  } finally {
-    Remove-ItemProperty $policy -Name "niobium-context.exe"
-    Get-Process niobium-context -ErrorAction SilentlyContinue | Stop-Process -Force
-    Start-Sleep 2
-  }
-}
 
 Start-Process (Join-Path $home_ "uninstall.exe") "/S" -Wait
 foreach ($i in 1..30) { if (-not (Test-Path $exe)) { break }; Start-Sleep 1 }

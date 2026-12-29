@@ -27,10 +27,11 @@ pub fn open_tool(tool: &str, root: &Path) -> Result<Command> {
             // A folder name cannot hold a quote mark, so it stays one value inside these.
             c.raw_arg(format!("/C {program} \"%NIOBIUM_DIR%\"")).env("NIOBIUM_DIR", root).creation_flags(NO_WINDOW);
         }
-        "Claude Code" | "Codex" | "Terminal" => {
+        "Claude Code" | "Codex" | "Gemini CLI" | "Terminal" => {
             let (title, run) = match tool {
                 "Claude Code" => ("Claude Code", " -Command claude"),
                 "Codex" => ("Codex", " -Command codex"),
+                "Gemini CLI" => ("Gemini CLI", " -Command gemini"),
                 _ => ("", ""),
             };
             c.raw_arg(format!("/C start \"{title}\" \"%NIOBIUM_SHELL%\" -NoExit{run}")).env("NIOBIUM_SHELL", system32("WindowsPowerShell\\v1.0\\powershell.exe"));
@@ -52,9 +53,10 @@ const TOAST: &str = "[Windows.UI.Notifications.ToastNotificationManager, Windows
     [void]$text.Item(0).AppendChild($xml.CreateTextNode($env:NIOBIUM_TITLE)); \
     [void]$text.Item(1).AppendChild($xml.CreateTextNode($env:NIOBIUM_BODY)); ";
 
-/// The last line of a notification: put it on the screen.
+/// The last line of a notification: put it on the screen. Windows only shows it
+/// under the name the installer registered, the `identifier` in tauri.conf.json.
 pub const SHOW: &str = "$toast = [Windows.UI.Notifications.ToastNotification]::new($xml); \
-    [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('Niobium').Show($toast)";
+    [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('io.github.niobiumhq.windows').Show($toast)";
 
 /// One line of ordinary text, short enough for the environment and legal in XML.
 fn one_line(text: &str) -> String {
@@ -66,4 +68,14 @@ pub fn notification(title: &str, body: &str, last: &str) -> Command {
     let mut c = Command::new(system32("WindowsPowerShell\\v1.0\\powershell.exe"));
     c.args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", &format!("{TOAST}{last}")]).env("NIOBIUM_TITLE", one_line(title)).env("NIOBIUM_BODY", one_line(body)).creation_flags(NO_WINDOW);
     c
+}
+
+/// How much larger to draw the app, so it can be read on a television or a 4K
+/// screen without Windows scaling. `width` and `height` are the window as Windows
+/// counts it, after its own scaling. `chosen` is what the person picked, if anything.
+pub fn zoom(width: f64, height: f64, chosen: Option<f64>) -> f64 {
+    // The smallest page the layout is made for must still fit.
+    let room = (width / 640.0).min(height / 480.0).max(1.0);
+    let wanted = chosen.unwrap_or_else(|| ((width / 1920.0).min(height / 1080.0) * 4.0).floor() / 4.0);
+    wanted.clamp(1.0, 2.0).min(room)
 }

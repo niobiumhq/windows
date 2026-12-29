@@ -2,7 +2,7 @@
 //! bridge both call `handle`, so tests exercise exactly what ships.
 use crate::error::{Error, Result};
 use crate::project::App;
-use crate::{fsx, git::Git, installer, secrets, share};
+use crate::{fsx, git::Git, icon, installer, secrets, share, tools};
 use base64::Engine;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
@@ -136,6 +136,7 @@ pub fn handle(app: &App, cmd: &str, args: &Value) -> Result<Value> {
                 "git_program": installer::git_program(),
                 "about": share::guess_about(&r),
                 "detected_tools": installer::detect_tools(&r),
+                "installed_tools": tools::installed(&tools::Machine::this()),
             }))
         }
         "start_history" => start_history(&a.root()?),
@@ -148,7 +149,16 @@ pub fn handle(app: &App, cmd: &str, args: &Value) -> Result<Value> {
             // Files the user was already editing are not committed for them.
             let dirty = Git::open(&r)?.map(|g| g.unsaved(true)).transpose()?.unwrap_or_default();
             let x = installer::install(&app.data, &r, &o, &a.s("fingerprint"))?;
-            app.approve(&r)?;
+            if was_approved {
+                // Repairing instructions must never silently approve an unreviewed change to RULES.md or other files.
+                app.change_record(&r, |rec| {
+                    for (k, v) in &x.guards {
+                        rec.guards.insert(k.clone(), v.clone());
+                    }
+                })?;
+            } else {
+                app.approve(&r)?;
+            }
             if !o.first_task.trim().is_empty() && !app.entries(&r)?.iter().any(|e| e.title == o.first_task.trim()) {
                 app.add_task(&r, &o.first_task, "", "M", "logic", false)?;
             }
@@ -199,6 +209,12 @@ pub fn handle(app: &App, cmd: &str, args: &Value) -> Result<Value> {
             ok(json!({ "snapshot": s, "away": [] }))
         }
         "snapshot" => ok(app.snapshot(&a.root()?)?),
+        "project_icon" => ok(icon::find(&a.root()?)),
+        "set_icon" => {
+            let file = a.s("file");
+            icon::choose(&a.root()?, (!file.is_empty()).then(|| Path::new(&file)))?;
+            ok(true)
+        }
         "revision" => ok(app.revision(&a.root()?)),
         "audit" => ok(app.audit(&a.root()?)?),
         "files" => ok(app.files(&a.root()?)?),
@@ -277,12 +293,14 @@ pub fn handle(app: &App, cmd: &str, args: &Value) -> Result<Value> {
             ok(true)
         }
         "hide_secret" => ok(app.hide_secret(&a.root()?, &a.s("id"))?),
+        "check_updates" => check_updates(&a.root()?),
         "get_newest" => get_newest(&a.root()?),
 
         // Sharing
-        "passport" => ok(app.passport(&a.root()?, &a.get("parts")?)?),
-        "start_prompt" => ok(share::start_prompt(&app.snapshot(&a.root()?)?, &a.s("id"))?),
-        "helper_prompt" => ok(share::helper_prompt(&a.s("kind"), &a.s("detail"))?),
+        "passport" => ok(app.passport(&a.root()?, &a.get("parts")?, &a.s("lang"))?),
+        "start_prompt" => ok(share::start_prompt(&app.snapshot(&a.root()?)?, &a.s("id"), &a.s("lang"))?),
+        "failed_prompt" => ok(share::failed_prompt(&app.snapshot(&a.root()?)?, &a.s("id"), &a.s("reason"), &a.s("instead"), &a.s("attempt_id"), &a.s("lang"))?),
+        "helper_prompt" => ok(share::helper_prompt(&a.s("kind"), &a.s("detail"), &a.s("lang"))?),
         "film" => ok(share::film(&app.snapshot(&a.root()?)?)?),
         _ => Err(Error::new("unknown", format!("Unknown command {cmd}."))),
     }
@@ -310,6 +328,19 @@ fn quiet_git(root: &Path, args: &[&str]) -> Result<(bool, String)> {
     }
     let out = child.wait_with_output()?;
     Ok((out.status.success(), String::from_utf8_lossy(&out.stderr).trim().to_string()))
+}
+
+/// Read-only check for newer commits on the server. Never merges or changes the working tree.
+fn check_updates(root: &Path) -> Result<Value> {
+    if Git::open(root)?.and_then(|g| g.busy()).is_some() {
+        return ok(json!({ "behind": 0, "ahead": 0 }));
+    }
+    let (ok_, said) = quiet_git(root, &["fetch", "--quiet"])?;
+    if !ok_ {
+        return Err(Error::new("git", "Couldn't reach the server, or it wants you to sign in. Nothing was changed.").with(vec![said]));
+    }
+    let st = Git::open(root)?.map(|g| g.status()).transpose()?.unwrap_or_default();
+    ok(json!({ "behind": st.behind, "ahead": st.ahead }))
 }
 
 /// Takes in what agents and other computers sent. Only when it can be done cleanly.

@@ -4,7 +4,7 @@ use super::*;
 impl App {
     /// The human tested a change.
     pub fn verdict(&self, root: &Path, id: &str, works: bool, reason: &str, instead: &str) -> Result<Receipt> {
-        let _g = self.acting.lock().unwrap();
+        let _g = self.acting.lock().unwrap_or_else(|e| e.into_inner());
         let (e, text) = self.need(root, id)?;
         if e.kind != Kind::Change {
             return Err(Error::new("kind", "Only a change can be checked."));
@@ -99,7 +99,7 @@ impl App {
 
     /// Back to "needs check", for example after later work touched it.
     pub fn recheck(&self, root: &Path, id: &str) -> Result<Receipt> {
-        let _g = self.acting.lock().unwrap();
+        let _g = self.acting.lock().unwrap_or_else(|e| e.into_inner());
         let (e, text) = self.need(root, id)?;
         let mut tx = Tx::new();
         let mut d = Doc::parse(&text);
@@ -120,7 +120,7 @@ impl App {
     }
 
     pub fn decide(&self, root: &Path, id: &str, choice: &str, why: &str) -> Result<Receipt> {
-        let _g = self.acting.lock().unwrap();
+        let _g = self.acting.lock().unwrap_or_else(|e| e.into_inner());
         let choice = one_line(choice);
         if choice.is_empty() {
             return Err(Error::new("empty", "Choose an option or write your own answer."));
@@ -140,7 +140,7 @@ impl App {
     }
 
     pub fn reopen_decision(&self, root: &Path, id: &str) -> Result<Receipt> {
-        let _g = self.acting.lock().unwrap();
+        let _g = self.acting.lock().unwrap_or_else(|e| e.into_inner());
         let (e, text) = self.need(root, id)?;
         let mut d = Doc::parse(&text);
         d.set("status", "open");

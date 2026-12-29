@@ -9,7 +9,7 @@ Switch from Claude Code to Codex or Antigravity, type **continue**, and the next
 
 ![Checking a change, answering "Works", making a decision, looking at the next step and walking back through the days](docs/images/demo.webp)
 
-> **Early preview.** There is no download yet. The first Windows release will appear under [Releases](https://github.com/niobiumorg/windows/releases).
+> **Early preview.** There is no download yet. The first Windows release will appear under [Releases](https://github.com/niobiumhq/windows/releases).
 
 ## How it works
 
@@ -18,7 +18,7 @@ Switch from Claude Code to Codex or Antigravity, type **continue**, and the next
 3. **You open the app** and see three things: what to check, what to decide, and what comes next.
 4. **You answer.** Works, or Doesn't work and why. The next agent reads it before it starts.
 
-Everything is plain Markdown inside your project. There is no account, no server and no tracking. The only time the app goes online is to get the newest version of a project from your own Git server, and you can turn that off.
+Everything is plain Markdown inside your project. There is no account, no server and no tracking. The only time the app goes online is to check your own Git server for newer commits and pull them when you click "Get newest".
 
 ## What it can do
 

@@ -8,9 +8,10 @@ import { STARTERS } from "../lib/planner";
 import { closeProject, complain, refresh, saveSettings, toast, useStore } from "../lib/store";
 import { ago, SIZE, TYPES, typeName } from "../lib/text";
 import { cap, fromCore, LANGS, msg, NAMES, resolve, t, tn } from "../lib/i18n";
-import type { ApiError, InstallOptions, InstallPlan, Profile, Snapshot } from "../lib/types";
+import type { ApiError, InstallOptions, InstallPlan, Inspect, Profile, Snapshot } from "../lib/types";
 import { Button, Fold, Page, Segmented, Switch, useDialog } from "../parts/ui";
 import { FileCard } from "./Setup";
+import { chooseIcon, ProjectIcon } from "../parts/ProjectIcon";
 
 export function Settings({ snap }: { snap: Snapshot }) {
   const s = useStore((x) => x.settings);
@@ -29,6 +30,7 @@ export function Settings({ snap }: { snap: Snapshot }) {
         </div>
         <div className="group">
           <div className="item"><span className="grow"><b>{t("Language")}</b><small>{t("Automatic follows the language of Windows.")}</small></span><select className="field tool-pick" aria-label={t("Language")} value={s.language ?? "system"} onChange={(e) => saveSettings({ language: e.target.value })}><option value="system">{t("Automatic")} ({NAMES[resolve("system")]})</option>{LANGS.map((l) => <option key={l} value={l}>{NAMES[l]}</option>)}</select></div>
+          {isDesktop && <div className="item"><span className="grow"><b>{t("Size")}</b><small>{t("Automatic makes everything bigger on a television or a 4K screen.")}</small></span><select className="field tool-pick" aria-label={t("Size")} value={s.scale} onChange={(e) => saveSettings({ scale: e.target.value })}><option value="auto">{t("Automatic")}</option>{[100, 125, 150, 175, 200].map((p) => <option key={p} value={String(p)}>{p}%</option>)}</select></div>}
           <div className="item"><span className="grow"><b>{t("Motion")}</b><small>{t("Automatic does what Windows does.")}</small></span><Segmented label={t("Motion")} value={s.motion} onChange={(motion) => saveSettings({ motion })} options={[{ value: "system", label: t("Automatic") }, { value: "full", label: t("Full") }, { value: "reduced", label: t("Reduced") }]} /></div>
         </div></div>
       </section>
@@ -51,9 +53,8 @@ export function Settings({ snap }: { snap: Snapshot }) {
         </div></div>
       </section>
       <section className="part pref">
-        <h2>{t("Sync and tidying")}</h2><div>
+        <h2>{t("Tidying")}</h2><div>
         <div className="group">
-          <div className="item"><span className="grow"><b>{t("Get the newest version")}</b><small>{t("Downloads what your agents and other computers sent. Niobium sends nothing.")}</small></span><Switch label={t("Get the newest version")} on={s.autoSync} onChange={(autoSync) => saveSettings({ autoSync })} /></div>
           <div className="item">
             <span className="grow"><b>{t("Clean up done tasks")}</b><small>{t("Delete tasks you confirmed as done, after a while.")}</small></span>
             <Segmented
@@ -77,6 +78,7 @@ export function Settings({ snap }: { snap: Snapshot }) {
                 <option value="Claude Code">Claude Code</option>
                 <option value="Codex">Codex</option>
                 <option value="Cursor">Cursor</option>
+                <option value="Gemini CLI">Gemini CLI</option>
                 <option value="VS Code">VS Code</option>
                 <option value="Terminal">Terminal</option>
               </select>
@@ -90,7 +92,7 @@ export function Settings({ snap }: { snap: Snapshot }) {
       <footer className="about">
         <ThemeLogo size={48} />
         <p><b>Niobium {boot?.version}</b><br />{t("Free and open source under the MIT licence. No account, no tracking.")}</p>
-        <Button size="small" onClick={() => void call("open_url", { url: "https://github.com/niobiumorg/windows/releases" }).catch(complain)}>{t("Look for updates")}</Button>
+        <Button size="small" onClick={() => void call("open_url", { url: "https://github.com/niobiumhq/windows/releases" }).catch(complain)}>{t("Look for updates")}</Button>
       </footer>
     </Page>
   );
@@ -149,31 +151,78 @@ function Planner({ profiles }: { profiles: Profile[] }) {
   );
 }
 
+const REPAIR_TOOLS = [
+  ["claude", "Claude Code"],
+  ["codex", "Codex"],
+  ["antigravity", "Antigravity"],
+  ["cursor", "Cursor"],
+  ["copilot", "GitHub Copilot"],
+  ["gemini", "Gemini CLI"],
+] as const;
+
 function Project({ snap }: { snap: Snapshot }) {
   const [plan, setPlan] = useState<InstallPlan | null>(null);
   const [mode, setMode] = useState<"update" | "remove" | null>(null);
   const [keep, setKeep] = useState<string[]>([]);
   const [stop, setStop] = useState<ApiError | null>(null);
   const [del, setDel] = useState(false);
-  const options: InstallOptions = { name: snap.name, about: snap.state.about, first_task: "", rules: [], claude: true, codex_antigravity: true, instructions: true, key_guard: false, private: false, removed: {} };
+  const [tools, setTools] = useState<Record<string, boolean>>({ claude: true, codex: true, antigravity: true, cursor: false, copilot: false, gemini: false });
+  const buildOptions = (t: Record<string, boolean>): InstallOptions => ({
+    name: snap.name,
+    about: snap.state.about,
+    first_task: "",
+    rules: [],
+    claude: !!t.claude,
+    codex: !!t.codex,
+    antigravity: !!t.antigravity,
+    cursor: !!t.cursor,
+    copilot: !!t.copilot,
+    gemini: !!t.gemini,
+    instructions: true,
+    key_guard: false,
+    private: false,
+    removed: {},
+  });
+  const loadUpdatePlan = async (t: Record<string, boolean>) => {
+    setStop(null);
+    try {
+      const p = await call<InstallPlan>("install_plan", { path: snap.root, options: buildOptions(t) });
+      setPlan(p);
+    } catch (e) {
+      setStop(asError(e));
+    }
+  };
   const look = async (m: "update" | "remove", force = false) => {
     if (!force && mode === m) return setMode(null);
     setStop(null);
     setPlan(null);
     setMode(m);
     try {
-      const p = await call<InstallPlan>(m === "remove" ? "uninstall_plan" : "install_plan", { path: snap.root, options });
-      setPlan(p);
-      setKeep(p.files.filter((f) => f.edited).map((f) => f.path));
+      if (m === "remove") {
+        const p = await call<InstallPlan>("uninstall_plan", { path: snap.root });
+        setPlan(p);
+        setKeep(p.files.filter((f) => f.edited).map((f) => f.path));
+      } else {
+        const info = await call<Inspect>("inspect", { path: snap.root });
+        const found = new Set([...(info.detected_tools ?? []), ...(info.installed_tools ?? []).map((x) => x.id)]);
+        const next = Object.fromEntries(REPAIR_TOOLS.map(([id]) => [id, found.size ? found.has(id) : ["claude", "codex", "antigravity"].includes(id)]));
+        setTools(next);
+        await loadUpdatePlan(next);
+      }
     } catch (e) {
       setStop(asError(e));
     }
+  };
+  const toggleTool = (id: string) => {
+    const next = { ...tools, [id]: !tools[id] };
+    setTools(next);
+    void loadUpdatePlan(next);
   };
   const run = async () => {
     if (!plan) return;
     try {
       if (mode === "remove") await call("uninstall", { path: snap.root, fingerprint: plan.fingerprint, keep });
-      else await call("install", { path: snap.root, options, fingerprint: plan.fingerprint });
+      else await call("install", { path: snap.root, options: buildOptions(tools), fingerprint: plan.fingerprint });
       toast(mode === "remove" ? t("Removed. Your notes in niobium are still here.") : t("Up to date."));
       setMode(null);
       await refresh();
@@ -196,11 +245,24 @@ function Project({ snap }: { snap: Snapshot }) {
       <h2>{t("This project")}</h2><div>
       <div className="group">
         <div className="item"><span className="grow"><b>{snap.name}</b><small className="mono read">{snap.root}</small></span><Button size="small" onClick={() => void call("reveal", { path: snap.root }).catch(complain)}>{t("Open folder")}</Button></div>
+        <div className="item">
+          <span className="project-choice" aria-hidden><ProjectIcon root={snap.root} name={snap.name} /></span>
+          <span className="grow"><b>{t("Project icon")}</b><small>{t("Shown in the corner. An SVG or PNG file, kept with the notes.")}</small></span>
+          <Button size="small" onClick={() => void call<string | null>("pick_image", { title: t("Choose a picture") }).then((file) => (file ? chooseIcon(snap.root, file) : undefined)).catch(complain)}>{t("Choose file")}</Button>
+          <Button size="small" tone="quiet" onClick={() => void chooseIcon(snap.root, "").catch(complain)}>{t("Automatic")}</Button>
+        </div>
         {!snap.git.available && <div className="item"><span className="grow"><b>{t("Start a history")}</b><small>{t("Keeps every saved version, so that undo works. Uses Git on this computer.")}</small></span><Button size="small" onClick={() => void history()}>{t("Start")}</Button></div>}
         <div className="fold">
           <div className="item"><span className="grow"><b>{t("Agent instructions")}</b><small>{t("The skill and the lines in AGENTS.md")}</small></span><Button size="small" aria-expanded={mode === "update"} onClick={() => void look("update")}>{t("Repair or update")}</Button><Button size="small" aria-expanded={mode === "remove"} onClick={() => void look("remove")}>{t("Remove")}</Button></div>
           <Fold open={!!mode}>
             <div className="profile one">
+              {mode === "update" && (
+                <div className="picks" role="group" aria-label={t("AI tools")}>
+                  {REPAIR_TOOLS.map(([id, label]) => (
+                    <button key={id} type="button" className="pick" aria-pressed={!!tools[id]} onClick={() => toggleTool(id)}>{label}</button>
+                  ))}
+                </div>
+              )}
               {stop && <p className="slip bad">{fromCore(stop.message)}</p>}
               {plan && !plan.files.length && <p className="slip">{mode === "remove" ? t("Nothing to remove.") : t("Everything is in place and up to date.")}</p>}
               {plan?.files.map((f) => (

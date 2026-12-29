@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { call } from "./lib/api";
 import { radius, spring } from "./lib/motion";
 import { fromCore, msg, resolve, setLang, t } from "./lib/i18n";
-import { complain, go, openProject, type Screen, set, start, useStore, watch, get, getNewest } from "./lib/store";
+import { checkUpdates, complain, get, go, openProject, type Screen, set, start, useStore, watch } from "./lib/store";
 import { inHistory, waiting } from "./lib/text";
 import type { Snapshot } from "./lib/types";
 import { Composer, Confirm, Finder, Island } from "./parts/Overlays";
@@ -15,7 +15,8 @@ import { Files } from "./screens/Files";
 import { Home } from "./screens/Home";
 import { Memory } from "./screens/Memory";
 import { Roadmap } from "./screens/Roadmap";
-import { Settings, ThemeLogo, useAppearance } from "./screens/Settings";
+import { Settings, useAppearance } from "./screens/Settings";
+import { ProjectIcon } from "./parts/ProjectIcon";
 import { pickProject, Setup, Welcome } from "./screens/Setup";
 import { Share as ShareScreen } from "./screens/Share";
 import { Timeline } from "./screens/Timeline";
@@ -103,8 +104,8 @@ function Shell({ snap }: { snap: Snapshot }) {
 
   useEffect(() => {
     const back = () => {
-      const { sync, settings } = get();
-      if (settings.autoSync && snap.git.upstream && Date.now() - (sync.at ?? 0) > 300_000) void getNewest(snap.root);
+      const { sync } = get();
+      if (snap.git.upstream && Date.now() - (sync.at ?? 0) > 300_000) void checkUpdates(snap.root, true);
     };
     window.addEventListener("focus", back);
     return () => window.removeEventListener("focus", back);
@@ -119,7 +120,7 @@ function Shell({ snap }: { snap: Snapshot }) {
           <nav aria-label={t("Main")}>
             {NAV.map(({ id, label, icon }) => (
               <Place key={id} label={t(label)} icon={icon} on={screen === id} onClick={() => go(id)}>
-                {id === "home" && todo > 0 && <motion.b key={todo} className="count" initial={{ scale: 0.4 }} animate={{ scale: 1 }} transition={spring.pop} aria-hidden>{todo}</motion.b>}
+                {id === "home" && todo > 0 && <motion.b key={todo} className="count" initial={{ scale: 0.88 }} animate={{ scale: 1 }} transition={spring.pop} aria-hidden>{todo}</motion.b>}
               </Place>
             ))}
           </nav>
@@ -132,7 +133,7 @@ function Shell({ snap }: { snap: Snapshot }) {
           </nav>
         </div>
         <main>
-          <motion.div key={screen} className="screen" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={spring.quick}>
+          <div key={screen} className="screen">
             {screen === "home" && <Home snap={snap} />}
             {screen === "timeline" && <Timeline snap={snap} />}
             {screen === "roadmap" && <Roadmap snap={snap} />}
@@ -140,7 +141,7 @@ function Shell({ snap }: { snap: Snapshot }) {
             {screen === "files" && <Files snap={snap} />}
             {screen === "share" && <ShareScreen snap={snap} />}
             {screen === "settings" && <Settings snap={snap} />}
-          </motion.div>
+          </div>
         </main>
       </div>
       <Travel snap={snap} />
@@ -175,7 +176,7 @@ function Projects({ snap }: { snap: Snapshot }) {
       style={{ left: 0, top: 48, width: 240, transformOrigin: "24px -8px" }}
       button={(p) => (
         <button type="button" title={snap.name} {...p}>
-          <ThemeLogo size={24} />
+          <ProjectIcon root={snap.root} name={snap.name} />
           <b className="clip grow">{snap.name}</b>
           <ChevronsUpDown size={16} strokeWidth={1.75} aria-hidden />
         </button>

@@ -30,6 +30,8 @@ test("doesn't work: the reason reaches the graveyard and the task goes back on t
   await check.getByRole("textbox", { name: "What should it try instead?" }).fill("Use a light text colour");
   await check.getByRole("button", { name: "Send it back" }).click();
   await lab.toast(/Sent back/);
+  await expect(check.getByRole("button", { name: "Copy prompt for agent" })).toBeVisible();
+  await check.getByRole("button", { name: "Done" }).click();
   await expect(check.getByRole("heading", { name: "See your whole week at a glance" })).toBeVisible();
   await bring(page, "Next step");
   await expect(card(page, "Next step").getByRole("heading", { name: "A dark garden for the evening" })).toBeVisible();

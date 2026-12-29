@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { call } from "../lib/api";
 import { spring } from "../lib/motion";
 import { act, open, refresh, useStore } from "../lib/store";
-import { locale, t, tn } from "../lib/i18n";
+import { lang, locale, t, tn } from "../lib/i18n";
 import { agentName, dayName, daysAgo, inHistory, part } from "../lib/text";
 import type { Audit, Entry, Snapshot } from "../lib/types";
 import { Inline } from "../parts/Markdown";
@@ -134,7 +134,7 @@ function HistoryNotes({ audit, snap }: { audit: Audit; snap: Snapshot }) {
               <span className="grow"><b>{tn(m.length, "{n} change has no notes", "{n} changes have no notes")}</b><span className="soft">“{m[0].title}”{m.length > 1 ? " " + t("and {n} more", { n: m.length - 1 }) : ""}. {t("An agent may have skipped the skill.")}</span></span>
               <span className="acts">
                 <Button size="small" onClick={async () => { for (const x of m) await call("dismiss", { path: snap.root, key: x.hash }); await refresh(); }}>{t("It was me")}</Button>
-                <CopyButton size="small" label={t("Ask for notes")} text={() => call<string>("helper_prompt", { kind: "missing", detail: list })} />
+                <CopyButton size="small" label={t("Ask for notes")} text={() => call<string>("helper_prompt", { kind: "missing", detail: list, lang: lang() })} />
               </span>
             </li>
           </ul>

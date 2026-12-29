@@ -1,0 +1,5 @@
+Stage 3 verification (feature/background-watcher-and-updates):
+- cargo clippy --workspace --all-targets -- -D warnings: PASS (0 warnings)
+- cargo test -p niobium-core --test robust: PASS (3/3 including check_updates_detects_behind_without_merging)
+- npm --prefix ui run build: PASS (tsc --noEmit && vite build)
+- npm --prefix ui test: PASS (21/21 across lib.test.ts, design.test.ts, i18n.test.ts)

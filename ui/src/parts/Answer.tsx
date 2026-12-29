@@ -1,14 +1,14 @@
 import { motion } from "motion/react";
-import { Check, Minus, Plus, X } from "lucide-react";
-import { type ClipboardEvent, useState } from "react";
-import { call, fileToBase64 } from "../lib/api";
+import { Check, Minus, Plus, Rocket, X } from "lucide-react";
+import { type ClipboardEvent, useEffect, useState } from "react";
+import { call, fileToBase64, isDesktop } from "../lib/api";
 import { spring } from "../lib/motion";
-import { act, complain, get, refresh } from "../lib/store";
+import { act, complain, get, refresh, toast, useStore } from "../lib/store";
 import type { Option } from "../lib/text";
 import type { Entry } from "../lib/types";
 import { Inline } from "./Markdown";
-import { msg, t } from "../lib/i18n";
-import { Button, IconButton } from "./ui";
+import { lang, msg, t } from "../lib/i18n";
+import { Button, CopyButton, IconButton } from "./ui";
 
 export type PastedImage = { preview: string; base64: string; name: string };
 
@@ -41,9 +41,25 @@ export function PastedPreview({ image, clear }: { image: PastedImage | null; cle
   );
 }
 
-/** The agent's test steps. Ticking them off is only for the person's own overview. */
-export function Steps({ list }: { list: string[] }) {
-  const [done, setDone] = useState<number[]>([]);
+/** The agent's test steps. Ticking them off is saved locally so progress survives switching screens. */
+export function Steps({ list, id }: { list: string[]; id?: string }) {
+  const key = id ? `niobium:steps:${id}` : "";
+  const [done, setDone] = useState<number[]>(() => {
+    if (!key) return [];
+    try {
+      const saved = JSON.parse(localStorage.getItem(key) ?? "[]");
+      return Array.isArray(saved) ? saved.filter((n): n is number => typeof n === "number") : [];
+    } catch {
+      return [];
+    }
+  });
+  useEffect(() => {
+    if (!key) return;
+    try {
+      if (done.length) localStorage.setItem(key, JSON.stringify(done));
+      else localStorage.removeItem(key);
+    } catch {}
+  }, [key, done]);
   if (!list.length) return <p className="soft">{t("The agent left no steps. Try it your own way, or send it back and ask for steps.")}</p>;
   return (
     <ol className="steps">
@@ -52,7 +68,7 @@ export function Steps({ list }: { list: string[] }) {
         return (
           <li key={i}>
             <button type="button" role="checkbox" aria-checked={on} onClick={() => setDone(on ? done.filter((x) => x !== i) : [...done, i])}>
-              <span className="n">{on ? <motion.span initial={{ scale: 0.3 }} animate={{ scale: 1 }} transition={spring.pop}><Check size={12} strokeWidth={3} aria-hidden /></motion.span> : i + 1}</span>
+              <span className="n">{on ? <motion.span initial={{ scale: 0.88 }} animate={{ scale: 1 }} transition={spring.pop}><Check size={12} strokeWidth={3} aria-hidden /></motion.span> : i + 1}</span>
               <span className="md"><Inline text={s} /></span>
             </button>
           </li>
@@ -62,20 +78,42 @@ export function Steps({ list }: { list: string[] }) {
   );
 }
 
+export function clearSteps(id: string) {
+  try {
+    localStorage.removeItem(`niobium:steps:${id}`);
+  } catch {}
+}
+
 const COMMON = [msg("Nothing happens"), msg("It looks wrong"), msg("I see an error"), msg("Something else broke")];
 
 /** "Doesn't work" is only useful to the next agent with a reason. */
-export function WentWrong({ e, back, sent }: { e: Entry; back: () => void; sent: () => void }) {
+export function WentWrong({
+  e,
+  back,
+  sent,
+  beforeSend,
+  promptAfter = true,
+}: {
+  e: Entry;
+  back: () => void;
+  sent: (info: { reason: string; instead: string; attemptId?: string }) => void;
+  beforeSend?: () => void;
+  promptAfter?: boolean;
+}) {
   const [reason, setReason] = useState("");
   const [instead, setInstead] = useState("");
   const [busy, setBusy] = useState(false);
+  const [after, setAfter] = useState<{ prompt: string; info: { reason: string; instead: string; attemptId?: string } } | null>(null);
+  const launchTool = useStore((s) => s.settings.launchTool);
   const paste = usePasteImage();
   const common = COMMON.map((c) => t(c));
   const bare = (s: string) => common.reduce((r, x) => (r.startsWith(x) ? r.slice(x.length).replace(/^\. ?/, "") : r), s);
   const send = async () => {
     if (busy) return;
     setBusy(true);
+    if (promptAfter) beforeSend?.();
     const r = await act("verdict", { id: e.id, works: false, reason, instead }, t("Sent back. It's first in the plan again."));
+    if (r) clearSteps(e.id);
     if (r && paste.image) {
       const path = get().snap?.root;
       if (path) {
@@ -85,8 +123,45 @@ export function WentWrong({ e, back, sent }: { e: Entry; back: () => void; sent:
       paste.clear();
     }
     setBusy(false);
-    if (r) sent();
+    if (!r) {
+      if (promptAfter) sent({ reason: "", instead: "" });
+      return;
+    }
+    const info = { reason: reason.trim(), instead: instead.trim(), attemptId: r.id };
+    if (!promptAfter) return sent(info);
+    const path = get().snap?.root;
+    const prompt = path
+      ? await call<string>("failed_prompt", { path, id: e.id, reason: info.reason, instead: info.instead, attempt_id: info.attemptId ?? "", lang: lang() }).catch(() => "")
+      : "";
+    if (!prompt) return sent(info);
+    setAfter({ prompt, info });
   };
+  const launch = async () => {
+    if (!after) return;
+    const path = get().snap?.root;
+    if (!path) return;
+    try {
+      await navigator.clipboard.writeText(after.prompt).catch(() => Promise.reject(new Error(t("Couldn't copy the request, so the tool wasn't opened. Try again."))));
+      await call("launch_agent", { path, tool: launchTool });
+      toast(t("Copied prompt and opened {tool}.", { tool: launchTool }), "ok");
+      sent(after.info);
+    } catch (err) {
+      complain(err);
+    }
+  };
+  if (after) {
+    return (
+      <div className="wrong">
+        <h3>{t("Sent back to the plan")}</h3>
+        <p className="soft">{t("Copy this prompt for your agent so it can fix it right away.")}</p>
+        <div className="acts">
+          <CopyButton size="big" label={t("Copy prompt for agent")} text={after.prompt} onDone={() => toast(t("Paste it into your agent."), "plain")} />
+          {isDesktop && launchTool && <Button size="big" icon={Rocket} onClick={() => void launch()}>{t("Open {tool}", { tool: launchTool })}</Button>}
+          <Button size="big" tone="quiet" onClick={() => sent(after.info)}>{t("Done")}</Button>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="wrong" onPaste={paste.onPaste}>
       <h3>{t("What went wrong?")}</h3>

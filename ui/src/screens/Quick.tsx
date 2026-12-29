@@ -11,6 +11,7 @@ import { fromCore, resolve, setLang, t } from "../lib/i18n";
 export function Quick() {
   useAppearance();
   setLang(useStore((s) => resolve(s.settings.language)));
+  const [projects, setProjects] = useState<{ root: string; name: string }[]>([]);
   const [project, setProject] = useState<{ root: string; name: string } | null>(null);
   const [text, setText] = useState("");
   const [say, setSay] = useState("");
@@ -20,7 +21,9 @@ export function Quick() {
     const load = () =>
       call<Boot>("boot").then((b) => {
         set({ settings: { ...DEFAULTS, ...b.settings } });
-        setProject(b.projects.find((p) => p.exists) ?? null);
+        const alive = b.projects.filter((p) => p.exists);
+        setProjects(alive);
+        setProject((cur) => (cur && alive.some((p) => p.root === cur.root) ? cur : (alive[0] ?? null)));
         input.current?.focus();
       });
     void load();
@@ -47,7 +50,14 @@ export function Quick() {
   };
   return (
     <main className="quick" onPaste={paste.onPaste} onKeyDown={(e) => e.key === "Escape" && hide()}>
-      <h1>{project ? t("To the next agent in {name}", { name: project.name }) : t("Open a project in Niobium first")}</h1>
+      <div className="quick-head">
+        <h1>{project ? t("To the next agent in {name}", { name: project.name }) : t("Open a project in Niobium first")}</h1>
+        {projects.length > 1 && project && (
+          <select className="field tool-pick" aria-label={t("Project")} value={project.root} onChange={(e) => setProject(projects.find((p) => p.root === e.target.value) ?? project)}>
+            {projects.map((p) => <option key={p.root} value={p.root}>{p.name}</option>)}
+          </select>
+        )}
+      </div>
       <PastedPreview image={paste.image} clear={paste.clear} />
       <textarea ref={input} autoFocus aria-label={t("Your thought")} placeholder={t("What did you notice? (Ctrl+V pastes a screenshot)")} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && (e.preventDefault(), void send())} />
       <footer><span role="status">{say || t("Enter sends it, Esc closes")}</span><Button tone="accent" disabled={(!text.trim() && !paste.image) || !project} onClick={() => void send()}>{t("Send")}</Button></footer>

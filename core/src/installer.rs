@@ -27,7 +27,8 @@ pub struct Options {
     pub first_task: String,
     pub rules: Vec<String>,
     pub claude: bool,
-    pub codex_antigravity: bool,
+    pub codex: bool,
+    pub antigravity: bool,
     pub cursor: bool,
     pub copilot: bool,
     pub gemini: bool,
@@ -48,7 +49,8 @@ impl Default for Options {
             first_task: String::new(),
             rules: vec![],
             claude: true,
-            codex_antigravity: true,
+            codex: true,
+            antigravity: true,
             cursor: false,
             copilot: false,
             gemini: false,
@@ -266,7 +268,7 @@ pub fn detect_tools(root: &Path) -> Vec<&'static str> {
         found.push("claude");
     }
     if root.join(".agents").exists() {
-        found.push("codex_antigravity");
+        found.extend(["codex", "antigravity"]);
     }
     if root.join(".cursor").exists() || root.join(".cursorrules").exists() {
         found.push("cursor");
@@ -342,7 +344,7 @@ pub fn plan(root: &Path, o: &Options) -> Result<Plan> {
         }
     }
 
-    for (on, path, why) in [(o.claude, SKILL_PATHS[0], "Teaches Claude Code how to use the project's memory."), (o.codex_antigravity, SKILL_PATHS[1], "Teaches Codex and Antigravity the same.")] {
+    for (on, path, why) in [(o.claude, SKILL_PATHS[0], "Teaches Claude Code how to use the project's memory."), (o.codex || o.antigravity, SKILL_PATHS[1], "Teaches Codex and Antigravity the same.")] {
         if on {
             let (text, lines) = cut_below_header(SKILL, removed(path));
             let p = root.join(path);

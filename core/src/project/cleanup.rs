@@ -4,7 +4,7 @@ use super::*;
 impl App {
     /// Removes one entry. A backup is kept on this computer.
     pub fn delete_entry(&self, root: &Path, id: &str) -> Result<Receipt> {
-        let _g = self.acting.lock().unwrap();
+        let _g = self.acting.lock().unwrap_or_else(|e| e.into_inner());
         let (e, text) = self.need(root, id)?;
         installer::backup(&self.data, root, std::slice::from_ref(&e.path))?;
         let removed = Removed { key: fsx::random_hex(8), path: e.path.clone(), title: e.title.clone(), at: now_stamp(), text: text.clone() };
@@ -27,7 +27,7 @@ impl App {
     }
 
     pub fn restore_removed(&self, root: &Path, key: &str) -> Result<()> {
-        let _g = self.acting.lock().unwrap();
+        let _g = self.acting.lock().unwrap_or_else(|e| e.into_inner());
         let r = self.removed(root).into_iter().find(|r| r.key == key).ok_or_else(|| Error::new("gone", "That is already back."))?;
         let p = fsx::safe_join(root, &r.path)?;
         if !r.path.starts_with("niobium/") {
@@ -41,7 +41,7 @@ impl App {
         if days <= 0 {
             return Ok(0);
         }
-        let _g = self.acting.lock().unwrap();
+        let _g = self.acting.lock().unwrap_or_else(|e| e.into_inner());
         let cutoff = chrono::Local::now().date_naive() - chrono::Duration::days(days);
         let rec = self.record(root);
         let all = self.entries(root)?;
@@ -63,6 +63,8 @@ impl App {
             };
             if day <= cutoff {
                 if let Ok(text) = fsx::read_text(&fsx::safe_join(root, &e.path)?) {
+                    let removed = Removed { key: fsx::random_hex(8), path: e.path.clone(), title: e.title.clone(), at: now_stamp(), text: text.clone() };
+                    fsx::write_atomic(&self.trash(root).join(format!("{}.json", removed.key)), serde_json::to_string(&removed).unwrap_or_default().as_bytes())?;
                     paths.push(e.path.clone());
                     tx.delete(&e.path, text);
                 }
@@ -80,7 +82,7 @@ impl App {
     // ---------------------------------------------------------------- leaving
 
     pub fn delete_data(&self, root: &Path, confirm: &str) -> Result<String> {
-        let _g = self.acting.lock().unwrap();
+        let _g = self.acting.lock().unwrap_or_else(|e| e.into_inner());
         let name = self.state(root).project;
         if confirm.trim() != name.trim() {
             return Err(Error::new("confirm", format!("Type “{name}” to confirm.")));
@@ -111,25 +113,15 @@ impl App {
                 return Err(Error::new("backup", "The backup didn't finish, so nothing was deleted."));
             }
         }
-        let mut commit_files = files.clone();
-        if let Ok(Some(g)) = Git::open(root) {
-            if let Ok(Some(h)) = g.head() {
-                if let Ok(tree) = h.tree() {
-                    let _ = g.walk_files(&tree, |p, _, _| {
-                        if g.is_note(&p) {
-                            if let Some(rel) = g.to_project(&p) {
-                                commit_files.push(rel);
-                            }
-                        }
-                    });
-                }
-            }
-        }
         std::fs::remove_dir_all(&dir)?;
         installer::set_private(root, false)?;
+        if let Ok(Some(g)) = Git::open(root) {
+            g.remove_journal();
+        }
+        journal::forget(&self.data, root);
         trust::forget(&self.data, root);
-        self.sessions.lock().unwrap().remove(root);
-        self.receipts.lock().unwrap().retain(|_, t| t.root != root);
+        self.sessions.lock().unwrap_or_else(|e| e.into_inner()).remove(root);
+        self.receipts.lock().unwrap_or_else(|e| e.into_inner()).retain(|_, t| t.root != root);
         Ok(b.map(|b| b.to_string_lossy().to_string()).unwrap_or_default())
     }
 }

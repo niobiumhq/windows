@@ -3,7 +3,7 @@ use super::*;
 
 impl App {
     pub fn attach_proof(&self, root: &Path, id: &str, name: &str, bytes: &[u8]) -> Result<Receipt> {
-        let _g = self.acting.lock().unwrap();
+        let _g = self.acting.lock().unwrap_or_else(|e| e.into_inner());
         if bytes.len() > 25_000_000 {
             return Err(Error::new("large", "That file is larger than 25 MB. A smaller screenshot works better."));
         }
@@ -16,8 +16,13 @@ impl App {
                 if bytes.len() > 1_500_000 || img.width().max(img.height()) > 2560 {
                     let img = if img.width().max(img.height()) > 1920 { img.resize(1920, 1920, image::imageops::FilterType::Lanczos3) } else { img };
                     let mut b = std::io::Cursor::new(vec![]);
-                    img.to_rgb8().write_to(&mut b, image::ImageFormat::Jpeg).map_err(|_| Error::new("image", "This picture can't be saved."))?;
-                    (b.into_inner(), "jpg".to_string())
+                    if img.color().has_alpha() {
+                        img.to_rgba8().write_to(&mut b, image::ImageFormat::Png).map_err(|_| Error::new("image", "This picture can't be saved."))?;
+                        (b.into_inner(), "png".to_string())
+                    } else {
+                        img.to_rgb8().write_to(&mut b, image::ImageFormat::Jpeg).map_err(|_| Error::new("image", "This picture can't be saved."))?;
+                        (b.into_inner(), "jpg".to_string())
+                    }
                 } else {
                     (bytes.to_vec(), ext)
                 }
@@ -37,11 +42,15 @@ impl App {
         let mut proof = d.list("proof");
         proof.push(rel.clone());
         d.set_list("proof", &proof);
-        if let Err(x) = apply(root, &[(e.path.clone(), Some(text), Some(d.render()))]) {
-            let _ = std::fs::remove_file(&full);
-            return Err(x);
+        let mut tx = Tx::new();
+        tx.write(&e.path, Some(text), d.render());
+        match self.finish(root, tx, vec![], Some(e.id)) {
+            Ok(r) => Ok(r),
+            Err(x) => {
+                let _ = std::fs::remove_file(&full);
+                Err(x)
+            }
         }
-        Ok(Receipt { token: String::new(), id: Some(e.id) })
     }
 
     /// Every proof file of an entry, folders expanded.

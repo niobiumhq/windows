@@ -11,4 +11,4 @@ This is the memory of the project, written by AI agents and read by people. It r
 - `inbox/`: notes from the human to the next agent
 - `proof/`: screenshots and test output
 
-Everything here is plain text. The [Niobium](https://github.com/niobiumorg/windows) app shows it in a friendlier way, but nothing depends on the app.
+Everything here is plain text. The [Niobium](https://github.com/niobiumhq/windows) app shows it in a friendlier way, but nothing depends on the app.

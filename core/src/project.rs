@@ -16,6 +16,7 @@ use std::sync::Mutex;
 use std::time::SystemTime;
 
 mod cleanup;
+mod journal;
 mod plan;
 mod proof;
 mod verdicts;
@@ -69,6 +70,8 @@ pub struct Snapshot {
     pub git: GitStatus,
     /// How many commits carry each entry's ID.
     pub commits: HashMap<String, usize>,
+    /// Answers that had been undone and were just put back.
+    pub restored: usize,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -220,13 +223,7 @@ fn rule_of(line: &str) -> Option<Rule> {
     if r.is_empty() {
         return None;
     }
-    let paths = r
-        .split('`')
-        .skip(1)
-        .step_by(2)
-        .map(|p| p.trim().replace('\\', "/").trim_start_matches("./").to_string())
-        .filter(|p| !p.is_empty() && !p.contains(' ') && (p.contains('/') || p.contains('.')))
-        .collect();
+    let paths = r.split('`').skip(1).step_by(2).map(|p| p.trim().replace('\\', "/").trim_start_matches("./").to_string()).filter(|p| p.len() >= 2 && !p.contains(' ')).collect();
     Some(Rule { text: r.to_string(), paths })
 }
 
@@ -284,7 +281,7 @@ impl App {
 
     /// Reads, changes and writes the approvals file while nothing else can.
     pub fn change_record<T>(&self, root: &Path, change: impl FnOnce(&mut Record) -> T) -> Result<T> {
-        let _g = self.acting.lock().unwrap();
+        let _g = self.acting.lock().unwrap_or_else(|e| e.into_inner());
         let mut r = self.record(root);
         let out = change(&mut r);
         self.save_record(root, &r)?;
@@ -294,7 +291,7 @@ impl App {
     // ---------------------------------------------------------------- reading
 
     pub fn entries(&self, root: &Path) -> Result<Vec<Entry>> {
-        let mut all = self.sessions.lock().unwrap();
+        let mut all = self.sessions.lock().unwrap_or_else(|e| e.into_inner());
         let s = all.entry(root.to_path_buf()).or_default();
         let mut seen: HashSet<String> = HashSet::new();
         let mut out: Vec<Entry> = vec![];
@@ -357,7 +354,7 @@ impl App {
 
     fn log(&self, root: &Path, git: &Git) -> Result<Vec<CommitInfo>> {
         let head = git.head()?.map(|h| h.id().to_string()).unwrap_or_default();
-        let mut all = self.sessions.lock().unwrap();
+        let mut all = self.sessions.lock().unwrap_or_else(|e| e.into_inner());
         let s = all.entry(root.to_path_buf()).or_default();
         if let Some((h, l)) = &s.log {
             if *h == head {
@@ -370,7 +367,7 @@ impl App {
     }
 
     fn touched(&self, root: &Path, git: &Git, oid: Oid) -> Vec<String> {
-        let mut all = self.sessions.lock().unwrap();
+        let mut all = self.sessions.lock().unwrap_or_else(|e| e.into_inner());
         let s = all.entry(root.to_path_buf()).or_default();
         s.touched.entry(oid).or_insert_with(|| git.touched(oid).unwrap_or_default()).clone()
     }
@@ -458,9 +455,10 @@ impl App {
         if !root.is_dir() {
             return Err(Error::new("gone", "This project folder has moved or was deleted."));
         }
-        let revision = self.revision(root);
         let tracked = root.join("niobium").is_dir();
         let rec = self.record(root);
+        let restored = if rec.approved && tracked { self.put_back(root) } else { 0 };
+        let revision = self.revision(root);
         let git = Git::open(root)?;
         let status = match &git {
             Some(g) => g.status()?,
@@ -478,6 +476,7 @@ impl App {
             entries: vec![],
             git: status,
             commits: HashMap::new(),
+            restored,
         };
         // Nothing from an unknown project is shown as fact before approval.
         if !tracked || !rec.approved {
@@ -559,7 +558,7 @@ impl App {
 
     /// Accepts the project as it is. `since` marks where entries become expected.
     pub fn approve(&self, root: &Path) -> Result<()> {
-        let _g = self.acting.lock().unwrap();
+        let _g = self.acting.lock().unwrap_or_else(|e| e.into_inner());
         let mut r = self.record(root);
         r.root = root.to_string_lossy().into();
         r.approved = true;
@@ -578,7 +577,7 @@ impl App {
     }
 
     pub fn resolve_guard(&self, root: &Path, path: &str, keep: bool) -> Result<()> {
-        let _g = self.acting.lock().unwrap();
+        let _g = self.acting.lock().unwrap_or_else(|e| e.into_inner());
         let mut r = self.record(root);
         let now_watched = self.guard_texts(root);
         let gone = || Error::new("gone", "That was already settled.");
@@ -608,7 +607,9 @@ impl App {
                 None => std::fs::remove_file(&p)?,
             }
         }
-        self.save_record(root, &r)
+        self.save_record(root, &r)?;
+        journal::clear_paths(&self.data, root, &[path.to_string()]);
+        Ok(())
     }
 
     pub fn dismiss(&self, root: &Path, key: &str) -> Result<()> {
@@ -650,14 +651,15 @@ impl App {
             rec.guards.insert("niobium/RULES.md".into(), t.clone());
         }
         self.save_record(root, &rec)?;
+        journal::record(&self.data, root, &tx.edits);
         let token = fsx::random_hex(8);
-        self.receipts.lock().unwrap().insert(token.clone(), Taken { root: root.into(), edits: tx.edits, verdicts: old });
+        self.receipts.lock().unwrap_or_else(|e| e.into_inner()).insert(token.clone(), Taken { root: root.into(), edits: tx.edits, verdicts: old });
         Ok(Receipt { token, id })
     }
 
     pub fn take_back(&self, token: &str) -> Result<()> {
-        let _g = self.acting.lock().unwrap();
-        let t = self.receipts.lock().unwrap().remove(token).ok_or_else(|| Error::new("gone", "That can't be taken back any more."))?;
+        let _g = self.acting.lock().unwrap_or_else(|e| e.into_inner());
+        let t = self.receipts.lock().unwrap_or_else(|e| e.into_inner()).remove(token).ok_or_else(|| Error::new("gone", "That can't be taken back any more."))?;
         let back: Vec<Edit> = t.edits.iter().map(|(p, b, a)| (p.clone(), a.clone(), b.clone())).collect();
         apply(&t.root, &back)?;
         let mut rec = self.record(&t.root);
@@ -671,6 +673,8 @@ impl App {
             rec.guards.insert("niobium/RULES.md".into(), x.clone());
         }
         self.save_record(&t.root, &rec)?;
+        let cleared: Vec<String> = back.iter().map(|e| e.0.clone()).collect();
+        journal::clear_paths(&self.data, &t.root, &cleared);
         Ok(())
     }
 
@@ -686,7 +690,7 @@ impl App {
 
     /// Replaces the list of rules and leaves the human's other text alone.
     pub fn set_rules(&self, root: &Path, rules: &[String]) -> Result<Receipt> {
-        let _g = self.acting.lock().unwrap();
+        let _g = self.acting.lock().unwrap_or_else(|e| e.into_inner());
         let p = root.join("niobium/RULES.md");
         let before = if p.is_file() { Some(fsx::read_text(&p)?) } else { None };
         let text = before.clone().unwrap_or_else(|| installer::RULES_HEAD.into());
@@ -722,13 +726,13 @@ impl App {
 
     /// Replaces a key inside an entry with `[hidden]`.
     pub fn hide_secret(&self, root: &Path, id: &str) -> Result<Receipt> {
-        let _g = self.acting.lock().unwrap();
+        let _g = self.acting.lock().unwrap_or_else(|e| e.into_inner());
         let (e, text) = self.need(root, id)?;
         let mut tx = Tx::new();
         // Not kept in a receipt: taking this back would restore the key.
         tx.write(&e.path, Some(text.clone()), secrets::redact(&text));
         let r = self.finish(root, tx, vec![], Some(e.id))?;
-        self.receipts.lock().unwrap().remove(&r.token);
+        self.receipts.lock().unwrap_or_else(|e| e.into_inner()).remove(&r.token);
         Ok(Receipt { token: String::new(), ..r })
     }
 
@@ -740,7 +744,7 @@ impl App {
     }
 
     pub fn undo(&self, root: &Path, id: &str, redo: bool) -> Result<()> {
-        let _g = self.acting.lock().unwrap();
+        let _g = self.acting.lock().unwrap_or_else(|e| e.into_inner());
         let (e, text) = self.need(root, id)?;
         let g = Git::open(root)?.ok_or_else(|| Error::new("no-history", "This project has no saved history, so nothing can be undone yet."))?;
         let mut d = Doc::parse(&text);
@@ -776,12 +780,15 @@ impl App {
         if let Some(tid) = reset_task {
             r.verdicts.remove(&tid);
         }
-        self.save_record(root, &r)
+        self.save_record(root, &r)?;
+        let cleared: Vec<String> = notes.iter().map(|(p, _)| p.clone()).collect();
+        journal::clear_paths(&self.data, root, &cleared);
+        Ok(())
     }
 
     /// Saves everything that is lying around, so undo becomes possible.
     pub fn save_work(&self, root: &Path, title: &str, id: &str) -> Result<()> {
-        let _g = self.acting.lock().unwrap();
+        let _g = self.acting.lock().unwrap_or_else(|e| e.into_inner());
         let g = Git::open(root)?.ok_or_else(|| Error::new("no-history", "This project has no history yet."))?;
         if let Some(b) = g.busy() {
             return Err(Error::new("busy", b));
@@ -846,19 +853,20 @@ impl App {
                 }
             }
             let leaks = {
-                let have = self.sessions.lock().unwrap().get(root).and_then(|s| s.leaks.get(&oid).cloned());
+                let have = self.sessions.lock().unwrap_or_else(|e| e.into_inner()).get(root).and_then(|s| s.leaks.get(&oid).cloned());
                 match have {
                     Some(l) => l,
                     None => {
                         let mut v = vec![];
                         for (f, t) in g.added_text(oid).unwrap_or_default() {
-                            if let Some(x) = secrets::scan(&t).into_iter().next() {
-                                let file = g.to_project(&f).unwrap_or(f);
-                                v.push(Leak { key: format!("leak:{}:{file}", c.hash), file, label: x.label, masked: x.masked, title: c.title.clone() });
+                            let file = g.to_project(&f).unwrap_or(f);
+                            for (idx, x) in secrets::scan(&t).into_iter().enumerate() {
+                                let key = if idx == 0 { format!("leak:{}:{file}", c.hash) } else { format!("leak:{}:{file}:{idx}", c.hash) };
+                                v.push(Leak { key, file: file.clone(), label: x.label, masked: x.masked, title: c.title.clone() });
                             }
                         }
-                        v.sort_by(|a, b| a.file.cmp(&b.file));
-                        self.sessions.lock().unwrap().entry(root.into()).or_default().leaks.insert(oid, v.clone());
+                        v.sort_by(|a, b| a.file.cmp(&b.file).then_with(|| a.key.cmp(&b.key)));
+                        self.sessions.lock().unwrap_or_else(|e| e.into_inner()).entry(root.into()).or_default().leaks.insert(oid, v.clone());
                         v
                     }
                 }
@@ -868,7 +876,7 @@ impl App {
 
         // Tested, then changed: later work touched most of what a confirmed change is made of.
         let pos: HashMap<&str, usize> = log.iter().enumerate().map(|(i, c)| (c.hash.as_str(), i)).collect();
-        for e in entries.iter().filter(|e| e.kind == Kind::Change && e.status == "works").take(12) {
+        for e in entries.iter().filter(|e| e.kind == Kind::Change && e.status == "works").take(40) {
             let Some(at) = rec.verdicts.get(&e.id).and_then(|v| v.head.as_deref()).and_then(|h| pos.get(h)) else { continue };
             let code = |c: &CommitInfo| -> Vec<String> { self.touched(root, &g, c.oid.unwrap()).iter().filter(|p| !g.is_note(p)).filter_map(|p| g.to_project(p)).collect() };
             let own: HashSet<String> = log.iter().filter(|c| c.ids.contains(&e.id)).flat_map(code).collect();

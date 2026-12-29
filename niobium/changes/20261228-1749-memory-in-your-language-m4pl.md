@@ -1,25 +1,24 @@
 ---
 niobium: 1
 id: 20261228-1749-memory-in-your-language-m4pl
-title: Agenci piszą w Twoim języku, a pamięć projektu jest uporządkowana
-task: 20261228-1749-agents-write-in-your-language-a4lg
+title: Agenci piszą w Twoim języku
 agent: claude-code
 size: M
 type: logic
-status: needs-check
+status: works
 proof:
   - niobium/proof/20261228-1749-memory-in-your-language-m4pl/tests.txt
+checked: 2026-12-28T22:54
 ---
 ## What changed
-Język wybrany w Ustawieniach trafia do pliku `niobium/LANGUAGE.md`, a agenci piszą w nim karty, kroki sprawdzania i stan projektu. Pamięć tego projektu jest po polsku: 27 wpisów o zmianach połączono w 8, a trzy stare karty decyzji weszły w nowsze.
+Język z Ustawień trafia do pliku `niobium/LANGUAGE.md`, a agenci piszą w nim karty, kroki sprawdzania i stan projektu.
 
 ## How to check
-1. W Ustawieniach wybierz język. W projekcie pojawia się plik `niobium/LANGUAGE.md` z jego nazwą.
-2. Poproś agenta o małą zmianę. Wpis o niej i kroki sprawdzania są w tym języku.
-3. Otwórz Historię i Pamięć w tym projekcie. Wpisy są po polsku.
+1. Wybierz język w Ustawieniach. W projekcie pojawia się `niobium/LANGUAGE.md`.
+2. Poproś agenta o małą zmianę. Wpis jest w tym języku.
 
 ## Why
-Napisałeś w myśli, że karty „Sprawdź”, „Zdecyduj” i „Następny krok” mają być w języku z Ustawień.
+Chciałeś czytać karty po polsku.
 
 ## In plain words
-Agent dostaje kartkę z nazwą języka i w nim do Ciebie pisze. To, co już napisane, nie tłumaczy się samo.
+Agent pisze tak, jak czytasz.

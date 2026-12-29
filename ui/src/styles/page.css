@@ -109,6 +109,56 @@ textarea.huge {
   max-width: calc(100% - 32px);
   max-height: calc(100% - 32px);
 }
+.compare-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: min(56vh, 560px);
+  border-radius: var(--r-5);
+  background: var(--level-1);
+  box-shadow: 0 0 0 1px var(--line);
+  overflow: hidden;
+}
+.compare-base, .compare-top {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+.compare-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--accent);
+  pointer-events: none;
+}
+.compare-range {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+}
+.compare-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  margin-top: var(--s-2);
+  font: 400 var(--t-2) var(--sans);
+  color: var(--ink-3);
+}
+.quick-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
 .log {
   max-height: 264px;
   padding: var(--s-4) var(--s-5);

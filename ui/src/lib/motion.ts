@@ -12,7 +12,7 @@ export const spring = {
   open: { type: "spring", visualDuration: 0.28, bounce: 0.04 },
   close: { type: "spring", visualDuration: 0.22, bounce: 0 },
   /** Ticks and counts. */
-  pop: { type: "spring", visualDuration: 0.26, bounce: 0.32 },
+  pop: { type: "spring", visualDuration: 0.22, bounce: 0.14 },
   /** Days gliding past each other. */
   glide: { type: "spring", visualDuration: 0.42, bounce: 0.08 },
 } satisfies Record<string, Transition>;
@@ -20,9 +20,9 @@ export const spring = {
 /** The radii of tokens.css, for elements that Motion stretches and must correct itself. */
 export const radius = { 1: 4, 2: 8, 3: 12, 4: 16, 5: 20 } as const;
 
-/** Content that settles just after its container. */
-export const arrive = (i = 0) => ({
-  initial: { opacity: 0, y: 12 },
-  animate: { opacity: 1, y: 0 },
-  transition: { ...spring.move, delay: Math.min(i, 6) * 0.024 },
+/** Content that settles gently with its container. */
+export const arrive = (_i = 0) => ({
+  initial: { opacity: 0 },
+  animate: { opacity: 1 },
+  transition: { duration: 0.12 },
 });

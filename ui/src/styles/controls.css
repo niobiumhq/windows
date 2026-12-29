@@ -13,8 +13,10 @@
   white-space: nowrap;
   transition: background 0.12s;
 }
-.btn:hover {
-  background: color-mix(in oklch, var(--ink) 16%, transparent);
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover {
+    background: color-mix(in oklch, var(--ink) 16%, transparent);
+  }
 }
 /* An icon weighs less than a word, so its side needs less room. */
 .btn:has(> svg:first-child:not(:only-child)) {
@@ -42,33 +44,41 @@
   box-shadow: none;
   color: var(--ink-2);
 }
-.btn.quiet:hover {
-  background: var(--fill-2);
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .btn.quiet:hover {
+    background: var(--fill-2);
+    color: var(--ink);
+  }
 }
 .btn.accent {
   background: var(--accent);
   box-shadow: none;
   color: var(--on-accent);
 }
-.btn.accent:hover {
-  background: var(--accent-hot);
+@media (hover: hover) and (pointer: fine) {
+  .btn.accent:hover {
+    background: var(--accent-hot);
+  }
 }
 .btn.ok {
   background: var(--ok);
   box-shadow: none;
   color: var(--on-ok);
 }
-.btn.ok:hover {
-  background: var(--ok-hot);
+@media (hover: hover) and (pointer: fine) {
+  .btn.ok:hover {
+    background: var(--ok-hot);
+  }
 }
 .btn.bad {
   background: var(--red-fill);
   box-shadow: none;
   color: var(--on-red);
 }
-.btn.bad:hover {
-  background: color-mix(in oklch, var(--red-fill) 88%, var(--ink));
+@media (hover: hover) and (pointer: fine) {
+  .btn.bad:hover {
+    background: color-mix(in oklch, var(--red-fill) 88%, var(--ink));
+  }
 }
 .btn.red, .pop button.bad {
   color: var(--red);
@@ -100,9 +110,11 @@
   color: var(--ink-2);
   transition: background 0.12s, color 0.12s;
 }
-.icon-btn:hover {
-  background: var(--fill-2);
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .icon-btn:hover {
+    background: var(--fill-2);
+    color: var(--ink);
+  }
 }
 .seg {
   display: inline-flex;

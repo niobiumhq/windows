@@ -23,7 +23,7 @@ export type Entry = {
 };
 export type Rule = { text: string; paths: string[] };
 export type Guard = { path: string; what: "rules" | "instructions"; before: string; after: string };
-export type GitStatus = { available: boolean; has_commits: boolean; unsaved: string[]; busy: string | null; notes_private: boolean; branch?: string | null; ahead?: number; upstream?: boolean; remote?: boolean };
+export type GitStatus = { available: boolean; has_commits: boolean; unsaved: string[]; busy: string | null; notes_private: boolean; branch?: string | null; ahead?: number; behind?: number; upstream?: boolean; remote?: boolean };
 export type Snapshot = {
   root: string;
   name: string;
@@ -36,6 +36,8 @@ export type Snapshot = {
   entries: Entry[];
   git: GitStatus;
   commits: Record<string, number>;
+  /** Answers that had been undone and were just put back. */
+  restored?: number;
 };
 export type Audit = {
   missing: { hash: string; title: string; time: number; author: string; files: string[] }[];
@@ -76,7 +78,8 @@ export type InstallOptions = {
   first_task: string;
   rules: string[];
   claude: boolean;
-  codex_antigravity: boolean;
+  codex: boolean;
+  antigravity: boolean;
   cursor?: boolean;
   copilot?: boolean;
   gemini?: boolean;
@@ -95,6 +98,8 @@ export type Inspect = {
   git_program: boolean;
   about: string;
   detected_tools?: string[];
+  /** Tools found on this computer, app and command line counted as one. */
+  installed_tools?: { id: string; app: boolean; cli: boolean }[];
 };
 export type Review = { rules: string; instructions: [string, string][]; entries: number };
 export type FileStory = {
@@ -116,8 +121,9 @@ export type Settings = {
   pruneDays: number;
   notify: boolean;
   launchTool: string;
+  /** "auto" or a percentage. Only the Windows app can draw itself larger. */
+  scale: string;
   minimizeToTray: boolean;
-  autoSync: boolean;
   /** Unset or "system" follows Windows. */
   language?: string;
 };

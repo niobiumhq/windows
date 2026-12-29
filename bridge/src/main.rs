@@ -34,6 +34,7 @@ fn main() {
                         let r = match cmd {
                             // What the desktop shell does with native dialogs.
                             "pick_folder" => Ok(serde_json::json!(std::env::var("NIOBIUM_PICK").ok())),
+                            "pick_image" => Ok(serde_json::json!(std::env::var("NIOBIUM_PICK_IMAGE").ok())),
                             "save_file" => {
                                 let p = data.join("exports").join(args["name"].as_str().unwrap_or("file"));
                                 std::fs::create_dir_all(p.parent().unwrap()).unwrap();

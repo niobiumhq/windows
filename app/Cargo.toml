@@ -4,7 +4,7 @@ description = "The memory of an AI-coded project, in plain files, with a friendl
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-repository = "https://github.com/niobiumorg/windows"
+repository = "https://github.com/niobiumhq/windows"
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
@@ -12,6 +12,7 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 niobium-core.workspace = true
 base64.workspace = true
+notify-debouncer-mini = "0.5"
 serde_json.workspace = true
 tauri = { version = "2", features = ["tray-icon"] }
 tauri-plugin-dialog = "2"

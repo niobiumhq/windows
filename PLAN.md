@@ -149,7 +149,7 @@ Projects with Git LFS, submodules or merge commits need extra care. Where I can'
 
 **Deleting Niobium data:** you type the project name, a backup is made first, and code is never touched. The app explains that old versions remain in the project's history.
 
-No telemetry, no account. The app makes no network requests, so updates are a link to the releases page.
+No telemetry, no account. The only network use is Git fetching the project's newest version, which can be switched off in Settings. Updates of the app are a link to the releases page.
 
 ## 7. The skill
 
@@ -224,7 +224,7 @@ These add to the v1 list and replace nothing. Tell me if you don't want one.
 2. **Red line tripwire.** A rule can name files, such as `src/login/`. The app flags any commit that crosses it, even if the agent didn't mention it.
 3. **While you were away.** Three sentences on what happened since you last looked, built from the entries without AI.
 4. **Quick thought.** An optional global shortcut opens a small box over any window, so "this screen is ugly" takes two seconds.
-5. **Try the sample project.** Learn the check loop on a safe example before touching your own code.
+5. ~~Try the sample project.~~ Dropped: the app starts with your own folder.
 
 ## 10. Milestones
 

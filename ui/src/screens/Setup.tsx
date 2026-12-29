@@ -1,12 +1,13 @@
 import { motion, useReducedMotionConfig } from "motion/react";
 import { Check, ChevronRight, Minus, Undo2, X } from "lucide-react";
-import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { asError, call, isDesktop } from "../lib/api";
 import { arrive, spring } from "../lib/motion";
 import { complain, openProject, refreshBoot, set, toast, useStore } from "../lib/store";
 import { ago } from "../lib/text";
 import { cap, fromCore, msg, parts, t, tn } from "../lib/i18n";
 import type { ApiError, FilePlan, InstallOptions, InstallPlan, Inspect, Review } from "../lib/types";
+import { chooseIcon } from "../parts/ProjectIcon";
 import { Button, CopyButton, Fold, IconButton, Reading, Switch } from "../parts/ui";
 import { COMMON_RULES } from "./Memory";
 import { useResolvedDark } from "./Settings";
@@ -24,28 +25,18 @@ export async function pickProject() {
 export function Sign({ size = 200, done }: { size?: number; done?: boolean }) {
   const calm = useReducedMotionConfig();
   const isDark = useResolvedDark();
-  const ref = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    if (calm) return;
-    const on = (e: PointerEvent) => {
-      ref.current?.style.setProperty("--h", (e.clientX / innerWidth - 0.5).toFixed(3));
-      ref.current?.style.setProperty("--v", (e.clientY / innerHeight - 0.5).toFixed(3));
-    };
-    window.addEventListener("pointermove", on);
-    return () => window.removeEventListener("pointermove", on);
-  }, [calm]);
   return (
-    <span className="brand" ref={ref} aria-hidden>
-      <motion.i initial={{ opacity: done || calm ? 1 : 0, scale: done || calm ? 1 : 0.7 }} animate={{ opacity: 1, scale: 1 }} transition={spring.move} />
+    <span className="brand" aria-hidden>
+      <motion.i initial={{ opacity: done || calm ? 1 : 0, scale: done || calm ? 1 : 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={spring.move} />
       <motion.img
         src={isDark ? "/icon.svg" : "/icon-light.svg"}
         alt=""
         width={size}
         height={size}
-        initial={calm || done ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.88 }}
+        initial={calm || done ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.92 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={spring.open}
-        style={{ borderRadius: Math.round(size * 0.22), position: "relative" }}
+        style={{ position: "relative" }}
       />
     </span>
   );
@@ -89,7 +80,7 @@ function PathField() {
 
 // ---------------------------------------------------------------- setting up
 
-const START: InstallOptions = { name: "", about: "", first_task: "", rules: [], claude: true, codex_antigravity: true, cursor: false, copilot: false, gemini: false, instructions: true, key_guard: false, private: false, removed: {} };
+const START: InstallOptions = { name: "", about: "", first_task: "", rules: [], claude: true, codex: true, antigravity: true, cursor: false, copilot: false, gemini: false, instructions: true, key_guard: false, private: false, removed: {} };
 
 export function Setup({ path }: { path: string }) {
   const [info, setInfo] = useState<Inspect | null>(null);
@@ -101,24 +92,37 @@ export function Setup({ path }: { path: string }) {
   return info.tracked && !info.approved ? <Trust info={info} /> : <OneScreenSetup info={info} reload={load} />;
 }
 
+/** The tools Niobium can set a project up for, and the file each one reads. */
+const TOOLS = [
+  { id: "claude", name: "Claude Code", skill: ".claude/skills" },
+  { id: "codex", name: "Codex", skill: ".agents/skills" },
+  { id: "antigravity", name: "Antigravity", skill: ".agents/skills" },
+  { id: "cursor", name: "Cursor", file: ".cursor/rules/niobium.mdc" },
+  { id: "copilot", name: "GitHub Copilot", file: ".github/copilot-instructions.md" },
+  { id: "gemini", name: "Gemini CLI", file: "GEMINI.md" },
+] as const;
+const USUAL: string[] = ["claude", "codex", "antigravity"];
+
 /** One calm screen with good defaults and auto-detected AI tools. Every added line stays visible before writing. */
 function OneScreenSetup({ info, reload }: { info: Inspect; reload: () => Promise<void> }) {
-  const detected = info.detected_tools ?? [];
-  const hasAny = detected.length > 0;
+  const inProject = info.detected_tools ?? [];
+  const onComputer = new Map((info.installed_tools ?? []).map((x) => [x.id, x]));
+  const available = (id: string) => onComputer.has(id) || inProject.includes(id);
+  const hasAny = TOOLS.some((x) => available(x.id));
+  // What can be used here comes first. The order is fixed when the screen opens.
+  const tools = [...TOOLS].sort((a, b) => Number(available(b.id)) - Number(available(a.id)));
   const [o, setO] = useState<InstallOptions>({
     ...START,
     rules: [t(COMMON_RULES[0])],
     name: info.name,
     about: info.about,
-    claude: !hasAny || detected.includes("claude"),
-    codex_antigravity: !hasAny || detected.includes("codex_antigravity"),
-    cursor: detected.includes("cursor"),
-    copilot: detected.includes("copilot"),
-    gemini: detected.includes("gemini"),
+    ...Object.fromEntries(TOOLS.map((x) => [x.id, hasAny ? available(x.id) : USUAL.includes(x.id)])),
   });
   const [more, setMore] = useState(false);
+  const [otherTools, setOtherTools] = useState(false);
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [icon, setIcon] = useState("");
   const [plan, setPlan] = useState<InstallPlan | null>(null);
   const [stop, setStop] = useState<ApiError | null>(null);
   const put = (p: Partial<InstallOptions>) => setO((x) => ({ ...x, ...p, ...(p.rules && { removed: { ...x.removed, "niobium/RULES.md": [] } }) }));
@@ -135,6 +139,8 @@ function OneScreenSetup({ info, reload }: { info: Inspect; reload: () => Promise
     setBusy(true);
     try {
       await call("install", { path: info.root, options: o, fingerprint: plan.fingerprint });
+      // The picture is a nicety: a bad one must not undo the setup.
+      if (icon) await chooseIcon(info.root, icon).catch(complain);
       setDone(true);
     } catch (e) {
       complain(e);
@@ -156,18 +162,34 @@ function OneScreenSetup({ info, reload }: { info: Inspect; reload: () => Promise
           <label>{t("In one sentence")}<input autoFocus placeholder={t("What this project is for (optional)")} value={o.about} onChange={(e) => put({ about: e.target.value })} /></label>
         </div>
 
-        <h2 className="sub">{t("AI tools")} {hasAny && <span className="soft">· {t("detected in this folder")}</span>}</h2>
         <div className="group">
-          <Toggle title="Claude Code" text={adds(detected.includes("claude"), t("adds skill to {path}", { path: ".claude/skills" }))} on={o.claude} set={(claude) => put({ claude })} />
-          <Toggle title={t("Codex and Antigravity")} text={adds(detected.includes("codex_antigravity"), t("adds skill to {path}", { path: ".agents/skills" }))} on={o.codex_antigravity} set={(codex_antigravity) => put({ codex_antigravity })} />
-          <Toggle title="Cursor" text={adds(detected.includes("cursor"), t("adds {path}", { path: ".cursor/rules/niobium.mdc" }))} on={!!o.cursor} set={(cursor) => put({ cursor })} />
-          <Toggle title="GitHub Copilot" text={adds(detected.includes("copilot"), t("adds {path}", { path: ".github/copilot-instructions.md" }))} on={!!o.copilot} set={(copilot) => put({ copilot })} />
-          <Toggle title="Gemini CLI" text={adds(detected.includes("gemini"), t("adds {path}", { path: "GEMINI.md" }))} on={!!o.gemini} set={(gemini) => put({ gemini })} />
-          <Toggle title={t("Shared AGENTS.md")} text={t("A few lines in AGENTS.md so “continue” is enough")} on={o.instructions} set={(instructions) => put({ instructions })} />
+          <div className="item">
+            <span className="grow"><b>{t("Project icon")}</b><small className={icon ? "mono" : ""}>{icon || t("Optional. Without one, Niobium looks for it in the project.")}</small></span>
+            <Button size="small" onClick={() => void call<string | null>("pick_image", { title: t("Choose a picture") }).then((file) => file && setIcon(file), complain)}>{t("Choose file")}</Button>
+          </div>
         </div>
 
+        <h2 className="sub">{t("AI tools")} {onComputer.size > 0 && <span className="soft">({tn(onComputer.size, "{n} found on this computer", "{n} found on this computer")})</span>}</h2>
+        <div className="group">
+          {(hasAny && !otherTools ? tools.filter((x) => available(x.id) || !!o[x.id]) : tools).map((x) => {
+            const here = onComputer.get(x.id);
+            const where = here ? (here.app && here.cli ? t("Installed: app and command line") : here.app ? t("Installed: app") : t("Installed: command line")) : inProject.includes(x.id) ? t("Detected") : "";
+            const what = "skill" in x ? t("adds skill to {path}", { path: x.skill }) : t("adds {path}", { path: x.file });
+            return <Toggle key={x.id} title={x.name} text={where ? `${where} (${what})` : cap(what)} on={!!o[x.id]} set={(v) => put({ [x.id]: v })} />;
+          })}
+          <Toggle title={t("Shared AGENTS.md")} text={t("A few lines in AGENTS.md so “continue” is enough")} on={o.instructions} set={(instructions) => put({ instructions })} />
+        </div>
+        {hasAny && tools.some((x) => !available(x.id) && !o[x.id]) && (
+          <button type="button" className="link" aria-expanded={otherTools} onClick={() => setOtherTools(!otherTools)}>
+            {otherTools ? t("Hide other tools") : t("Show other tools")}
+          </button>
+        )}
+
         <div>
-          <button type="button" className="link" aria-expanded={more} onClick={() => setMore(!more)}>{more ? t("Hide extra options") : t("Red lines, first task, and history options")}</button>
+          <button type="button" className="row-link" aria-expanded={more} onClick={() => setMore(!more)}>
+            <span className="grow">{more ? t("Hide extra options") : t("Red lines, first task, and history options")}</span>
+            <motion.span animate={{ rotate: more ? 90 : 0 }} transition={spring.quick}><ChevronRight size={16} strokeWidth={1.75} aria-hidden /></motion.span>
+          </button>
           <Fold open={more}>
             <div className="setup-extra">
               <div className="form">
@@ -189,8 +211,6 @@ function OneScreenSetup({ info, reload }: { info: Inspect; reload: () => Promise
     </main>
   );
 }
-
-const adds = (found: boolean, what: string) => (found ? `${t("Detected")} · ${what}` : cap(what));
 
 type P = { o: InstallOptions; put: (p: Partial<InstallOptions>) => void };
 const Title = ({ children, sub }: { children: ReactNode; sub: ReactNode }) => (
@@ -306,7 +326,7 @@ function Preview({ o, put, plan, stop }: P & { plan: InstallPlan | null; stop: A
         {plan && !plan.files.length && <p className="soft">{t("Everything is already in place.")}</p>}
         {plan?.notes.map((n) => <p key={n} className="slip">{fromCore(n)}</p>)}
         {plan?.has_git && !o.private && (
-          <p className="slip"><b>{t("These notes become part of the project.")}</b> {plan.remote ? parts<ReactNode>("If {remote} is public, anyone can read them.", { remote: <span key="r" className="mono">{plan.remote}</span> }) : t("If you publish the project, anyone can read them.")} {t("You can keep them private one step back.")}</p>
+          <p className="slip"><b>{t("These notes become part of the project.")}</b> {plan.remote ? parts<ReactNode>("If {remote} is public, anyone can read them.", { remote: <span key="r" className="mono">{plan.remote}</span> }) : t("If you publish the project, anyone can read them.")} {t("You can keep them private under history options above.")}</p>
         )}
       </div>
     </>
@@ -334,10 +354,15 @@ function Trust({ info }: { info: Inspect }) {
   useEffect(() => void call<Review>("review", { path: info.root }).then(setR, complain), [info]);
   if (!r) return <Reading>{t("Reading its instructions")}</Reading>;
   const parts: [string, string][] = [...(r.rules.trim() ? [["niobium/RULES.md", r.rules] as [string, string]] : []), ...r.instructions];
+  const ruleCount = r.rules.split("\n").filter((l) => /^\s*[-*]\s+\S/.test(l)).length;
   return (
     <main className="alone">
       <div className="flow steps-flow">
         <Title sub={<>{r.entries > 0 ? tn(r.entries, "“{name}” already has {n} note and instructions that agents follow.", "“{name}” already has {n} notes and instructions that agents follow.", { name: info.name }) : t("“{name}” already has instructions that agents follow.", { name: info.name })} {t("Read them before you trust them, especially if you downloaded the project.")}</>}>{t("Do you know this project?")}</Title>
+        <div className="slip">
+          <b>{t("What you are agreeing to")}</b>
+          <p>{t("Agents opened in this folder will follow {rules} and {files}. Open any file below to read the exact lines.", { rules: tn(ruleCount, "{n} red line", "{n} red lines"), files: tn(r.instructions.length, "{n} instruction file", "{n} instruction files") })}</p>
+        </div>
         <div className="files">
           {parts.map(([path, text], i) => <FileCard key={path} there start={i === 0} f={{ path, group: "project", action: "create", why: path.endsWith("RULES.md") ? msg("Limits for agents") : msg("What agents are told to do"), edited: false, lines: text.trimEnd().split("\n").map((t) => ({ text: t.replace(/\r$/, ""), kept: true, removable: false })) }} />)}
         </div>

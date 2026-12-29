@@ -3,11 +3,11 @@ import { ArrowRight, ArrowUpRight, Check, ChevronLeft, ChevronRight, ClipboardCh
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { call, isDesktop } from "../lib/api";
 import { arrive, spring } from "../lib/motion";
-import { act, complain, get, getNewest, go, open, refresh, set, toast, useStore } from "../lib/store";
-import { fromCore, msg, t, tn } from "../lib/i18n";
+import { act, checkUpdates, complain, get, getNewest, go, open, refresh, set, toast, useStore } from "../lib/store";
+import { fromCore, lang, msg, t, tn } from "../lib/i18n";
 import { agentName, ago, nextTask, options, part, plan, SIZE, steps, typeName, waiting } from "../lib/text";
 import type { Audit, Entry, Snapshot } from "../lib/types";
-import { Sides, Steps, WentWrong } from "../parts/Answer";
+import { clearSteps, Sides, Steps, WentWrong } from "../parts/Answer";
 import { placeOnLine, ProjectLine } from "../parts/Line";
 import { Inline, Markdown } from "../parts/Markdown";
 import { Picture, useProof } from "../parts/Proof";
@@ -45,7 +45,7 @@ export function Home({ snap }: { snap: Snapshot }) {
 
   const last = snap.entries.find((x) => x.agent);
   const now = snap.state.sections.find((s) => s.title.toLowerCase() === "where we are")?.body.split("\n\n")[0] || snap.state.about;
-  const sentences = now.split(/(?<=[.!?])\s+/);
+  const sentences = now.split(/(?<=[.!?])\s+(?=\p{Lu})/u);
   const [more, setMore] = useState(false);
   const queued = piles.check.length + piles.decide.length;
   const page = useRef<HTMLDivElement>(null);
@@ -148,6 +148,7 @@ function Stage({ pile, e, snap, at, of, flip, hold, won }: { pile: Pile; e: Entr
     setTicked(false);
     won(false);
     if (!r) return;
+    clearSteps(e.id);
     toast(t("Great. It's part of your project now."), "ok", {
       undo: async () => {
         try {
@@ -170,7 +171,7 @@ function Stage({ pile, e, snap, at, of, flip, hold, won }: { pile: Pile; e: Entr
         <motion.div className="stage-in quiet" {...arrive()}><Done snap={snap} /></motion.div>
       ) : (
         <motion.div key={e.id} className={`stage-in ${pile}`} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={spring.move}>
-          {pile === "check" ? <CheckStage e={e} failing={failing} setFailing={setFailing} works={() => void works()} pager={pager} /> : pile === "decide" ? <DecideStage e={e} pager={pager} /> : <NextStage e={e} snap={snap} pager={pager} />}
+          {pile === "check" ? <CheckStage e={e} failing={failing} setFailing={setFailing} works={() => void works()} hold={hold} pager={pager} /> : pile === "decide" ? <DecideStage e={e} pager={pager} /> : <NextStage e={e} snap={snap} pager={pager} />}
         </motion.div>
       )}
       <AnimatePresence>{ticked && <motion.div className="ticked" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }}><Tick size={96} /></motion.div>}</AnimatePresence>
@@ -189,7 +190,7 @@ function Pager({ at, of, flip, e }: { at: number; of: number; flip: (d: number) 
   );
 }
 
-function CheckStage({ e, failing, setFailing, works, pager }: { e: Entry; failing: boolean; setFailing: (v: boolean) => void; works: () => void; pager: ReactNode }) {
+function CheckStage({ e, failing, setFailing, works, hold, pager }: { e: Entry; failing: boolean; setFailing: (v: boolean) => void; works: () => void; hold: (e: Entry | null) => void; pager: ReactNode }) {
   const proof = useProof(e);
   const shot = proof?.find((i) => i.kind === "image");
   return (
@@ -204,12 +205,12 @@ function CheckStage({ e, failing, setFailing, works, pager }: { e: Entry; failin
         <div className="scroll">
           <AnimatePresence mode="popLayout" initial={false}>
             {failing ? (
-              <motion.div key="f" initial={{ opacity: 0, x: 32 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 32 }} transition={spring.move}><WentWrong e={e} back={() => setFailing(false)} sent={() => setFailing(false)} /></motion.div>
+              <motion.div key="f" initial={{ opacity: 0, x: 32 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 32 }} transition={spring.move}><WentWrong e={e} beforeSend={() => hold(e)} back={() => (hold(null), setFailing(false))} sent={() => (hold(null), setFailing(false))} /></motion.div>
             ) : (
               <motion.div key="c" initial={{ opacity: 0, x: -32 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -32 }} transition={spring.move}>
                 <h2>{e.title}</h2>
                 <div className="soft"><Markdown text={part.what(e)} /></div>
-                <Steps list={steps(part.check(e))} />
+                <Steps id={e.id} list={steps(part.check(e))} />
                 {!shot && e.proof.length > 0 && <button type="button" className="link" onClick={() => open(e.id, "home")}>{t("Show proof")}</button>}
               </motion.div>
             )}
@@ -240,16 +241,20 @@ function DecideStage({ e, pager }: { e: Entry; pager: ReactNode }) {
       {pager}
       <h2>{e.title}</h2>
       {part.why(e) && <div className="soft"><Markdown text={part.why(e)} /></div>}
-      <div className="versus">
-        {opts.slice(0, 3).map((o) => (
-          <motion.div key={o.name} className="option" data-on={chosen === o.name || undefined} animate={{ opacity: chosen && chosen !== o.name ? 0.3 : 1, scale: chosen && chosen !== o.name ? 0.98 : 1 }} transition={spring.quick}>
-            <h3>{o.name}</h3>
-            <Sides o={o} />
-            <span className="grow" />
-            <Button aria-label={t("Choose: {name}", { name: o.name })} icon={chosen === o.name ? Check : undefined} tone={chosen === o.name ? "accent" : ""} onClick={() => void choose(o.name)}>{chosen === o.name ? t("Chosen") : t("Choose this")}</Button>
-          </motion.div>
-        ))}
-      </div>
+      {opts.length > 0 ? (
+        <div className="versus">
+          {opts.slice(0, 3).map((o) => (
+            <motion.div key={o.name} className="option" data-on={chosen === o.name || undefined} animate={{ opacity: chosen && chosen !== o.name ? 0.3 : 1, scale: chosen && chosen !== o.name ? 0.98 : 1 }} transition={spring.quick}>
+              <h3>{o.name}</h3>
+              <Sides o={o} />
+              <span className="grow" />
+              <Button aria-label={t("Choose: {name}", { name: o.name })} icon={chosen === o.name ? Check : undefined} tone={chosen === o.name ? "accent" : ""} onClick={() => void choose(o.name)}>{chosen === o.name ? t("Chosen") : t("Choose this")}</Button>
+            </motion.div>
+          ))}
+        </div>
+      ) : (
+        <div className="acts"><Button size="big" tone="accent" onClick={() => open(e.id, "home")}>{t("Answer in your own words")}</Button></div>
+      )}
       <p className="hint">{part.advice(e) && <><b>{t("{agent} suggests", { agent: agentName(e.agent) })}</b> <Inline text={part.advice(e)} /> </>}<button type="button" className="link" onClick={() => open(e.id, "home")}>{opts.length > 3 ? t("See all {n} options", { n: opts.length }) : t("Answer in your own words")}</button></p>
     </div>
   );
@@ -259,12 +264,13 @@ function NextStage({ e, snap, pager }: { e: Entry; snap: Snapshot; pager: ReactN
   const [prompt, setPrompt] = useState("");
   const [sent, setSent] = useState(0);
   const launchTool = useStore((s) => s.settings.launchTool);
-  const load = () => call<string>("start_prompt", { path: snap.root, id: e.id });
-  useEffect(() => void load().then(setPrompt, () => setPrompt("")), [e.id, snap.revision]);
+  const code = lang();
+  const load = () => call<string>("start_prompt", { path: snap.root, id: e.id, lang: code });
+  useEffect(() => void load().then(setPrompt, () => setPrompt("")), [e.id, snap.revision, code]);
   const launch = async () => {
     try {
       const text = await load();
-      await navigator.clipboard.writeText(text).catch(() => {});
+      await navigator.clipboard.writeText(text).catch(() => Promise.reject(new Error(t("Couldn't copy the request, so the tool wasn't opened. Try again."))));
       await call("launch_agent", { path: snap.root, tool: launchTool });
       setSent((n) => n + 1);
       toast(t("Copied prompt and opened {tool}.", { tool: launchTool }), "ok");
@@ -322,32 +328,35 @@ function First() {
       <div className="stage-in quiet">
         <h2 className="title">{t("Let your agent look around first")}</h2>
         <p className="soft">{t("Paste this request into Claude Code, Codex or Antigravity, opened in this project. It describes the project here in plain words and suggests what to do next.")}</p>
-        <CopyButton size="big" label={t("Copy the first request")} text={() => call<string>("helper_prompt", { kind: "first", detail: "" })} />
+        <CopyButton size="big" label={t("Copy the first request")} text={() => call<string>("helper_prompt", { kind: "first", detail: "", lang: lang() })} />
       </div>
     </motion.section>
   );
 }
 
-/** Whether this computer and the server have the same version. Quiet, unless something went wrong. */
+/** Whether this computer and the server have the same version. Quiet, unless updates are waiting or something went wrong. */
 function Newest({ snap }: { snap: Snapshot }) {
   const sync = useStore((s) => s.sync);
   const branch = snap.git.branch;
   const ahead = snap.git.ahead ?? 0;
+  const behind = snap.git.behind ?? 0;
   const alone = [
     fromCore(sync.error ?? ""),
+    behind > 0 ? tn(behind, "{n} newer update available on the server", "{n} newer updates available on the server") : "",
     ahead > 0 ? tn(ahead, "{n} change only on this computer until your agent sends it", "{n} changes only on this computer until your agent sends them") : "",
     snap.git.remote && branch && !snap.git.upstream ? t("This branch is not connected to a server") : "",
   ].filter(Boolean);
   const calm = [
-    sync.error ? "" : sync.busy ? t("Getting the newest version…") : sync.at ? t("Newest version checked {when}", { when: ago(new Date(sync.at).toISOString()) }) : "",
-    branch && !["main", "master"].includes(branch) ? t("This is a side branch ({branch}), not the main one", { branch }) : "",
+    sync.error ? "" : sync.busy ? t("Getting the newest version…") : sync.checking ? t("Checking for updates…") : sync.at ? t("Newest version checked {when}", { when: ago(new Date(sync.at).toISOString()) }) : "",
+    branch && !["main", "master", "dev", "develop"].includes(branch) ? t("This is a side branch ({branch}), not the main one", { branch }) : "",
   ].filter(Boolean);
-  if (!alone.length && !calm.length) return null;
+  if (!alone.length && !calm.length && !snap.git.upstream) return null;
   return (
     <footer className="newest">
       <p>{alone.length > 0 && <b>{alone.join(". ")}</b>}{alone.length > 0 && calm.length > 0 && ". "}{calm.join(". ")}</p>
-      {sync.error && <CopyButton size="small" tone="" label={t("Ask your agent")} text={() => Promise.resolve(`Niobium could not get the newest version of this project: ${sync.error} Please bring this branch up to date without losing any local work, including the notes in niobium/.`)} />}
-      {snap.git.upstream && <Button size="small" tone="quiet" icon={RefreshCw} disabled={sync.busy} onClick={() => void getNewest(snap.root)}>{t("Get newest")}</Button>}
+      {sync.error && <CopyButton size="small" tone="" label={t("Ask your agent")} text={() => call<string>("helper_prompt", { kind: "sync", detail: sync.error ?? "", lang: lang() })} />}
+      {snap.git.upstream && behind > 0 && <Button size="small" tone="accent" icon={RefreshCw} disabled={sync.busy} onClick={() => void getNewest(snap.root)}>{t("Get newest")}</Button>}
+      {snap.git.upstream && behind === 0 && <Button size="small" tone="quiet" icon={RefreshCw} disabled={sync.busy || sync.checking} onClick={() => void checkUpdates(snap.root, false)}>{t("Check for updates")}</Button>}
     </footer>
   );
 }
@@ -366,7 +375,7 @@ function Guard({ audit, snap }: { audit: Audit; snap: Snapshot }) {
 
   for (const g of snap.guards) add(g.path, g.what === "rules" ? t("Your red lines were changed outside the app") : t("The agent instructions in {path} were changed", { path: g.path }), t("Look at the difference and decide whether to keep it."), <Button size="small" tone="accent" onClick={() => set({ screen: "memory", memory: "rules" })}>{t("Review")}</Button>);
   for (const l of audit.leaks.slice(0, 3))
-    add(l.key, t("A password or key is in the project's history"), t("{label} ({masked}) in {file}. Replace it with a new one, because old versions keep it.", { label: t(l.label), masked: l.masked, file: l.file }), <><Button size="small" onClick={() => dismiss(l.key)}>{t("I replaced it")}</Button><CopyButton size="small" label={t("Get help")} text={() => call<string>("helper_prompt", { kind: "leak", detail: `${l.label} in ${l.file}, commit “${l.title}”` })} /></>);
+    add(l.key, t("A password or key is in the project's history"), t("{label} ({masked}) in {file}. Replace it with a new one, because old versions keep it.", { label: t(l.label), masked: l.masked, file: l.file }), <><Button size="small" onClick={() => dismiss(l.key)}>{t("I replaced it")}</Button><Button size="small" tone="quiet" onClick={() => dismiss(l.key)}>{t("It's not a real key")}</Button><CopyButton size="small" label={t("Get help")} text={() => call<string>("helper_prompt", { kind: "leak", detail: `${l.label} in ${l.file}, commit “${l.title}”`, lang: lang() })} /></>);
   for (const c of audit.crossings.slice(0, 3))
     add(c.key, t("A red line was crossed"), <><q>{c.rule.replace(/`/g, "")}</q> {t("“{title}” changed {files}.", { title: c.title, files: c.files.slice(0, 2).join(", ") + (c.files.length > 2 ? " " + t("and {n} more", { n: c.files.length - 2 }) : "") })}</>, <><Button size="small" onClick={() => dismiss(c.key)}>{t("That's fine")}</Button>{c.id && <Button size="small" tone="accent" onClick={() => open(c.id!)}>{t("Look")}</Button>}</>);
   if (!rows.length) return null;

@@ -6,8 +6,8 @@ import { arrive, radius, spring } from "../lib/motion";
 import { act, entry as find, get, open, set, useStore, remove } from "../lib/store";
 import { agentName, ago, areaBadges, KIND, options, part, SIZE, steps, TYPES, typeName, waiting, builtText } from "../lib/text";
 import type { Entry } from "../lib/types";
-import { fromCore, msg, t } from "../lib/i18n";
-import { Sides, Steps, WentWrong } from "../parts/Answer";
+import { fromCore, lang, msg, t } from "../lib/i18n";
+import { clearSteps, Sides, Steps, WentWrong } from "../parts/Answer";
 import { Markdown } from "../parts/Markdown";
 import { Proof } from "../parts/Proof";
 import { SuggestionLine } from "../parts/Suggestion";
@@ -143,8 +143,8 @@ function More({ e }: { e: Entry }) {
   );
 }
 
-const Sect = ({ title, children, i = 0 }: { title: string; children: ReactNode; i?: number }) => (
-  <motion.section className="sect" {...arrive(i)}><h3>{title}</h3>{children}</motion.section>
+const Sect = ({ title, children }: { title: string; children: ReactNode; i?: number }) => (
+  <section className="sect"><h3>{title}</h3>{children}</section>
 );
 
 function Head({ e, children }: { e: Entry; children?: ReactNode }) {
@@ -181,7 +181,7 @@ export function Explain({ e }: { e: Entry }) {
       <button type="button" className="link" aria-expanded={on} onClick={() => setOn(!on)}>{on ? t("Hide the explanation") : t("Explain in plain words")}</button>
       <Fold open={on}>
         <div className="told">
-          {text ? <Markdown text={text} explain /> : <><p>{t("The agent didn't add a plain explanation. Paste this request into your agent and it will appear here.")}</p><CopyButton size="small" tone="" label={t("Copy the request")} text={() => call<string>("helper_prompt", { kind: "explain", detail: e.path })} /></>}
+          {text ? <Markdown text={text} explain /> : <><p>{t("The agent didn't add a plain explanation. Paste this request into your agent and it will appear here.")}</p><CopyButton size="small" tone="" label={t("Copy the request")} text={() => call<string>("helper_prompt", { kind: "explain", detail: e.path, lang: lang() })} /></>}
         </div>
       </Fold>
     </div>
@@ -200,7 +200,7 @@ function Change({ e, fails }: { e: Entry; fails: boolean }) {
     if (ticked) return;
     setTicked(true);
     await new Promise((r) => setTimeout(r, 480));
-    if (await act("verdict", { id: e.id, works: true }, t("Great. It's part of your project now."))) close();
+    if (await act("verdict", { id: e.id, works: true }, t("Great. It's part of your project now."))) (clearSteps(e.id), close());
     else setTicked(false);
   };
   useEffect(() => {
@@ -231,10 +231,10 @@ function Change({ e, fails }: { e: Entry; fails: boolean }) {
       <div className="cols">
         <div>
           <div ref={wrong}>
-            {failing && isWaiting ? (
+            {failing ? (
               <motion.div className="sect" {...arrive(0)}><WentWrong e={e} back={() => setFailing(false)} sent={() => setFailing(false)} /></motion.div>
             ) : (
-              <Sect title={t("How to check it")} i={3}>{isWaiting ? <Steps list={list} /> : list.length ? <Markdown text={part.check(e)} /> : <p className="soft">{t("The agent left no steps.")}</p>}</Sect>
+              <Sect title={t("How to check it")} i={3}>{isWaiting ? <Steps id={e.id} list={list} /> : list.length ? <Markdown text={part.check(e)} /> : <p className="soft">{t("The agent left no steps.")}</p>}</Sect>
             )}
           </div>
         </div>
@@ -288,7 +288,7 @@ function Decision({ e }: { e: Entry }) {
           const on = pick === o.name;
           return isOpen ? (
             <button key={o.name} type="button" role="radio" aria-checked={on} className="option" data-on={on || undefined} onClick={() => setPick(o.name)}>
-              <span className="ring">{on && <motion.span initial={{ scale: 0.3 }} animate={{ scale: 1 }} transition={spring.pop}><Check size={14} strokeWidth={3} aria-hidden /></motion.span>}</span>
+              <span className="ring">{on && <motion.span initial={{ scale: 0.88 }} animate={{ scale: 1 }} transition={spring.pop}><Check size={14} strokeWidth={3} aria-hidden /></motion.span>}</span>
               <h3>{o.name}</h3>
               <Sides o={o} />
             </button>
@@ -354,7 +354,7 @@ function Task({ e }: { e: Entry }) {
         {e.status !== "done" || e.claimed ? (
           <>
             <Button size="big" tone="quiet" onClick={() => void act("edit_task", { id: e.id, status: "done" }, t("Marked as done.")).then((r) => r && close())}>{t("It's done")}</Button>
-            <CopyButton size="big" label={t("Copy start prompt")} text={() => call<string>("start_prompt", { path: snap.root, id: e.id })} />
+            <CopyButton size="big" label={t("Copy start prompt")} text={() => call<string>("start_prompt", { path: snap.root, id: e.id, lang: lang() })} />
           </>
         ) : (
           <Button size="big" tone="quiet" onClick={() => void act("edit_task", { id: e.id, status: "todo" }, t("Back in the plan."))}>{t("Not done after all")}</Button>
