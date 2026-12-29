@@ -42,7 +42,7 @@ Everything is plain Markdown inside your project. There is no account, no server
 
 ![Go back in time: one day of the project, what it looked like then, and older days standing behind it](docs/images/back-in-time.webp)
 
-![The Files screen explains why storage.js is the way it is](docs/images/why.webp)
+![The Files screen explains why style.css is the way it is](docs/images/why.webp)
 
 ![A build film draws every change as a crystal on a growing branch](docs/images/film.webp)
 
