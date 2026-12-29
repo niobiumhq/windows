@@ -74,6 +74,8 @@ Numbers, dates and the time axis always use `tabular-nums`. Sentence case everyw
 
 ## 5. Icons and signs
 
+**Logo** Memory Steps: three rising bars on a squircle, black and white only. Inside the app the dark theme gets the dark tile and the light theme the light one (`ui/public/icon.svg`, `icon-light.svg`). Windows icons (taskbar, tray, installer) have one version, the dark tile (`app/icons/`).
+
 Lucide only, stroke 1.75, at 16 or 20. An icon next to text aligns with the middle of the first line. Status is never an icon from the set: it is a **sign** (`Mark`), one small family where the shape says what it is and the fill says how far it got. No emoji.
 
 ## 6. Structure
