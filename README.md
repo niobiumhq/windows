@@ -7,9 +7,11 @@ Niobium gives a project built with AI a memory that every agent shares, and give
 
 Switch from Claude Code to Codex or Antigravity, type **continue**, and the next agent knows where the last one stopped.
 
+https://github.com/user-attachments/assets/9f417469-5c13-4850-9c0b-d663f769123c
+
 ![Checking a change, answering "Works", making a decision, looking at the next step and walking back through the days](docs/images/demo.webp)
 
-> **Early preview.** There is no download yet. The first Windows release will appear under [Releases](https://github.com/niobiumhq/windows/releases).
+> **Early preview.** [Download Niobium 0.1.0 for Windows](https://github.com/niobiumhq/windows/releases/tag/v0.1.0). The installer is not code-signed yet, so Windows will warn you; [here is what to click](docs/windows.md).
 
 ## How it works
 
