@@ -6,9 +6,10 @@ title: Wpisy pokazują prawdziwą godzinę
 agent: claude-code
 size: S
 type: text
-status: needs-check
+status: works
 proof:
   - niobium/proof/20261228-2336-true-entry-times-c7pk/times.txt
+checked: 2026-12-28T23:48
 ---
 ## Co się zmieniło
 Część wpisów miała w nazwie zmyśloną godzinę, nawet o ponad godzinę do przodu. Dostały prawdziwą.
