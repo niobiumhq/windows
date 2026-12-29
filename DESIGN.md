@@ -114,23 +114,7 @@ Every interactive element has hover, active, focus-visible and disabled. Focus i
 
 Voice: everyday words, short sentences, sentence case. "Works", not "Approve".
 
-## 10. The website
-
-`site/` wears the same tokens, type, springs and voice as the app. It follows the system's light or dark and has no switch of its own. What it adds:
-
-- **Two larger headline sizes**, because a page is read from further away than a tool. They live at the top of `site/src/styles.css`.
-- **Metal.** Niobium takes on colour without dye, through a thin layer of its own oxide. The keys of the agents wear those tones: bronze, blue, gold, green. They are named `--m-…` in `site/src/styles.css`, belong to physical things only, and never to text or states.
-- **The memory you can take out.** Press another agent and the work goes on. Pull the memory out and the same agent knows nothing. It is the one toy on the page, and it says what the product is for. The page notes that the replies are written in advance.
-- **The desk at the top is real.** A visitor checks, decides and copies a prompt with the app's own answers, instead of watching a film about it.
-- **Scrolling** moves two things: the window at the top stands up as you come to it, and the days walk back in the night material. Each day stands still for a while, so the picture is clear most of the way.
-- **By itself, everything plays once and rests**: the agents in the headline, two turns on the console, and each small scene when it is first seen. Sections don't fade in.
-- **Icons carry meaning.** Lucide for things and actions, the agents' own signs next to their names, and four panes for the Windows version. The signs are in one colour, so that they read as names and not as advertising.
-- **Windows is drawn like Windows**: caption buttons, a taskbar, a notification with the text the app really sends.
-- **No made-up people, numbers or quotes**, and no claim that the app can't back up. Pictures of the app are drawn from the app by `ui/e2e/site-shots.spec.ts`.
-- **Effects are our own.** Libraries like React Bits are fine for ideas, but their licence limits resale, so their code stays out of this repository.
-- The page is complete without scripts, and asks no other server for anything.
-
-## 11. Never
+## 10. Never
 
 - Purple, pink or indigo gradients, or any gradient that isn't one of the materials above.
 - Grids of KPI tiles, or a card around everything.

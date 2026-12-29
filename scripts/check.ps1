@@ -28,12 +28,6 @@ Invoke-Check "Unit tests" { npm test }
 Invoke-Check "Every screen and button in a browser" { npm run e2e }
 Invoke-Check "No known holes in interface libraries" { npm audit --audit-level=high }
 Pop-Location
-Push-Location site
-if (-not (Test-Path node_modules)) { Invoke-Check "Website libraries install" { npm ci } }
-Invoke-Check "Website builds" { npm run build }
-Invoke-Check "Website in a browser" { npm test }
-Invoke-Check "No known holes in website libraries" { npm audit --audit-level=high }
-Pop-Location
 if (Get-Command cargo-audit -ErrorAction SilentlyContinue) {
   Invoke-Check "No known holes in Rust libraries" { cargo audit }
 } else {

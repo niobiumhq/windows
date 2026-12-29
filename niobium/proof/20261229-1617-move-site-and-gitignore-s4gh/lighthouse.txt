@@ -1,0 +1,17 @@
+Niobium website (niobiumhq/niobiumhq.github.io) — Lighthouse before vs after
+Tested locally on Vite preview (http://127.0.0.1:4330/) with headless Chrome.
+
+Mobile EN (/):
+  Before: Perf 97 | A11y 100 | BP 100 | SEO 92 | FCP 1.3s | LCP 1.3s | TBT 180ms | CLS 0.014 | 524 KiB (redirected to /pl/)
+  After:  Perf 100 | A11y 100 | BP 100 | SEO 100 | FCP 0.8s | LCP 0.8s | TBT 70ms | CLS 0 | 305 KiB (-42%)
+
+Mobile PL (/pl/):
+  Before: Perf 100 | A11y 100 | BP 100 | SEO 92 | FCP 0.8s | LCP 0.8s | TBT 40ms | CLS 0.014 | 664 KiB
+  After:  Perf 100 | A11y 100 | BP 100 | SEO 100 | FCP 0.8s | LCP 0.8s | TBT 20ms | CLS 0 | 387 KiB (-42%)
+
+Desktop EN (/):
+  Before: Perf 100 | A11y 100 | BP 100 | SEO 92 | FCP 0.3s | LCP 0.3s | TBT 0ms | CLS 0.004 | 535 KiB
+  After:  Perf 100 | A11y 100 | BP 100 | SEO 100 | FCP 0.2s | LCP 0.2s | TBT 0ms | CLS 0 | 310 KiB (-42%)
+
+Playwright + axe-core (npm test): 15 passed, 1 skipped (preview screenshot generator).
+SEO & AI discovery verified: robots.txt, sitemap.xml, llms.txt, 404.html, manifest.webmanifest, JSON-LD (WebSite + SoftwareApplication + FAQPage), zero eager shots/*.webp loads.

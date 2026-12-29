@@ -43,8 +43,6 @@ const npm = (name, from) => {
 };
 for (const d of Object.keys(JSON.parse(readFileSync(join(root, "ui/package.json"), "utf8")).dependencies)) npm(d, join(root, "ui"));
 
-add("lobe-icons (signs of the agents on the website)", "1.107.0", "MIT", join(root, "site/public"), ["lobe-icons-licence.txt"]);
-
 rows.sort((a, b) => a[0].localeCompare(b[0]));
 const fence = "````````";
 writeFileSync(
