@@ -1,0 +1,5 @@
+﻿Trust & release workflow verification (2026-12-29)
+1. Private vulnerability reporting enabled on niobiumhq/windows: {"enabled":true}
+2. YAML validation via js-yaml: VALID (name: Release Windows Installer, jobs: build-windows)
+3. Changed files: .github/workflows/release.yml, SECURITY.md, README.md, docs/windows.md (no Rust/TS source changes).
+4. Not run: scripts/check.ps1 (no code changes) and release.yml live run (requires tag push or manual dispatch after merge to main).
