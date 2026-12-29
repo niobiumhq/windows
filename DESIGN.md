@@ -114,7 +114,19 @@ Every interactive element has hover, active, focus-visible and disabled. Focus i
 
 Voice: everyday words, short sentences, sentence case. "Works", not "Approve".
 
-## 10. Never
+## 10. The website
+
+`site/` wears the same tokens, type, springs and voice as the app. It follows the system's light or dark and has no switch of its own. What it adds:
+
+- **Two larger headline sizes**, because a page is read from further away than a tool. They live at the top of `site/src/styles.css`.
+- **The desk at the top is real.** A visitor checks, decides and copies a prompt with the app's own answers, instead of watching a film about it.
+- **One strong moment**: scrolling walks back through the days, in the night material. Each day stands still for a while, so the picture is clear most of the way. Nothing else is tied to scrolling, except which step of the handoff is lit.
+- **Only one thing moves by itself**: the name of the agent in "Open … and type continue". Sections don't fade in.
+- **No made-up people, numbers or quotes**, and no claim that the app can't back up. Pictures of the app are drawn from the app by `ui/e2e/site-shots.spec.ts`.
+- **Effects are our own.** Libraries like React Bits are fine for ideas, but their licence limits resale, so their code stays out of this repository.
+- The page is complete without scripts, and asks no other server for anything.
+
+## 11. Never
 
 - Purple, pink or indigo gradients, or any gradient that isn't one of the materials above.
 - Grids of KPI tiles, or a card around everything.

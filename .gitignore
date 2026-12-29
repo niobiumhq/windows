@@ -10,3 +10,4 @@ ui/test-results/
 ui/playwright-report/
 app/gen/
 window.png
+/site/.ssr
