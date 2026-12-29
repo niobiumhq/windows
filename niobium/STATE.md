@@ -13,7 +13,7 @@ Aplikacja działa w czterech językach. Jej identyfikator to `io.github.niobiumh
 
 Strona ma osobne repozytorium `niobiumhq/niobiumhq.github.io`.
 
-Film leży poza repozytorium, w `D:\Projects\Niobium-film-v0.1`. W jego folderze `src` jest wszystko, z czego powstał, więc przy następnej wersji można go zrobić od nowa.
+Film leży poza repozytorium, w `D:\Projects\Niobium-film-v0.1`. W jego folderze `src` jest wszystko, z czego powstał, więc przy następnej wersji można go zrobić od nowa. Najnowszy montaż używa utworu „The Polished Hinge”; prawa do niego trzeba sprawdzić przed publikacją.
 
 ## What is next
 Obejrzeć film i opublikować post. Przetestować instalator na czystym Windowsie. Poprawić `README.md`, w którym nadal jest napisane, że nie ma jeszcze pliku do pobrania.
