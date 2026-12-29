@@ -10,7 +10,8 @@ export type Text = {
   description: string;
   skip: string;
   nav: { how: string; faq: string; source: string; language: string };
-  hero: { title: [string, string]; lead: string; get: string; note: string; try: string };
+  /** `{agent}` and `{niobium}` stand where the marks go. */
+  hero: { title: [string, string]; works: string; lead: string; get: string; note: string; try: string };
   desk: {
     label: string;
     check: string;
@@ -44,14 +45,13 @@ export type Text = {
     after: string;
     any: string;
     steps: [Step, Step, Step];
-    file: { title: string; status: [string, string]; checked: string; what: string; whatText: string; how: string; howText: string };
-    chat: { you: string; agent: string };
+    console: { label: string; lead: string; memory: string; out: string; in: string; you: string; reads: string; blank: string; knows: [string, string, string]; lost: [string, string, string]; note: string };
   };
   past: { title: string; lead: string; day: string; days: Day[]; undone: string };
-  ask: { title: string; lead: string; items: Record<"away" | "why" | "tried" | "lines" | "undo", Step> ; sample: string };
-  folder: { title: string; lead: string; online: string; files: [string, string][] };
+  ask: { title: string; lead: string; items: Record<"away" | "why" | "tried" | "lines" | "undo", Step>; sample: string; open: string; close: string; toast: string; rule: string; crossed: string; failed: [string, string, string]; take: string; bring: string; taken: string };
+  folder: { name: string; what: string; title: string; lead: string; online: string; files: [string, string][] };
   faq: { title: string; items: Step[] };
-  end: { title: string; lead: string };
+  end: { title: string; lead: string; facts: [string, string, string] };
   foot: { licence: string; others: string; install: string; free: string };
 };
 export type Step = { title: string; text: string };

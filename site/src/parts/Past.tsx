@@ -1,8 +1,11 @@
 import { AnimatePresence, type MotionValue, motion, useMotionValueEvent, useReducedMotionConfig, useScroll, useSpring, useTransform } from "motion/react";
 import { useRef, useState } from "react";
 import { spring } from "../../../ui/src/lib/motion";
+import { Undo2 } from "lucide-react";
 import { file } from "../links";
+import { markOf } from "../marks";
 import type { Day, Text } from "../text/type";
+import { Mark } from "./ui";
 
 /** Days stand behind each other. Scrolling down walks back: today passes you, the day before comes closer. */
 export function Past({ t }: { t: Text["past"] }) {
@@ -49,7 +52,7 @@ export function Past({ t }: { t: Text["past"] }) {
               <motion.div key={d.n} className="what" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }}>
                 <h3>{d.title}</h3>
                 <p>{d.text}</p>
-                <small>{d.who}{day === 2 && <em>{t.undone}</em>}</small>
+                <small><Mark name={markOf(d.who)} />{d.who}{day === 2 && <em><Undo2 size={16} strokeWidth={1.75} aria-hidden />{t.undone}</em>}</small>
               </motion.div>
             </AnimatePresence>
           </div>

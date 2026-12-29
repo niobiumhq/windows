@@ -17,7 +17,7 @@ test.describe("language", () => {
         await page.goto("/windows/");
         await expect(page).toHaveURL(new RegExp(`${at(lang)}$`));
         await expect(page.locator("html")).toHaveAttribute("lang", lang);
-        await expect(page.getByRole("heading", { level: 1 })).toContainText(TEXT[lang].hero.title[1].replace(/\u00a0/g, " "));
+        await expect(page.getByRole("heading", { level: 1 })).toContainText(TEXT[lang].hero.title[1].replace(/\u00a0/g, " ").replace(/\{\w+\} /, ""));
       });
     });
   test.describe(() => {
@@ -62,7 +62,33 @@ test("the desk takes answers, and starts over", async ({ page }) => {
   await expect(desk.getByRole("heading", { name: d.checks[0].title })).toBeVisible();
 });
 
-test("scrolling walks back through the days, and the questions open", async ({ page }) => {
+test("another agent carries on, but not without the memory", async ({ page }) => {
+  await page.goto("/windows/");
+  const c = en.handoff.console;
+  const box = page.getByRole("group", { name: c.label });
+  const heard = box.getByRole("status");
+  await box.getByRole("button", { name: "Cursor" }).click();
+  await expect(heard).toHaveText(`Cursor: ${c.knows[0]}`);
+  await expect(page.locator(".agent").last()).toHaveText("Cursor");
+  await box.getByRole("button", { name: c.out }).click();
+  await expect(heard).toHaveText(`Cursor: ${c.lost[0]}`);
+  await box.getByRole("button", { name: "Antigravity" }).click();
+  await expect(heard).toHaveText(`Antigravity: ${c.lost[2]}`);
+  await box.getByRole("button", { name: c.in }).click();
+  await expect(heard).toHaveText(`Antigravity: ${c.knows[2]}`);
+  await expect(box.locator(".says .unsaid")).toHaveCount(0);
+  // The memory can also be pulled out by hand.
+  await box.locator(".cart").scrollIntoViewIfNeeded();
+  await page.waitForTimeout(600);
+  const at = (await box.locator(".cart").boundingBox())!;
+  await page.mouse.move(at.x + 40, at.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(at.x + 40, at.y - 30, { steps: 6 });
+  await page.mouse.up();
+  await expect(heard).toHaveText(`Antigravity: ${c.lost[2]}`);
+});
+
+test("scrolling walks back through the days, and every scene opens the real screen", async ({ page }) => {
   await page.goto("/windows/");
   const go = (part: number) => page.evaluate((f) => {
     const e = document.querySelector<HTMLElement>(".past")!;
@@ -72,9 +98,15 @@ test("scrolling walks back through the days, and the questions open", async ({ p
   await expect(page.locator(".when b")).toHaveText("26");
   await go(1);
   await expect(page.locator(".when b")).toHaveText("16");
-  await page.getByRole("button", { name: en.ask.items.lines.title }).click();
-  await expect(page.locator("#ask-lines img")).toBeVisible();
-  await expect.poll(() => page.locator("#ask-lines img").evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+  await page.getByRole("button", { name: en.ask.take, exact: true }).click();
+  await expect(page.getByText(en.ask.taken)).toBeVisible();
+  for (const { title } of Object.values(en.ask.items)) {
+    await page.getByRole("button", { name: `${en.ask.open}: ${title}` }).click();
+    const big = page.getByRole("dialog", { name: title });
+    await expect.poll(() => big.locator("img").evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+    await big.getByRole("button", { name: en.ask.close }).click();
+    await expect(big).toBeHidden();
+  }
   await page.getByText(en.faq.items[2].title).click();
   await expect(page.getByText(en.faq.items[2].text)).toBeVisible();
 });
@@ -117,7 +149,7 @@ for (const lang of LANGS)
         await expect(page.locator(".stage-in")).toHaveCount(1);
         const out = await page.evaluate(() => {
           const wide = document.documentElement.scrollWidth - innerWidth;
-          const cut = [...document.querySelectorAll<HTMLElement>("h1, h2, h3, p, .btn, summary, dt, dd, .signal b")].filter((e) => e.offsetParent && !e.closest(".sr, .past-view") && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== "inline").map((e) => e.textContent!.slice(0, 40));
+          const cut = [...document.querySelectorAll<HTMLElement>("h1, h2, h3, p, .btn, summary, dt, dd, .signal b, .cap b, .says")].filter((e) => e.offsetParent && !e.closest(".sr, .past-view") && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== "inline").map((e) => e.textContent!.slice(0, 40));
           return { wide, cut };
         });
         expect(out, `${width} wide, pile ${pile}`).toEqual({ wide: 0, cut: [] });

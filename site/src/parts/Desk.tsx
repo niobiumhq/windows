@@ -4,7 +4,8 @@ import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { spring } from "../../../ui/src/lib/motion";
 import { file } from "../links";
 import type { Text } from "../text/type";
-import { Button } from "./ui";
+import { markOf } from "../marks";
+import { Button, Caption, Logo, Mark } from "./ui";
 
 type Pile = "check" | "decide" | "next";
 type Answer = "works" | "fails";
@@ -71,7 +72,9 @@ export function Desk({ t, onMood }: { t: Text["desk"]; onMood: (done: boolean) =
 
   return (
     <section className="demo" aria-label={t.label}>
+      <div className="window">
       <div className="desk" data-won={ticked || undefined}>
+        <Caption><Logo size={16} />Bean Garden</Caption>
         <div className="signals" role="tablist" aria-label={t.label}>
           {signals.map((s) => (
             <button key={s.id} type="button" role="tab" id={`tab-${s.id}`} aria-controls="stage" aria-selected={pile === s.id} className="signal" onClick={() => (setPile(s.id), setFailing(false))}>
@@ -113,6 +116,7 @@ export function Desk({ t, onMood }: { t: Text["desk"]; onMood: (done: boolean) =
           </AnimatePresence>
         </div>
       </div>
+      </div>
       <div className="thread" aria-hidden>
         <div className="track" ref={track}>
           {LINE.map((kind, i) => (
@@ -139,7 +143,7 @@ function Shot({ src, alt }: { src: string; alt: string }) {
 function Checking({ t, c, works, fails }: { t: Text["desk"]; c: Text["desk"]["checks"][number]; works: () => void; fails: () => void }) {
   return (
     <>
-      <p className="who">{c.who}</p>
+      <p className="who"><Mark name={markOf(c.who)} />{c.who}</p>
       <h2>{c.title}</h2>
       <p className="soft">{c.what}</p>
       <ol className="steps">{c.steps.map((s, i) => <li key={s}><span className="n">{i + 1}</span>{s}</li>)}</ol>
@@ -170,7 +174,7 @@ function Decision({ t, choice, choose }: { t: Text["desk"]; choice: number | nul
   const d = t.decision;
   return (
     <div className="side">
-      <p className="who">{d.who}</p>
+      <p className="who"><Mark name={markOf(d.who)} />{d.who}</p>
       <h2>{d.title}</h2>
       <p className="soft">{d.why}</p>
       <div className="versus">

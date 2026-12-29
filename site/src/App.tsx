@@ -1,13 +1,18 @@
-import { MotionConfig, useInView } from "motion/react";
-import { ChevronDown, Download, Languages } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { MotionConfig } from "motion/react";
+import { AppWindow, Bot, ChevronDown, ChevronRight, FileText, Folder, GitBranch, Globe, Languages, ShieldAlert, Trash2 } from "lucide-react";
+import { useEffect, useState } from "react";
 import { file, LINKS } from "./links";
 import { Ask } from "./parts/Ask";
+import { AGENTS } from "./marks";
 import { Desk } from "./parts/Desk";
+import { End } from "./parts/End";
 import { Handoff } from "./parts/Handoff";
 import { Past } from "./parts/Past";
-import { Logo } from "./parts/ui";
+import { Title } from "./parts/Title";
+import { Caption, Logo, Mark, Windows } from "./parts/ui";
 import { type Lang, LANGS, NAMES, type Text } from "./text/type";
+
+const QUESTIONS = [GitBranch, Bot, ShieldAlert, Globe, Trash2, AppWindow];
 
 const home = (l: Lang) => file(l === "en" ? "" : `${l}/`);
 const remember = (l: string) => {
@@ -25,10 +30,14 @@ export function App({ lang, t }: { lang: Lang; t: Text }) {
       <main id="main">
         <section className="hero" data-done={done || undefined}>
           <div className="wrap">
-            <h1 className="display giant"><span>{t.hero.title[0]}</span> <span>{t.hero.title[1]}</span></h1>
+            <Title t={t.hero.title} />
             <div className="pitch">
               <p className="lead">{t.hero.lead}</p>
               <Get t={t.hero} />
+            </div>
+            <div className="knows">
+              <p>{t.hero.works}</p>
+              <ul>{AGENTS.map(([k, name]) => <li key={k}><Mark name={k} size={20} />{name}</li>)}</ul>
             </div>
             <p className="try">{t.hero.try}</p>
             <Desk t={t.desk} onMood={setDone} />
@@ -36,34 +45,41 @@ export function App({ lang, t }: { lang: Lang; t: Text }) {
         </section>
         <Handoff t={t.handoff} />
         <Past t={t.past} />
-        <Ask t={t.ask} lang={lang} />
+        <Ask t={t} lang={lang} />
         <section className="folder wrap split">
           <header>
             <h2 className="display">{t.folder.title}</h2>
             <p className="lead">{t.folder.lead}</p>
             <p className="soft">{t.folder.online}</p>
           </header>
-          <dl>
-            <div className="root"><dt>niobium/</dt></div>
-            {t.folder.files.map(([name, what]) => <div key={name}><dt>{name}</dt><dd>{what}</dd></div>)}
-          </dl>
+          <div className="explorer">
+            <Caption><Folder size={16} strokeWidth={1.5} />niobium</Caption>
+            <p className="where"><Folder size={16} strokeWidth={1.5} aria-hidden />bean-garden<ChevronRight size={14} aria-hidden /><b>niobium</b></p>
+            <dl>
+              <div className="heads" aria-hidden><dt>{t.folder.name}</dt><dd>{t.folder.what}</dd></div>
+              {t.folder.files.map(([name, what]) => <div key={name}><dt>{name.endsWith("/") ? <Folder size={20} strokeWidth={1.5} aria-hidden /> : <FileText size={20} strokeWidth={1.5} aria-hidden />}{name}</dt><dd>{what}</dd></div>)}
+            </dl>
+          </div>
         </section>
         <section className="faq wrap split" id="faq">
           <header><h2 className="display">{t.faq.title}</h2></header>
           <div>
-            {t.faq.items.map((q) => (
+            {t.faq.items.map((q, i) => {
+              const Icon = QUESTIONS[i];
+              return (
               <details key={q.title} name="faq">
-                <summary>{q.title}<ChevronDown size={20} strokeWidth={1.75} aria-hidden /></summary>
+                <summary><Icon size={20} strokeWidth={1.5} aria-hidden /><span>{q.title}</span><ChevronDown size={20} strokeWidth={1.75} aria-hidden /></summary>
                 <p>{q.text}</p>
               </details>
-            ))}
+              );
+            })}
           </div>
         </section>
-        <End t={t} />
+        <End t={t.end}><Get t={t.hero} /></End>
       </main>
       <footer className="wrap">
         <div>
-          <a href={LINKS.source}>{t.nav.source}</a>
+          <a href={LINKS.source}><Mark name="github" size={16} />{t.nav.source}</a>
           <a href={LINKS.install}>{t.foot.install}</a>
           <a href={LINKS.licence}>{t.foot.licence}</a>
           <a href={LINKS.others}>{t.foot.others}</a>
@@ -77,11 +93,15 @@ export function App({ lang, t }: { lang: Lang; t: Text }) {
 
 function Header({ lang, t }: { lang: Lang; t: Text }) {
   const [night, setNight] = useState(false);
+  const [offer, setOffer] = useState(false);
   // The bar takes the night material while the past is under it.
   useEffect(() => {
     const seen = new IntersectionObserver(([e]) => setNight(e.isIntersecting), { rootMargin: "-28px 0px -93% 0px" });
     seen.observe(document.querySelector(".past")!);
-    return () => seen.disconnect();
+    // The button at the top right comes when the big one has left.
+    const gone = new IntersectionObserver(([e]) => setOffer(!e.isIntersecting && e.boundingClientRect.top < 0));
+    gone.observe(document.querySelector(".hero .get")!);
+    return () => (seen.disconnect(), gone.disconnect());
   }, []);
   return (
     <header className={`top${night ? " night" : ""}`}>
@@ -90,7 +110,7 @@ function Header({ lang, t }: { lang: Lang; t: Text }) {
         <nav>
           <a href="#how">{t.nav.how}</a>
           <a href="#faq">{t.nav.faq}</a>
-          <a href={LINKS.source}>{t.nav.source}</a>
+          <a href={LINKS.source}><Mark name="github" size={16} />{t.nav.source}</a>
         </nav>
         <label className="lang">
           <Languages size={16} strokeWidth={1.75} aria-hidden />
@@ -98,6 +118,7 @@ function Header({ lang, t }: { lang: Lang; t: Text }) {
             {LANGS.map((l) => <option key={l} value={l} lang={l}>{NAMES[l]}</option>)}
           </select>
         </label>
+        <a className="btn offer" data-on={offer || undefined} href={LINKS.download} tabIndex={offer ? undefined : -1} aria-hidden={!offer}><Windows size={14} />{t.hero.get}</a>
       </div>
     </header>
   );
@@ -105,20 +126,7 @@ function Header({ lang, t }: { lang: Lang; t: Text }) {
 
 const Get = ({ t }: { t: Text["hero"] }) => (
   <div className="get">
-    <a className="btn accent big" href={LINKS.download}><Download size={16} strokeWidth={1.75} aria-hidden />{t.get}</a>
+    <a className="btn accent big" href={LINKS.download}><Windows size={16} />{t.get}</a>
     <small>{t.note}</small>
   </div>
 );
-
-function End({ t }: { t: Text }) {
-  const ref = useRef<HTMLElement>(null);
-  const seen = useInView(ref, { once: true, amount: 0.6 });
-  return (
-    <section className="end wrap" ref={ref} data-seen={seen || undefined}>
-      <Logo size={128} rise />
-      <h2 className="display">{t.end.title}</h2>
-      <p className="lead">{t.end.lead}</p>
-      <Get t={t.hero} />
-    </section>
-  );
-}
